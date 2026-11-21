@@ -15,11 +15,11 @@
   "dependencies": {
     "@hono/node-server": "^1.19.0",
     "@resvg/resvg-js": "^2.6.2",
-    "@supabase/supabase-js": "^2.80.0",
+    "@supabase/supabase-js": "^2.119.2",
     "dejavu-fonts-ttf": "^2.37.3",
-    "fast-xml-parser": "^5.12.0",
-    "grammy": "^1.38.0",
-    "hono": "^4.10.0",
+    "fast-xml-parser": "^5.12.1",
+    "grammy": "^1.46.0",
+    "hono": "^4.13.19",
     "web-push": "^3.6.7"
   },
   "devDependencies": {
@@ -27,7 +27,7 @@
     "@types/node": "^22.0.0",
     "@types/web-push": "^3.6.4",
     "tsup": "^8.5.0",
-    "tsx": "^4.20.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.0"
   },
   "engines": {

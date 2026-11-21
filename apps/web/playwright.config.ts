@@ -15,6 +15,8 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     locale: "ar",
     trace: "retain-on-failure",
+    // متصفح مثبّت مسبقاً بنسخة مختلفة (بيئات التطوير السحابية)؛ في CI يُثبَّت المتصفح المطابق
+    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile\.spec\.ts/ },
