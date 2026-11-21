@@ -16,6 +16,6 @@
     "lint": "npm run lint -w @qfx/web"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=26"
   }
 }
