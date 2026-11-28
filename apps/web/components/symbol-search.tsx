@@ -62,7 +62,7 @@ export function SymbolSearch() {
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-start justify-center sm:p-4 sm:pt-[8vh]" role="dialog" aria-modal aria-label="بحث عن رمز">
+    <div className="fixed inset-0 z-90 flex items-start justify-center sm:p-4 sm:pt-[8vh]" role="dialog" aria-modal aria-label="بحث عن رمز">
       <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
       <div className="relative flex h-full w-full flex-col overflow-hidden bg-background shadow-2xl sm:h-auto sm:max-h-[78vh] sm:max-w-[720px] sm:rounded-xl">
         <div className="flex items-center justify-between px-5 pb-2 pt-5">
@@ -92,7 +92,7 @@ export function SymbolSearch() {
               if (e.key === "Enter" && list[i]) go(list[i].symbol);
             }}
             placeholder="الرمز أو الاسم — مثلاً XAUUSD أو الذهب"
-            className="h-10 flex-1 bg-transparent text-lg outline-none placeholder:text-muted-foreground"
+            className="h-10 flex-1 bg-transparent text-lg outline-hidden placeholder:text-muted-foreground"
           />
         </div>
         <div className="scrollbar-none flex gap-2 overflow-x-auto px-5 py-3">

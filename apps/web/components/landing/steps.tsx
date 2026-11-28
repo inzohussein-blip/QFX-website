@@ -14,7 +14,7 @@ export function Steps() {
         const Icon = ICONS[i % ICONS.length];
         return (
           <li key={i} className="relative rounded-lg border border-border bg-card p-5">
-            <span className="absolute -top-3 start-5 rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">الخطوة {i + 1}</span>
+            <span className="absolute -top-3 inset-s-5 rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">الخطوة {i + 1}</span>
             <Icon className="mt-2 h-8 w-8 text-primary" />
             <EditableText as="h3" list="steps" index={i} field="title" className="mt-4 block font-bold" />
             <EditableText as="p" list="steps" index={i} field="text" multiline className="mt-2 block text-sm leading-7 text-muted-foreground" />

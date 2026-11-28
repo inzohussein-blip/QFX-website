@@ -25,7 +25,7 @@ export function ConsentBanner() {
 
   if (showChooser)
     return (
-      <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/40 p-0 md:items-center md:p-6" role="dialog" aria-modal aria-labelledby="consent-title">
+      <div className="fixed inset-0 z-90 flex items-end justify-center bg-black/40 p-0 md:items-center md:p-6" role="dialog" aria-modal aria-labelledby="consent-title">
         <div className="w-full max-w-lg rounded-t-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl md:rounded-2xl">
           <div className="flex items-center justify-between">
             <h2 id="consent-title" className="text-lg font-bold">إعدادات الخصوصية والكوكيز</h2>
@@ -84,7 +84,7 @@ export function ConsentBanner() {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-[90] border-t border-border bg-card px-4 py-3 text-card-foreground shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:inset-x-3 md:bottom-4 md:mx-auto md:max-w-3xl md:rounded-2xl md:border md:p-4 md:shadow-2xl"
+      className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-90 border-t border-border bg-card px-4 py-3 text-card-foreground shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:inset-x-3 md:bottom-4 md:mx-auto md:max-w-3xl md:rounded-2xl md:border md:p-4 md:shadow-2xl"
       role="region"
       aria-label="موافقة الكوكيز"
     >

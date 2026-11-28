@@ -8,9 +8,9 @@ const dateFmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(
 export function ArticleCover({ a, big }: { a: Pick<Article, "cover_url" | "title" | "category">; big?: boolean }) {
   if (a.cover_url)
      
-    return <img src={a.cover_url} alt="" loading="lazy" className="aspect-[1200/630] w-full rounded-xl border border-border object-cover" />;
+    return <img src={a.cover_url} alt="" loading="lazy" className="aspect-1200/630 w-full rounded-xl border border-border object-cover" />;
   return (
-    <div className="glass-card relative flex aspect-[1200/630] w-full flex-col justify-end overflow-hidden rounded-xl bg-panel p-5 text-panel-foreground">
+    <div className="glass-card relative flex aspect-1200/630 w-full flex-col justify-end overflow-hidden rounded-xl bg-panel p-5 text-panel-foreground">
       <svg className="absolute inset-0 h-full w-full text-panel-accent opacity-40" viewBox="0 0 400 210" preserveAspectRatio="none" aria-hidden>
         <path d="M0 170 L50 150 L90 160 L140 110 L190 125 L240 80 L290 95 L340 50 L400 65" fill="none" stroke="currentColor" strokeWidth="2" />
       </svg>

@@ -170,7 +170,7 @@ export function AdvancedChart({
 
   const up = shown && prev ? shown.close >= prev.close : true;
   return (
-    <div ref={wrap} className={cn("flex flex-col bg-background", full ? "fixed inset-0 z-[80]" : "", className)}>
+    <div ref={wrap} className={cn("flex flex-col bg-background", full ? "fixed inset-0 z-80" : "", className)}>
       {/* شريط الأدوات العلوي */}
       <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2" dir="ltr">
         <span className="px-2 text-sm font-bold">{symbol}</span>

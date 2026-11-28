@@ -305,7 +305,7 @@ export function SiteContentEditor({ initial, canEdit }: { initial: SiteContent; 
       </Section>
 
       {canEdit && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur lg:start-[250px]">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-sm lg:inset-s-[250px]">
           <div className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-6">
             <Button disabled={!dirty || save.pending} onClick={() => save.run(c)}>
               <Save className="h-4 w-4" /> {save.pending ? "جارٍ الحفظ..." : "حفظ ونشر"}

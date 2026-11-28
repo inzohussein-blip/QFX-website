@@ -58,7 +58,7 @@ export default async function SystemPage() {
             {c.ok === null ? <CircleDashed className="h-5 w-5 shrink-0 text-muted-foreground" /> : c.ok ? <CheckCircle2 className="h-5 w-5 shrink-0 text-success" /> : <XCircle className="h-5 w-5 shrink-0 text-destructive" />}
             <div className="min-w-0">
               <p className="text-sm font-semibold">{c.label}</p>
-              <p className="mt-0.5 break-words text-xs text-muted-foreground">{c.detail}</p>
+              <p className="mt-0.5 wrap-break-word text-xs text-muted-foreground">{c.detail}</p>
             </div>
           </div>
         ))}

@@ -24,8 +24,9 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
   const featured = !c ? (list.find((a) => a.featured) ?? list[0]) : undefined;
   const rest = list.filter((a) => a !== featured);
   return (
-    <div className="container space-y-10 py-8 md:py-12">
+    <>
       <JsonLd data={breadcrumbLd([["الرئيسية", "/"], ["المقالات", "/blog"]])} />
+      <div className="container space-y-10 pb-8 pt-[4.5rem] md:pb-12 md:pt-[5.5rem]">
       <PageTitle title="المقالات" text="تعلّم التداول خطوة بخطوة: أساسيات، استراتيجيات، إدارة مخاطر، وقراءة للأسواق." />
       {cats.length > 1 && (
         <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
@@ -50,6 +51,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
       ) : (
         !featured && <p className="py-16 text-center text-muted-foreground">لا توجد مقالات منشورة بعد.</p>
       )}
-    </div>
+      </div>
+    </>
   );
 }

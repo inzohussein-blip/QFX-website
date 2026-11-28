@@ -152,7 +152,7 @@ export function ContentCalendar({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal>
           <div className="absolute inset-0 bg-black/60" onClick={() => setSelected(null)} />
           <div className="relative w-full max-w-md rounded-lg border border-border bg-card p-5">
-            <button onClick={() => setSelected(null)} className="absolute end-3 top-3" aria-label="إغلاق">
+            <button onClick={() => setSelected(null)} className="absolute inset-e-3 top-3" aria-label="إغلاق">
               <X className="h-4 w-4" />
             </button>
             <p className="mb-1 text-xs text-muted-foreground">منشور مجدول</p>

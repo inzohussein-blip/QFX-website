@@ -61,7 +61,7 @@ export function ReviewItem({ post, signature, disclaimer, canEdit }: { post: Rev
             disabled={!canEdit}
             rows={9}
             dir="auto"
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           />
           {post.format === "html" && <p className="text-[11px] text-muted-foreground">منشور بصيغة HTML تيليجرام (b, i, a, code).</p>}
         </div>
