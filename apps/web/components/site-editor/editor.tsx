@@ -53,10 +53,13 @@ export function SiteEditorProvider({ initial, children }: { initial: SiteContent
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  useEffect(() => {
+  // محتوى جديد من الخادم (بعد الحفظ أو التنقل) يحل محل المسودة
+  const [prevInitial, setPrevInitial] = useState(initial);
+  if (prevInitial !== initial) {
+    setPrevInitial(initial);
     setDraft(initial);
     setSaved(initial);
-  }, [initial]);
+  }
 
   useEffect(() => {
     let want = false;

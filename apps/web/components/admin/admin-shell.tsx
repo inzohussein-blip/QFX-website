@@ -50,10 +50,13 @@ export function AdminShell({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const items = ADMIN_NAV.filter((n) => !n.adminOnly || isAdmin);
 
-  useEffect(() => {
+  // إغلاق القوائم عند الانتقال لصفحة أخرى
+  const [prevPath, setPrevPath] = useState(pathname);
+  if (prevPath !== pathname) {
+    setPrevPath(pathname);
     setNavOpen(false);
     setBellOpen(false);
-  }, [pathname]);
+  }
 
   // اللوحة تبقى على الثيم المؤسسي (فاتح/داكن حسب اختيار المستخدم) مهما كان ثيم الموقع
   useEffect(() => {

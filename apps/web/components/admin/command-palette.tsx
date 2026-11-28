@@ -25,14 +25,18 @@ export function CommandPalette({ open, onClose, isAdmin }: { open: boolean; onCl
     return t ? all.filter((r) => `${r.label} ${r.keywords} ${r.hint}`.toLowerCase().includes(t)) : all;
   }, [q, all]);
 
-  useEffect(() => {
+  // تصفير البحث كلما فُتحت النافذة
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (open) {
       setQ("");
       setIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
     }
+  }
+  useEffect(() => {
+    if (open) setTimeout(() => inputRef.current?.focus(), 10);
   }, [open]);
-  useEffect(() => setIndex(0), [q]);
 
   if (!open) return null;
   const go = (href: string) => {
@@ -49,7 +53,10 @@ export function CommandPalette({ open, onClose, isAdmin }: { open: boolean; onCl
           <input
             ref={inputRef}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setIndex(0);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();
               if (e.key === "ArrowDown") {

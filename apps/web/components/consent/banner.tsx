@@ -2,7 +2,7 @@
 
 import { Cookie, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ALLOW_ALL, CATEGORIES, CATEGORY_INFO, DENY_ALL, type Consent } from "@/lib/consent";
 import { useConsent } from "./provider";
@@ -12,7 +12,12 @@ export function ConsentBanner() {
   const { ready, answered, consent, save, chooserOpen, closeChooser } = useConsent();
   const [custom, setCustom] = useState(false);
   const [draft, setDraft] = useState<Consent>(consent);
-  useEffect(() => setDraft(consent), [consent, chooserOpen]);
+  // نسخة التعديل تعود للاختيار المحفوظ كلما تغيّر أو فُتحت نافذة الاختيار
+  const [prev, setPrev] = useState({ consent, chooserOpen });
+  if (prev.consent !== consent || prev.chooserOpen !== chooserOpen) {
+    setPrev({ consent, chooserOpen });
+    setDraft(consent);
+  }
 
   const showBanner = ready && !answered && !chooserOpen;
   const showChooser = ready && (chooserOpen || custom);

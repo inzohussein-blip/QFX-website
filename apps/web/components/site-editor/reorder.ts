@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * سحب لإعادة الترتيب بمؤشر الفأرة أو اللمس (يعمل على الجوال بخلاف Drag & Drop الأصلي).
@@ -10,7 +10,9 @@ export function usePointerReorder(onMove: (from: number, to: number) => void, at
   const [from, setFrom] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const cb = useRef(onMove);
-  cb.current = onMove;
+  useEffect(() => {
+    cb.current = onMove; // آخر دالة دائماً دون إعادة ربط أحداث السحب
+  });
 
   const start = (idx: number) => (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;

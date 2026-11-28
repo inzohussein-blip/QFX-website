@@ -5,7 +5,7 @@ import { REF_COOKIE, REF_MAX_AGE, sanitizeRef } from "@/lib/referral";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 
 // صلاحيات لوحة الإدارة تُفحص في app/admin/layout.tsx وفي كل إجراء (أدوار Supabase: مدير/محرر/مشاهد)
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   let res = NextResponse.next({ request: req });
 
   // تحديث جلسة Supabase (تجديد التوكن في الكوكيز)

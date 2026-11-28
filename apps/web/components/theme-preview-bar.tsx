@@ -1,21 +1,23 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { SITE_THEMES } from "@/config/themes";
 import { PREVIEW_KEY } from "@/lib/theme-script";
 
+const noopSubscribe = () => () => {};
+const readPreview = () => {
+  try {
+    return sessionStorage.getItem(PREVIEW_KEY);
+  } catch {
+    return null; // التخزين غير متاح
+  }
+};
+
 /** شريط صغير يظهر أثناء معاينة ثيم من لوحة التحكم (?theme=...) */
 export function ThemePreviewBar() {
-  const [name, setName] = useState<string | null>(null);
-  useEffect(() => {
-    try {
-      const id = sessionStorage.getItem(PREVIEW_KEY);
-      setName(SITE_THEMES.find((t) => t.id === id)?.name ?? null);
-    } catch {
-      /* التخزين غير متاح */
-    }
-  }, []);
+  const id = useSyncExternalStore(noopSubscribe, readPreview, () => null);
+  const name = SITE_THEMES.find((t) => t.id === id)?.name ?? null;
   if (!name) return null;
   const exit = () => {
     try {
