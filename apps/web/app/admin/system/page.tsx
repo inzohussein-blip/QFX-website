@@ -6,6 +6,7 @@ import { fmtDateTime } from "@/lib/admin/format";
 import { canEdit, getAdminContext } from "@/lib/admin/session";
 import { loadAdminSettings } from "@/lib/admin/settings";
 import { cn } from "@/lib/utils";
+import { configChecks, priceHealth } from "@/lib/site-health";
 
 export const metadata = { title: "صحة النظام" };
 
@@ -37,6 +38,8 @@ export default async function SystemPage() {
     ctx.demo || !botConfigured() ? Promise.resolve(null) : callBot<Status>("/status", "GET", undefined, 45_000),
   ]);
   const st = status?.ok ? status.data : null;
+  const site = configChecks();
+  const prices = await priceHealth();
   const lastTick = (tasks ?? []).map((t) => t.last_run_at).filter(Boolean).sort().at(-1) as string | undefined;
   const tickAge = lastTick ? Math.round((Date.now() - new Date(lastTick).getTime()) / 60000) : null;
 
@@ -45,7 +48,7 @@ export default async function SystemPage() {
     { label: "Webhook تيليجرام", ok: st ? Boolean(st.webhook?.url) && !st.webhook?.last_error : null, detail: st?.webhook ? (st.webhook.last_error ? `آخر خطأ: ${st.webhook.last_error}` : `${st.webhook.pending} تحديث معلّق`) : "—" },
     { label: "دورة المهام", ok: tickAge === null ? null : tickAge <= 15, detail: tickAge === null ? "لم تعمل بعد — اضبط cron كل 5 دقائق" : `آخر تشغيل قبل ${tickAge} دقيقة` },
     { label: "مدراء البوت (أزرار الموافقة)", ok: st ? (st.env?.admins ?? 0) > 0 : null, detail: st ? `${st.env?.admins ?? 0} حساب في TELEGRAM_ADMIN_IDS` : "—" },
-    { label: "أسعار Twelve Data", ok: st ? Boolean(st.env?.prices) : null, detail: st ? (st.env?.prices ? "مفعّلة" : "أضف TWELVEDATA_API_KEY في البوت") : "—" },
+    { label: "أسعار البوت", ok: st ? true : null, detail: st ? (st.env?.prices ? "مصادر مجانية + Twelve Data احتياطي" : "مصادر مجانية (Yahoo / Binance / gold-api)") : "—" },
     { label: "النشر التلقائي", ok: !s.general.paused, detail: s.general.paused ? "متوقف مؤقتاً" : "يعمل" },
   ];
 
@@ -58,8 +61,33 @@ export default async function SystemPage() {
             {c.ok === null ? <CircleDashed className="h-5 w-5 shrink-0 text-muted-foreground" /> : c.ok ? <CheckCircle2 className="h-5 w-5 shrink-0 text-success" /> : <XCircle className="h-5 w-5 shrink-0 text-destructive" />}
             <div className="min-w-0">
               <p className="text-sm font-semibold">{c.label}</p>
-              <p className="mt-0.5 break-words text-xs text-muted-foreground">{c.detail}</p>
+              <p className="mt-0.5 wrap-break-word text-xs text-muted-foreground">{c.detail}</p>
             </div>
+          </div>
+        ))}
+      </div>
+      <h2 id="site" className="mb-3 scroll-mt-20 text-base font-bold">إعدادات الموقع</h2>
+      <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {site.map((c) => (
+          <div key={c.id} className="flex items-start gap-3 rounded-lg border border-border bg-card p-4">
+            {c.ok === null ? <CircleDashed className="h-5 w-5 shrink-0 text-muted-foreground" /> : c.ok ? <CheckCircle2 className="h-5 w-5 shrink-0 text-success" /> : <XCircle className="h-5 w-5 shrink-0 text-destructive" />}
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{c.label}</p>
+              <p className="mt-0.5 wrap-break-word text-xs text-muted-foreground" dir="auto">{c.detail}</p>
+              {c.ok !== true && c.fix && <p className="mt-1 wrap-break-word text-xs text-foreground/80">{c.fix}</p>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <h2 id="prices" className="mb-1 scroll-mt-20 text-base font-bold">مصادر الأسعار ({prices.live}/{prices.total} حقيقية)</h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        Yahoo Finance للعملات والنفط والمعادن، Binance للكريبتو، gold-api.com للسعر الفوري للذهب والفضة. السوق الأحمر يعرض بيانات توضيحية لتعذّر مصادره؛ المراقبة الآلية: <span dir="ltr">/api/health/prices</span>.
+      </p>
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {prices.markets.map((m) => (
+          <div key={m.symbol} className={cn("rounded-lg border p-3", m.live ? "border-border bg-card" : "border-destructive/40 bg-destructive/10")}>
+            <p className="num text-sm font-bold">{m.symbol}</p>
+            <p className="num text-xs text-muted-foreground">{m.live ? `آخر شمعة قبل ${m.lastCandleAgeMin} د` : "توضيحي"}</p>
           </div>
         ))}
       </div>

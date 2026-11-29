@@ -37,19 +37,23 @@ export function SymbolSearch() {
       window.removeEventListener("keydown", onKey);
     };
   }, []);
-  useEffect(() => {
+  // تصفير البحث كلما فُتحت النافذة
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (open) {
       setQ("");
       setI(0);
-      setTimeout(() => input.current?.focus(), 20);
     }
+  }
+  useEffect(() => {
+    if (open) setTimeout(() => input.current?.focus(), 20);
   }, [open]);
 
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return MARKETS.filter((m) => (tab === "all" || m.category === tab) && (!t || `${m.symbol} ${m.name} ${m.short}`.toLowerCase().includes(t)));
   }, [q, tab]);
-  useEffect(() => setI(0), [q, tab]);
 
   if (!open) return null;
   const go = (s: string) => {
@@ -58,7 +62,7 @@ export function SymbolSearch() {
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-start justify-center sm:p-4 sm:pt-[8vh]" role="dialog" aria-modal aria-label="بحث عن رمز">
+    <div className="fixed inset-0 z-90 flex items-start justify-center sm:p-4 sm:pt-[8vh]" role="dialog" aria-modal aria-label="بحث عن رمز">
       <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
       <div className="relative flex h-full w-full flex-col overflow-hidden bg-background shadow-2xl sm:h-auto sm:max-h-[78vh] sm:max-w-[720px] sm:rounded-xl">
         <div className="flex items-center justify-between px-5 pb-2 pt-5">
@@ -72,7 +76,10 @@ export function SymbolSearch() {
           <input
             ref={input}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setI(0);
+            }}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
@@ -85,12 +92,12 @@ export function SymbolSearch() {
               if (e.key === "Enter" && list[i]) go(list[i].symbol);
             }}
             placeholder="الرمز أو الاسم — مثلاً XAUUSD أو الذهب"
-            className="h-10 flex-1 bg-transparent text-lg outline-none placeholder:text-muted-foreground"
+            className="h-10 flex-1 bg-transparent text-lg outline-hidden placeholder:text-muted-foreground"
           />
         </div>
         <div className="scrollbar-none flex gap-2 overflow-x-auto px-5 py-3">
           {TABS.map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={cn("h-8 shrink-0 rounded-pill px-4 text-sm font-medium transition-colors", tab === t ? "bg-foreground text-background" : "bg-secondary text-foreground hover:bg-input/60")}>
+            <button key={t} onClick={() => { setTab(t); setI(0); }} className={cn("h-8 shrink-0 rounded-pill px-4 text-sm font-medium transition-colors", tab === t ? "bg-foreground text-background" : "bg-secondary text-foreground hover:bg-input/60")}>
               {t === "all" ? "الكل" : CATEGORY_LABEL[t]}
             </button>
           ))}

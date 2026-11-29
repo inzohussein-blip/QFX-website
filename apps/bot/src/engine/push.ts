@@ -1,5 +1,5 @@
 // إشعارات المتصفح (Web Push — مجانية): تصل لجوال/كمبيوتر الفريق حتى لو اللوحة مغلقة
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { db } from "../supabase";
 
 let configured: boolean | null = null;

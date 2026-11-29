@@ -35,3 +35,15 @@ test("live page editor shows its toolbar in preview mode", async ({ page }) => {
   await page.goto("/?edit=1");
   await expect(page.getByRole("button", { name: "حفظ ونشر" })).toBeVisible();
 });
+
+test("system page shows site settings and price sources", async ({ page }) => {
+  await page.goto("/admin/system");
+  await expect(page.getByRole("heading", { name: "إعدادات الموقع" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /مصادر الأسعار/ })).toBeVisible();
+  await expect(page.getByText("رابط الإحالة لدى الوسيط")).toBeVisible();
+});
+
+test("overview warns about missing launch settings", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByText(/إعدادات ناقصة قبل الإطلاق/)).toBeVisible();
+});

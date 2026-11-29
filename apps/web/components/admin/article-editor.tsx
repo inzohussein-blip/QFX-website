@@ -40,7 +40,7 @@ export function ArticleEditor({ initial, categories, media, siteUrl, canEdit }: 
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-4">
         <input
-          className="w-full rounded-lg border border-input bg-background px-4 py-3 text-2xl font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-full rounded-lg border border-input bg-background px-4 py-3 text-2xl font-bold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           placeholder="عنوان المقال"
           value={a.title}
           disabled={ro}
@@ -68,7 +68,7 @@ export function ArticleEditor({ initial, categories, media, siteUrl, canEdit }: 
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-1 rounded-lg bg-secondary p-1">
               {STATUS.map(([k, l]) => (
-                <button key={k} disabled={ro} onClick={() => set({ status: k })} className={cn("rounded-md py-1.5 text-sm font-semibold", a.status === k ? "bg-background shadow" : "text-muted-foreground")}>
+                <button key={k} disabled={ro} onClick={() => set({ status: k })} className={cn("rounded-md py-1.5 text-sm font-semibold", a.status === k ? "bg-background shadow-sm" : "text-muted-foreground")}>
                   {l}
                 </button>
               ))}
@@ -125,7 +125,7 @@ export function ArticleEditor({ initial, categories, media, siteUrl, canEdit }: 
             </label>
             {a.cover_url && /^https?:\/\//.test(a.cover_url) && (
                
-              <img src={a.cover_url} alt="" className="aspect-[1200/630] w-full rounded-md border border-border object-cover" />
+              <img src={a.cover_url} alt="" className="aspect-1200/630 w-full rounded-md border border-border object-cover" />
             )}
           </div>
         </Section>

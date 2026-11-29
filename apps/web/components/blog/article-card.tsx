@@ -8,9 +8,9 @@ const dateFmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(
 export function ArticleCover({ a, big }: { a: Pick<Article, "cover_url" | "title" | "category">; big?: boolean }) {
   if (a.cover_url)
      
-    return <img src={a.cover_url} alt="" loading="lazy" className="aspect-[1200/630] w-full rounded-xl border border-border object-cover" />;
+    return <img src={a.cover_url} alt="" loading="lazy" className="aspect-1200/630 w-full rounded-xl border border-border object-cover" />;
   return (
-    <div className="glass-card relative flex aspect-[1200/630] w-full flex-col justify-end overflow-hidden rounded-xl bg-panel p-5 text-panel-foreground">
+    <div className="glass-card relative flex aspect-1200/630 w-full flex-col justify-end overflow-hidden rounded-xl bg-panel p-5 text-panel-foreground">
       <svg className="absolute inset-0 h-full w-full text-panel-accent opacity-40" viewBox="0 0 400 210" preserveAspectRatio="none" aria-hidden>
         <path d="M0 170 L50 150 L90 160 L140 110 L190 125 L240 80 L290 95 L340 50 L400 65" fill="none" stroke="currentColor" strokeWidth="2" />
       </svg>
@@ -20,7 +20,9 @@ export function ArticleCover({ a, big }: { a: Pick<Article, "cover_url" | "title
   );
 }
 
-export function ArticleCard({ a, big }: { a: Article; big?: boolean }) {
+/** level: مستوى العنوان حسب مكان البطاقة (2 تحت عنوان الصفحة مباشرة، 3 داخل قسم له h2) */
+export function ArticleCard({ a, big, level = 3 }: { a: Article; big?: boolean; level?: 2 | 3 }) {
+  const H = level === 2 ? "h2" : "h3";
   return (
     <Link href={`/blog/${encodeURIComponent(a.slug)}`} className={cn("group block", big && "md:grid md:grid-cols-[1.2fr_1fr] md:items-center md:gap-8")}>
       <ArticleCover a={a} big={big} />
@@ -28,7 +30,7 @@ export function ArticleCard({ a, big }: { a: Article; big?: boolean }) {
         <p className="text-xs text-muted-foreground">
           <span className="font-semibold text-primary">{a.category}</span> • {dateFmt(a.published_at)} • {a.reading_minutes} د قراءة
         </p>
-        <h3 className={cn("mt-1 font-bold leading-snug group-hover:text-primary", big ? "text-2xl md:text-[32px]" : "text-lg")}>{a.title}</h3>
+        <H className={cn("mt-1 font-bold leading-snug group-hover:text-primary", big ? "text-2xl md:text-[32px]" : "text-lg")}>{a.title}</H>
         {a.excerpt && <p className={cn("mt-2 text-muted-foreground", big ? "text-[15px] leading-7" : "line-clamp-2 text-sm leading-6")}>{a.excerpt}</p>}
       </div>
     </Link>

@@ -33,7 +33,7 @@
 - إشعارات الجهاز: ولّد مفاتيح مرة واحدة `npx web-push generate-vapid-keys` وضعها في البوت (`VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`) والموقع (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`)، ثم من الجرس «فعّل الإشعارات على هذا الجهاز».
 - التحقق بخطوتين: فعّله من «حسابي»، و`ADMIN_REQUIRE_MFA=true` يجعله إلزامياً لكل الفريق.
 - MT5: ضع نفس `MT5_SECRET` في البوت والموقع، ثم اتبع خطوات صفحة «ربط MT5».
-- بوتات التحليل وتنبيهات الأسعار تحتاج `TWELVEDATA_API_KEY` (800 طلب/يوم مجاناً): كل رمز وإطار يستهلك طلباً عند إغلاق كل شمعة، فابدأ برمزين.
+- بوتات التحليل وتنبيهات الأسعار تعمل بأسعار مجانية بلا مفاتيح (Yahoo Finance / Binance / gold-api.com). `TWELVEDATA_API_KEY` اختياري كمصدر احتياطي.
 
 **قاعدة البيانات** (`supabase/migrations`)
 - الجداول: `profiles` (المستخدمون وأدوار الفريق)، `signals`، `news`، `comments`، `leads`، `posts` (كل منشور وحالته — سجل التدفق والموافقة والجدولة)، `settings` (إعدادات البوت)، `price_alerts`، `audit_log`، `task_runs`، وعرض `signal_stats`.

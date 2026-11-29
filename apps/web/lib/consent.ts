@@ -39,3 +39,10 @@ export function parse(raw: string | undefined | null): Consent | null {
 export function effective(c: Consent | null): Consent {
   return c ?? DENY_ALL;
 }
+
+/**
+ * يُنفّذ قبل رسم الصفحة: إن كان الزائر قد اختار من قبل (كوكي صالح بنفس صيغة parse)،
+ * يُخفى شريط الموافقة المرسوم من الخادم فوراً بدل انتظار تحميل JavaScript.
+ * الشريط نفسه واحد لكل الزوار، فرسمه على الخادم آمن مع التخزين المؤقت.
+ */
+export const CONSENT_INIT_SCRIPT = `try{var m=document.cookie.match(/(?:^|;\\s*)${CONSENT_COOKIE}=([^;]*)/);if(m&&/^[01](-[01]){${CATEGORIES.length - 1}}$/.test(decodeURIComponent(m[1])))document.documentElement.setAttribute("data-consent-answered","")}catch(e){}`;

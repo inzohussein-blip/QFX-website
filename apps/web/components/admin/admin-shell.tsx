@@ -50,10 +50,13 @@ export function AdminShell({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const items = ADMIN_NAV.filter((n) => !n.adminOnly || isAdmin);
 
-  useEffect(() => {
+  // إغلاق القوائم عند الانتقال لصفحة أخرى
+  const [prevPath, setPrevPath] = useState(pathname);
+  if (prevPath !== pathname) {
+    setPrevPath(pathname);
     setNavOpen(false);
     setBellOpen(false);
-  }, [pathname]);
+  }
 
   // اللوحة تبقى على الثيم المؤسسي (فاتح/داكن حسب اختيار المستخدم) مهما كان ثيم الموقع
   useEffect(() => {
@@ -158,7 +161,7 @@ export function AdminShell({
       {navOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal>
           <div className="absolute inset-0 bg-black/60" onClick={() => setNavOpen(false)} />
-          <aside className="absolute inset-y-0 start-0 w-72 border-e border-border bg-card">{sidebar}</aside>
+          <aside className="absolute inset-y-0 inset-s-0 w-72 border-e border-border bg-card">{sidebar}</aside>
         </div>
       )}
 
@@ -186,13 +189,13 @@ export function AdminShell({
               >
                 <Bell className="h-5 w-5" />
                 {notifications.length > 0 && (
-                  <span className="num absolute -top-0.5 end-0 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">
+                  <span className="num absolute -top-0.5 inset-e-0 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-on-destructive">
                     {notifications.length}
                   </span>
                 )}
               </button>
               {bellOpen && (
-                <div className="absolute end-0 top-11 w-80 overflow-hidden rounded-lg border border-border bg-card shadow-2xl">
+                <div className="absolute inset-e-0 top-11 w-80 overflow-hidden rounded-lg border border-border bg-card shadow-2xl">
                   <div className="flex items-center justify-between border-b border-border px-4 py-2.5 text-sm font-semibold">
                     الإشعارات
                     <button onClick={() => setBellOpen(false)} aria-label="إغلاق">

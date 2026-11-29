@@ -1,6 +1,8 @@
 # التشغيل محلياً والاختبارات
 
 ## التشغيل
+يتطلب Node.js 26 (انظر `.nvmrc`).
+
 ```bash
 npm install
 cp apps/web/.env.example apps/web/.env.local

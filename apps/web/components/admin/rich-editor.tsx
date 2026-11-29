@@ -19,7 +19,7 @@ export function RichEditor({ value, onChange, disabled }: { value: string; onCha
       Image.configure({ inline: false }),
     ],
     content: value,
-    editorProps: { attributes: { dir: "rtl", class: "article-body min-h-[420px] px-5 py-4 focus:outline-none" } },
+    editorProps: { attributes: { dir: "rtl", class: "article-body min-h-[420px] px-5 py-4 focus:outline-hidden" } },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
   });
   const s = editor
@@ -40,19 +40,6 @@ export function RichEditor({ value, onChange, disabled }: { value: string; onCha
       }
     : null;
   if (!editor || !s) return <div className="h-[480px] animate-pulse rounded-lg border border-border bg-secondary/40" />;
-  const B = ({ on, active, label, children, off }: { on: () => void; active?: boolean; label: string; children: React.ReactNode; off?: boolean }) => (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      disabled={disabled || off}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={on}
-      className={cn("grid h-8 w-8 place-items-center rounded hover:bg-secondary disabled:opacity-30", active && "bg-primary/15 text-primary")}
-    >
-      {children}
-    </button>
-  );
   const c = () => editor.chain().focus();
   const setLink = () => {
     const prev = editor.getAttributes("link").href as string | undefined;
@@ -68,29 +55,46 @@ export function RichEditor({ value, onChange, disabled }: { value: string; onCha
   };
   return (
     <div className="rounded-lg border border-input bg-background">
-      <div className="sticky top-14 z-10 flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-border bg-card/95 p-1.5 backdrop-blur">
-        <B on={() => c().toggleHeading({ level: 2 }).run()} active={s.h2} label="عنوان رئيسي"><Heading2 className="h-4 w-4" /></B>
-        <B on={() => c().toggleHeading({ level: 3 }).run()} active={s.h3} label="عنوان فرعي"><Heading3 className="h-4 w-4" /></B>
+      <div className="sticky top-14 z-10 flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-border bg-card/95 p-1.5 backdrop-blur-sm">
+        <B disabled={disabled} on={() => c().toggleHeading({ level: 2 }).run()} active={s.h2} label="عنوان رئيسي"><Heading2 className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().toggleHeading({ level: 3 }).run()} active={s.h3} label="عنوان فرعي"><Heading3 className="h-4 w-4" /></B>
         <span className="mx-1 h-5 w-px bg-border" />
-        <B on={() => c().toggleBold().run()} active={s.bold} label="عريض"><Bold className="h-4 w-4" /></B>
-        <B on={() => c().toggleItalic().run()} active={s.italic} label="مائل"><Italic className="h-4 w-4" /></B>
-        <B on={() => c().toggleUnderline().run()} active={s.underline} label="تسطير"><UnderlineIcon className="h-4 w-4" /></B>
-        <B on={() => c().toggleStrike().run()} active={s.strike} label="شطب"><Strikethrough className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().toggleBold().run()} active={s.bold} label="عريض"><Bold className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().toggleItalic().run()} active={s.italic} label="مائل"><Italic className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().toggleUnderline().run()} active={s.underline} label="تسطير"><UnderlineIcon className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().toggleStrike().run()} active={s.strike} label="شطب"><Strikethrough className="h-4 w-4" /></B>
         <span className="mx-1 h-5 w-px bg-border" />
-        <B on={() => c().toggleBulletList().run()} active={s.ul} label="قائمة نقطية"><List className="h-4 w-4" /></B>
-        <B on={() => c().toggleOrderedList().run()} active={s.ol} label="قائمة مرقمة"><ListOrdered className="h-4 w-4" /></B>
-        <B on={() => c().toggleBlockquote().run()} active={s.quote} label="اقتباس"><Quote className="h-4 w-4" /></B>
-        <B on={() => c().toggleCodeBlock().run()} active={s.code} label="كود"><Code className="h-4 w-4" /></B>
-        <B on={() => c().setHorizontalRule().run()} label="فاصل"><Minus className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().toggleBulletList().run()} active={s.ul} label="قائمة نقطية"><List className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().toggleOrderedList().run()} active={s.ol} label="قائمة مرقمة"><ListOrdered className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().toggleBlockquote().run()} active={s.quote} label="اقتباس"><Quote className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().toggleCodeBlock().run()} active={s.code} label="كود"><Code className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().setHorizontalRule().run()} label="فاصل"><Minus className="h-4 w-4" /></B>
         <span className="mx-1 h-5 w-px bg-border" />
-        <B on={setLink} active={s.link} label="رابط"><Link2 className="h-4 w-4" /></B>
-        <B on={() => c().unsetLink().run()} off={!s.link} label="إزالة الرابط"><Unlink className="h-4 w-4" /></B>
-        <B on={addImage} label="صورة"><ImagePlus className="h-4 w-4" /></B>
+        <B disabled={disabled} on={setLink} active={s.link} label="رابط"><Link2 className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().unsetLink().run()} off={!s.link} label="إزالة الرابط"><Unlink className="h-4 w-4" /></B>
+        <B disabled={disabled} on={addImage} label="صورة"><ImagePlus className="h-4 w-4" /></B>
         <span className="ms-auto" />
-        <B on={() => c().undo().run()} off={!s.undo} label="تراجع"><Undo2 className="h-4 w-4" /></B>
-        <B on={() => c().redo().run()} off={!s.redo} label="إعادة"><Redo2 className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().undo().run()} off={!s.undo} label="تراجع"><Undo2 className="h-4 w-4" /></B>
+        <B disabled={disabled} on={() => c().redo().run()} off={!s.redo} label="إعادة"><Redo2 className="h-4 w-4" /></B>
       </div>
       <EditorContent editor={editor} />
     </div>
+  );
+}
+
+/** زر في شريط أدوات المحرر (مكوّن ثابت خارج المحرر حتى لا يُعاد إنشاؤه مع كل رسم) */
+function B({ on, active, label, children, off, disabled }: { on: () => void; active?: boolean; label: string; children: React.ReactNode; off?: boolean; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      disabled={disabled || off}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={on}
+      className={cn("grid h-8 w-8 place-items-center rounded hover:bg-secondary disabled:opacity-30", active && "bg-primary/15 text-primary")}
+    >
+      {children}
+    </button>
   );
 }

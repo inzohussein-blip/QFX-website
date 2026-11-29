@@ -3,13 +3,25 @@
 import { BookOpen, CandlestickChart, ChevronLeft, CircleHelp, Compass, LineChart, Menu, Newspaper, Send, Signal, Star, UserRound, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import { LAST_SYMBOL_KEY } from "@/components/market/remember-symbol";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { marketHref } from "@/config/markets";
 import { siteConfig } from "@/config/site";
 import { useUser } from "@/lib/use-user";
 import { cn } from "@/lib/utils";
+
+const subscribeStorage = (notify: () => void) => {
+  window.addEventListener("storage", notify);
+  return () => window.removeEventListener("storage", notify);
+};
+const readLastSymbol = () => {
+  try {
+    return localStorage.getItem(LAST_SYMBOL_KEY) || "XAUUSD";
+  } catch {
+    return "XAUUSD"; // التخزين غير متاح
+  }
+};
 
 /** شريط تبويبات سفلي بأسلوب تطبيقات التداول على الجوال */
 function Tabs() {
@@ -18,16 +30,15 @@ function Tabs() {
   const view = params.get("view");
   const [menu, setMenu] = useState(false);
   const user = useUser();
-  useEffect(() => setMenu(false), [pathname, view]);
+  // إغلاق القائمة عند الانتقال لصفحة أخرى (تعديل الحالة أثناء الرسم بدل useEffect)
+  const navKey = `${pathname}?${view}`;
+  const [prevNav, setPrevNav] = useState(navKey);
+  if (prevNav !== navKey) {
+    setPrevNav(navKey);
+    setMenu(false);
+  }
   // تبويب «الشارت» يفتح آخر رمز شاهده الزائر
-  const [lastSymbol, setLastSymbol] = useState("XAUUSD");
-  useEffect(() => {
-    try {
-      setLastSymbol(localStorage.getItem(LAST_SYMBOL_KEY) || "XAUUSD");
-    } catch {
-      /* التخزين غير متاح */
-    }
-  }, [pathname]);
+  const lastSymbol = useSyncExternalStore(subscribeStorage, readLastSymbol, () => "XAUUSD");
   if (pathname.startsWith("/admin")) return null;
 
   const items = [
@@ -43,7 +54,7 @@ function Tabs() {
     ["/blog", "المقالات", BookOpen],
     ["/how-it-works", "كيف نعمل", CircleHelp],
     [user ? "/account" : "/login", user ? "حسابي" : "تسجيل الدخول", UserRound],
-    [siteConfig.telegramUrl, "قناة تيليجرام", Send],
+    ...(siteConfig.telegramUrl ? [[siteConfig.telegramUrl, "قناة تيليجرام", Send] as [string, string, LucideIcon]] : []),
   ];
 
   return (

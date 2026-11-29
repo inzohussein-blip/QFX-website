@@ -1,21 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { THEME_KEY } from "./theme-script";
 
 const isDarkNow = () => typeof document !== "undefined" && document.documentElement.classList.contains("dark");
 
 /** يتابع تغيّر الوضع (للشارتات والويدجتات التي تحتاج ألواناً صريحة) */
+const subscribeDark = (notify: () => void) => {
+  const obs = new MutationObserver(notify);
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => obs.disconnect();
+};
+
 export function useIsDark(): boolean {
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    setDark(isDarkNow());
-    const obs = new MutationObserver(() => setDark(isDarkNow()));
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => obs.disconnect();
-  }, []);
-  return dark;
+  return useSyncExternalStore(subscribeDark, isDarkNow, () => false);
 }
 
 export function setTheme(dark: boolean) {

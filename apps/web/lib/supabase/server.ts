@@ -21,7 +21,7 @@ export async function getAuthClient() {
         try {
           toSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {
-          // يُستدعى من Server Component — الـ middleware يتولى تحديث الجلسة
+          // يُستدعى من Server Component — proxy.ts يتولى تحديث الجلسة
         }
       },
     },

@@ -53,10 +53,13 @@ export function SiteEditorProvider({ initial, children }: { initial: SiteContent
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  useEffect(() => {
+  // محتوى جديد من الخادم (بعد الحفظ أو التنقل) يحل محل المسودة
+  const [prevInitial, setPrevInitial] = useState(initial);
+  if (prevInitial !== initial) {
+    setPrevInitial(initial);
     setDraft(initial);
     setSaved(initial);
-  }, [initial]);
+  }
 
   useEffect(() => {
     let want = false;
@@ -152,7 +155,7 @@ export function SiteEditorProvider({ initial, children }: { initial: SiteContent
     <Ctx.Provider value={value}>
       {children}
       {editing && (
-        <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-[70] mx-auto flex w-[min(100%-24px,720px)] flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2.5 text-card-foreground shadow-2xl md:bottom-6">
+        <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-70 mx-auto flex w-[min(100%-24px,720px)] flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2.5 text-card-foreground shadow-2xl md:bottom-6">
           <span className="flex items-center gap-2 px-2 text-sm font-bold">
             <Pencil className="h-4 w-4 text-primary" /> وضع التعديل
           </span>

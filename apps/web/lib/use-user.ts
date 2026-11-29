@@ -10,6 +10,7 @@ export function useUser(): User | null | undefined {
   useEffect(() => {
     const sb = getBrowserClient();
     if (!sb) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- بلا Supabase لا يوجد مستخدم؛ الحالة الأولى «غير معروف» حتى تطابق رسم الخادم
       setUser(null);
       return;
     }

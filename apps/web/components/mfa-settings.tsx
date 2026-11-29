@@ -26,6 +26,7 @@ export function MfaSettings({ required }: { required: boolean }) {
     setFactors((data?.totp ?? []) as Factor[]);
   };
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- جلب قائمة عوامل التحقق من Supabase عند فتح الصفحة
     if (sb) load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

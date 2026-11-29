@@ -1,6 +1,7 @@
 import "server-only";
 import { CLOSED_STATUSES, type NewsItem, type Signal, type SignalStats } from "@qfx/shared";
 import { demoNews, demoSignals } from "./demo-data";
+import { getMarkets } from "./market-data";
 import { getServerClient } from "./supabase/server";
 
 export interface DataResult<T> {
@@ -10,13 +11,46 @@ export interface DataResult<T> {
 
 export async function getSignals(limit = 50): Promise<DataResult<Signal[]>> {
   const sb = getServerClient();
-  if (!sb) return { data: demoSignals, demo: true };
+  if (!sb) return { data: await demoSignalsNow(), demo: true };
   const { data, error } = await sb.from("signals").select("*").order("created_at", { ascending: false }).limit(limit);
   if (error) {
     console.error("[data] signals", error.message);
     return { data: [], demo: false };
   }
   return { data: (data ?? []) as Signal[], demo: false };
+}
+
+// الأسعار المرجعية التي كُتبت بها التوصيات التوضيحية (USOIL في الموقع = WTI)
+const DEMO_REF: Record<string, { market: string; ref: number; digits: number }> = {
+  XAUUSD: { market: "XAUUSD", ref: 2650, digits: 1 },
+  USOIL: { market: "WTI", ref: 78.4, digits: 2 },
+  GBPUSD: { market: "GBPUSD", ref: 1.265, digits: 4 },
+  EURUSD: { market: "EURUSD", ref: 1.085, digits: 4 },
+};
+
+/**
+ * التوصيات التوضيحية (بدون Supabase) مضبوطة على مستوى السعر الحالي لكل سوق،
+ * حتى لا تظهر مستويات بعيدة جداً عن الشارت الحقيقي. النتائج بالنقاط تبقى كما هي.
+ */
+async function demoSignalsNow(): Promise<Signal[]> {
+  const { series } = await getMarkets();
+  const last = new Map(series.filter((x) => !x.demo).map((x) => [x.meta.symbol, x.last]));
+  return demoSignals.map((sig) => {
+    const r = DEMO_REF[sig.symbol];
+    const price = r && last.get(r.market);
+    if (!r || !price) return sig;
+    const k = price / r.ref;
+    const f = 10 ** r.digits;
+    const scale = (v: number | string | null | undefined) => (v === null || v === undefined ? v : Math.round(Number(v) * k * f) / f);
+    return {
+      ...sig,
+      entry_price: scale(sig.entry_price) as number,
+      stop_loss: scale(sig.stop_loss) as number,
+      take_profit_1: scale(sig.take_profit_1) as number,
+      take_profit_2: scale(sig.take_profit_2) as number | null,
+      take_profit_3: scale(sig.take_profit_3) as number | null,
+    };
+  });
 }
 
 export function computeStats(signals: Signal[]): SignalStats {

@@ -26,7 +26,7 @@
 2. **Root Directory = `apps/bot`**، واترك Framework Preset على **Other** (الإعدادات تُقرأ من `apps/bot/vercel.json`: التثبيت من جذر المستودع، البناء بـ `tsup`، وتحويل كل المسارات للدالة `api/index.js`).
 3. تأكد أن **Include files outside the root directory** مفعّل (الافتراضي) لأن البوت يستخدم الحزمة المشتركة `packages/shared`.
 4. أضف متغيرات `apps/bot/.env.example` (ما عدا `PORT`). ولّد الأسرار بـ `openssl rand -hex 32`:
-   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_ADMIN_IDS`, `TELEGRAM_CHANNEL_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BOT_API_KEY`, `TRADINGVIEW_WEBHOOK_SECRET`, `MT5_SECRET`, `PUBLIC_URL` (رابط مشروع البوت نفسه مثل `https://qfx-bot.vercel.app`), `SITE_URL`, وعند الحاجة `VAPID_*` و `TWELVEDATA_API_KEY`.
+   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_ADMIN_IDS`, `TELEGRAM_CHANNEL_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BOT_API_KEY`, `TRADINGVIEW_WEBHOOK_SECRET`, `MT5_SECRET`, `PUBLIC_URL` (رابط مشروع البوت نفسه مثل `https://qfx-bot.vercel.app`), `SITE_URL`, وعند الحاجة `VAPID_*` (و`TWELVEDATA_API_KEY` اختياري).
 5. Deploy، ثم افتح `https://<bot>/health` — يجب أن يرد `{"ok":true}`.
 6. سجّل الـ Webhook مرة واحدة من جهازك (مع ضبط نفس المتغيرات في `apps/bot/.env`):
    ```bash
@@ -55,7 +55,8 @@ Add New → Project → نفس المستودع → **Root Directory = `apps/web
 
 ## 7. الأسعار
 - **الموقع:** أسعار حقيقية تلقائياً بدون مفاتيح — Yahoo Finance للعملات والنفط وعقود المعادن، Binance للكريبتو، وgold-api.com للسعر الفوري للذهب والفضة (تُضبط عليه شموع العقود الآجلة). الشموع تُخزَّن 5 دقائق وآخر سعر 30 ثانية على الخادم، والصفحات المفتوحة تتحدث كل 30 ثانية عبر `/api/quotes`، فعدد الطلبات للمصادر ثابت مهما كثر الزوار. `TWELVEDATA_API_KEY` اختياري كمصدر احتياطي.
-- **البوت:** تنبيهات الأسعار ونتيجة الاستطلاع وبوتات التحليل ما زالت تحتاج `TWELVEDATA_API_KEY` (مجاني، 800 طلب/يوم).
+- **البوت:** تنبيهات الأسعار ونتيجة الاستطلاع وبوتات التحليل وأمر `/chart` تستخدم نفس المصادر المجانية (الكود في `packages/shared/src/price-sources.ts`)، وتقبل رموز الوسطاء مثل `XAUUSDm` و`EURUSD.pro` والمؤشرات (`US30`، `NAS100`، `GER40`...). `TWELVEDATA_API_KEY` اختياري كاحتياطي.
+- **المراقبة:** `/api/health/prices` يرد 503 إذا عرض أي سوق بيانات توضيحية، وسير العمل `.github/workflows/site-health.yml` يفحصه كل 3 ساعات ويرسل لك GitHub بريداً عند الفشل (أضف المتغير `SITE_URL` في إعدادات Actions). صفحة «صحة النظام» في اللوحة تعرض حالة كل سوق وكل إعداد ناقص.
 - المصادر المجانية غير رسمية (Yahoo تحديداً)؛ إن توقفت يوماً يعرض الموقع آخر شموع مخزّنة ثم بيانات توضيحية مع تنبيه، ولا يتعطل.
 
 ## 8. TradingView

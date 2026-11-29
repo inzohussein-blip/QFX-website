@@ -25,14 +25,18 @@ export function CommandPalette({ open, onClose, isAdmin }: { open: boolean; onCl
     return t ? all.filter((r) => `${r.label} ${r.keywords} ${r.hint}`.toLowerCase().includes(t)) : all;
   }, [q, all]);
 
-  useEffect(() => {
+  // تصفير البحث كلما فُتحت النافذة
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (open) {
       setQ("");
       setIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 10);
     }
+  }
+  useEffect(() => {
+    if (open) setTimeout(() => inputRef.current?.focus(), 10);
   }, [open]);
-  useEffect(() => setIndex(0), [q]);
 
   if (!open) return null;
   const go = (href: string) => {
@@ -41,7 +45,7 @@ export function CommandPalette({ open, onClose, isAdmin }: { open: boolean; onCl
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh]" role="dialog" aria-modal aria-label="بحث سريع">
+    <div className="fixed inset-0 z-60 flex items-start justify-center p-4 pt-[12vh]" role="dialog" aria-modal aria-label="بحث سريع">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div className="relative w-full max-w-lg overflow-hidden rounded-lg border border-border bg-card shadow-2xl">
         <div className="flex items-center gap-2 border-b border-border px-4">
@@ -49,7 +53,10 @@ export function CommandPalette({ open, onClose, isAdmin }: { open: boolean; onCl
           <input
             ref={inputRef}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setIndex(0);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();
               if (e.key === "ArrowDown") {
@@ -63,7 +70,7 @@ export function CommandPalette({ open, onClose, isAdmin }: { open: boolean; onCl
               if (e.key === "Enter" && results[index]) go(results[index].href);
             }}
             placeholder="اكتب اسم صفحة أو إجراء..."
-            className="h-12 flex-1 bg-transparent text-sm outline-none"
+            className="h-12 flex-1 bg-transparent text-sm outline-hidden"
           />
         </div>
         <ul className="max-h-80 overflow-y-auto p-1">
