@@ -20,7 +20,9 @@ export function ArticleCover({ a, big }: { a: Pick<Article, "cover_url" | "title
   );
 }
 
-export function ArticleCard({ a, big }: { a: Article; big?: boolean }) {
+/** level: مستوى العنوان حسب مكان البطاقة (2 تحت عنوان الصفحة مباشرة، 3 داخل قسم له h2) */
+export function ArticleCard({ a, big, level = 3 }: { a: Article; big?: boolean; level?: 2 | 3 }) {
+  const H = level === 2 ? "h2" : "h3";
   return (
     <Link href={`/blog/${encodeURIComponent(a.slug)}`} className={cn("group block", big && "md:grid md:grid-cols-[1.2fr_1fr] md:items-center md:gap-8")}>
       <ArticleCover a={a} big={big} />
@@ -28,7 +30,7 @@ export function ArticleCard({ a, big }: { a: Article; big?: boolean }) {
         <p className="text-xs text-muted-foreground">
           <span className="font-semibold text-primary">{a.category}</span> • {dateFmt(a.published_at)} • {a.reading_minutes} د قراءة
         </p>
-        <h3 className={cn("mt-1 font-bold leading-snug group-hover:text-primary", big ? "text-2xl md:text-[32px]" : "text-lg")}>{a.title}</h3>
+        <H className={cn("mt-1 font-bold leading-snug group-hover:text-primary", big ? "text-2xl md:text-[32px]" : "text-lg")}>{a.title}</H>
         {a.excerpt && <p className={cn("mt-2 text-muted-foreground", big ? "text-[15px] leading-7" : "line-clamp-2 text-sm leading-6")}>{a.excerpt}</p>}
       </div>
     </Link>

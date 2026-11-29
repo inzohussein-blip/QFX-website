@@ -7,7 +7,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./fake-db": "./src/fake-db.ts"
+    "./fake-db": "./src/fake-db.ts",
+    "./prices": "./src/price-sources.ts"
   },
   "scripts": {
     "typecheck": "node ../../node_modules/typescript7/bin/tsc --noEmit",

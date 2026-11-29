@@ -28,9 +28,11 @@ export default async function FeedPage() {
             <p className="mt-2 text-sm leading-7 text-panel-muted">
               فعّل الإشعارات في قناة التيليجرام لتصلك التوصيات وتنبيهات الأخبار عالية التأثير قبل صدورها.
             </p>
-            <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ size: "pill", className: "mt-5 w-full" })}>
-              فتح تيليجرام
-            </a>
+            {siteConfig.telegramUrl && (
+              <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ size: "pill", className: "mt-5 w-full" })}>
+                فتح تيليجرام
+              </a>
+            )}
           </div>
         </aside>
       </div>

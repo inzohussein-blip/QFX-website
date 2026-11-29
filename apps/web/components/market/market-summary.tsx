@@ -32,10 +32,12 @@ export function MarketSummary({ items, title }: { items: SummaryItem[]; title?: 
 
   return (
     <section>
-      <Link href="/markets" className="group mb-5 inline-flex items-center gap-1 text-[28px] font-bold leading-tight md:text-[34px]">
-        {title ?? "ملخص السوق"}
-        <ChevronLeft className="h-7 w-7 transition-transform group-hover:-translate-x-1" />
-      </Link>
+      <h2 className="mb-5 text-[28px] font-bold leading-tight md:text-[34px]">
+        <Link href="/markets" className="group inline-flex items-center gap-1">
+          {title ?? "ملخص السوق"}
+          <ChevronLeft className="h-7 w-7 transition-transform group-hover:-translate-x-1" />
+        </Link>
+      </h2>
       <div className="scrollbar-none mb-5 flex gap-2 overflow-x-auto">
         {cats.map((c) => (
           <button

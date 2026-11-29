@@ -67,7 +67,7 @@ export function SignalCard({ signal, withComments = false }: { signal: Signal; w
             {ASSET_LABEL[signal.asset_class]} • {timeAgo(signal.created_at)}
           </p>
         </div>
-        <span className={cn("rounded px-2 py-0.5 text-xs font-bold text-white", buy ? "bg-success" : "bg-destructive")}>
+        <span className={cn("rounded px-2 py-0.5 text-xs font-bold", buy ? "bg-success text-on-success" : "bg-destructive text-on-destructive")}>
           {DIRECTION_LABEL[signal.direction]}
         </span>
       </div>

@@ -5,6 +5,7 @@ import { PageHeader, StatusBadge } from "@/components/admin/ui";
 import { fmtDateTime } from "@/lib/admin/format";
 import { getAdminContext } from "@/lib/admin/session";
 import { loadAdminSettings } from "@/lib/admin/settings";
+import { configChecks, priceHealth } from "@/lib/site-health";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "نظرة عامة" };
@@ -72,6 +73,8 @@ export default async function OverviewPage() {
   const byKind = new Map<PostKind, number>();
   rows.filter(isPub).forEach((r) => byKind.set(r.kind, (byKind.get(r.kind) ?? 0) + 1));
   const failing = (tasks ?? []).filter((t) => t.ok === false);
+  const missingConfig = configChecks().filter((c) => c.required && c.ok === false);
+  const prices = await priceHealth();
   const viewed = rows.filter((r) => r.views).sort((a, b) => Number(b.views) - Number(a.views));
   const avgByKind = [...new Set(viewed.map((r) => r.kind))]
     .map((k) => {
@@ -84,8 +87,18 @@ export default async function OverviewPage() {
     <>
       <PageHeader title="نظرة عامة" description="ملخص ما نشره البوت وما ينتظرك، وآخر ما حدث في اللوحة." />
 
-      {(failing.length > 0 || s.general.paused || !s.destinations.length) && (
+      {(failing.length > 0 || s.general.paused || !s.destinations.length || missingConfig.length > 0 || !prices.ok) && (
         <div className="mb-6 space-y-2">
+          {!prices.ok && (
+            <Warn href="/admin/system#prices" bad>
+              مصدر الأسعار متعطل: {prices.total - prices.live} من {prices.total} أسواق تعرض بيانات توضيحية.
+            </Warn>
+          )}
+          {missingConfig.length > 0 && (
+            <Warn href="/admin/system#site">
+              إعدادات ناقصة قبل الإطلاق: {missingConfig.map((c) => c.label).join("، ")}.
+            </Warn>
+          )}
           {s.general.paused && <Warn href="/admin/settings#general">النشر التلقائي متوقف مؤقتاً — المحتوى الجديد ينتظر موافقتك.</Warn>}
           {!s.destinations.length && <Warn href="/admin/settings#destinations">لم تحدد أماكن النشر بعد؛ البوت يستخدم TELEGRAM_CHANNEL_ID لكل الأنواع.</Warn>}
           {failing.map((t) => (

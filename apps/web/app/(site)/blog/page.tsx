@@ -39,13 +39,13 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
       )}
       {featured && (
         <div className="border-b border-border pb-10">
-          <ArticleCard a={featured} big />
+          <ArticleCard a={featured} big level={2} />
         </div>
       )}
       {rest.length > 0 ? (
         <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {rest.map((a) => (
-            <ArticleCard key={a.id} a={a} />
+            <ArticleCard key={a.id} a={a} level={2} />
           ))}
         </div>
       ) : (

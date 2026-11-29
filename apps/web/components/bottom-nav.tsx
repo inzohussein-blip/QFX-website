@@ -54,7 +54,7 @@ function Tabs() {
     ["/blog", "المقالات", BookOpen],
     ["/how-it-works", "كيف نعمل", CircleHelp],
     [user ? "/account" : "/login", user ? "حسابي" : "تسجيل الدخول", UserRound],
-    [siteConfig.telegramUrl, "قناة تيليجرام", Send],
+    ...(siteConfig.telegramUrl ? [[siteConfig.telegramUrl, "قناة تيليجرام", Send] as [string, string, LucideIcon]] : []),
   ];
 
   return (

@@ -56,3 +56,28 @@ test("formatSignalMessage escapes HTML", () => {
   assert.match(msg, /&lt;b&gt;x&lt;\/b&gt;/);
   assert.match(msg, /1:2/);
 });
+
+test("resolveSymbol maps broker symbols to free price sources", async () => {
+  const { resolveSymbol } = await import("./price-sources");
+  assert.deepEqual(resolveSymbol("XAUUSD"), { yahoo: "GC=F", spot: "XAU" });
+  assert.deepEqual(resolveSymbol("xauusdm"), { yahoo: "GC=F", spot: "XAU" });
+  assert.deepEqual(resolveSymbol("EURUSD.pro"), { yahoo: "EURUSD=X" });
+  assert.deepEqual(resolveSymbol("GBPUSD-ECN"), { yahoo: "GBPUSD=X" });
+  assert.deepEqual(resolveSymbol("BTCUSD"), { binance: "BTCUSDT" });
+  assert.deepEqual(resolveSymbol("ETHUSDT"), { binance: "ETHUSDT" });
+  assert.deepEqual(resolveSymbol("US30"), { yahoo: "^DJI" });
+  assert.deepEqual(resolveSymbol("USOIL"), { yahoo: "CL=F" });
+  assert.equal(resolveSymbol("HELLO"), undefined);
+});
+
+test("toBuckets folds 15-minute points into 4-hour candles", async () => {
+  const { toBuckets } = await import("./price-sources");
+  const H = 3600;
+  const pts = Array.from({ length: 32 }, (_, i) => ({ time: 8 * H + i * 900, open: i, high: i + 1, low: i - 1, close: i + 0.5 }));
+  const out = toBuckets(pts, 4 * H);
+  assert.equal(out.length, 2);
+  assert.equal(out[0].open, 0);
+  assert.equal(out[0].close, 15.5);
+  assert.equal(out[0].high, 16);
+  assert.equal(out[1].low, 15);
+});

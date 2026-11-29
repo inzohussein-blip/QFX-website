@@ -92,7 +92,11 @@ export function SiteHeader() {
               </Link>
             ))}
             <div className="mt-2 flex items-center justify-between px-3">
-              <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className="text-sm font-semibold text-primary">قناة تيليجرام</a>
+              {siteConfig.telegramUrl ? (
+                <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className="text-sm font-semibold text-primary">قناة تيليجرام</a>
+              ) : (
+                <span />
+              )}
               <ThemeToggle />
             </div>
           </nav>

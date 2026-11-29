@@ -108,9 +108,11 @@ export default async function AccountPage() {
           <Link href="/#join" className={buttonVariants({ variant: "outline" })}>
             إرسال بيانات التفعيل
           </Link>
-          <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost" })}>
-            <Send className="h-4 w-4" /> قناة تيليجرام
-          </a>
+          {siteConfig.telegramUrl && (
+            <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost" })}>
+              <Send className="h-4 w-4" /> قناة تيليجرام
+            </a>
+          )}
         </CardContent>
       </Card>
     </div>

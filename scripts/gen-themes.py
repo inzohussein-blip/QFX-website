@@ -48,8 +48,49 @@ T = {
  },
 }
 
+# ===== تباين النصوص (WCAG AA = 4.5:1 للنص الصغير) =====
+def _rgb(h):
+    h = h.lstrip('#'); return tuple(int(h[i:i+2], 16) / 255 for i in (0, 2, 4))
+def _hex(c):
+    return '#%02X%02X%02X' % tuple(round(max(0, min(1, x)) * 255) for x in c)
+def _lum(h):
+    f = lambda v: v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (f(x) for x in _rgb(h)); return 0.2126 * r + 0.7152 * g + 0.0722 * b
+def contrast(a, b):
+    la, lb = _lum(a), _lum(b); return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+def readable(color, bgs, target=4.6):
+    """يغيّر إضاءة اللون (بنفس درجته) بأقل قدر حتى يقرأ فوق كل الخلفيات المعطاة"""
+    if all(contrast(color, b) >= target for b in bgs): return color
+    h, l, s = colorsys.rgb_to_hls(*_rgb(color))
+    darker = sum(_lum(b) for b in bgs) / len(bgs) > 0.3
+    for _ in range(100):
+        l = max(0, l - 0.005) if darker else min(1, l + 0.005)
+        c = _hex(colorsys.hls_to_rgb(h, l, s))
+        if all(contrast(c, b) >= target for b in bgs): return c
+    return c
+
+def on(color):
+    """لون النص فوق شارة ملوّنة: أبيض إن كان مقروءاً، وإلا شبه أسود"""
+    return "#FFFFFF" if contrast("#FFFFFF", color) >= 4.5 or contrast("#FFFFFF", color) >= contrast("#0A0A0A", color) else "#0A0A0A"
+
+def tune(p, panel):
+    """ألوان الصعود/الهبوط للنص + ألوان مخصصة داخل الشريط الداكن + لون نص الشارات"""
+    q = dict(p)
+    # النص الرمادي الثانوي فوق كل خلفيات الواجهة (الصفحة، البطاقة، السطح، الرمادي الفاتح)
+    q["muted-foreground"] = readable(p["muted-foreground"], [p["background"], p["card"], p["surface"], p["muted"], p["secondary"]], target=4.55)
+    for k in ("success", "destructive"):
+        q[k] = readable(p[k], [p["background"], p["card"]])
+    q["panel-up"] = readable(p["success"], [panel])
+    q["panel-down"] = readable(p["destructive"], [panel])
+    q["on-success"] = on(q["success"])
+    q["on-destructive"] = on(q["destructive"])
+    return q
+
 def block(sel, p, extra=None):
-    lines = [f"  --{k}: {hsl(p[k])};" for k in KEYS]
+    panel = (extra or {}).get("panel") or p.get("_panel")
+    p = tune(p, panel)
+    lines = [f"  --{k}: {hsl(p[k])};" for k in KEYS + ["panel-up", "panel-down", "on-success", "on-destructive"]]
     for k, v in (extra or {}).items():
         lines.append(f"  --{k}: {hsl(v) if k.startswith('panel') else v};")
     return f"{sel} {{\n" + "\n".join(lines) + "\n}\n"
@@ -57,7 +98,7 @@ def block(sel, p, extra=None):
 out = ["/* مُولّد آلياً من scripts/gen-themes.py — لا تعدّله يدوياً */\n"]
 c = T["classic"]
 out.append(block(":root,\n[data-theme=\"classic\"]", c["light"], c["extra"]))
-out.append(block(".dark,\n[data-theme=\"classic\"].dark", c["dark"]))
+out.append(block(".dark,\n[data-theme=\"classic\"].dark", {**c["dark"], "_panel": c["extra"]["panel"]}))
 i = T["institutional"]
 out.append(block("[data-theme=\"institutional\"]", i["light"], i["extra"]))
 out.append(block("[data-theme=\"institutional\"].dark", i["dark"], i["extra-dark"]))

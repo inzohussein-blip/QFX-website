@@ -31,7 +31,7 @@ export function IdeaCard({ signal, spark, digits }: { signal: Signal; spark: num
           {sl && <rect x={W - 60} y={Math.min(y(sl), y(entry))} width="60" height={Math.abs(y(sl) - y(entry))} fill="var(--chart-down)" opacity="0.18" />}
           <line x1={W - 60} x2={W} y1={y(entry)} y2={y(entry)} stroke="var(--chart-accent)" strokeWidth="2" />
         </svg>
-        <span className={cn("absolute inset-e-3 top-3 rounded px-2 py-0.5 text-xs font-bold text-white", buy ? "bg-success" : "bg-destructive")}>
+        <span className={cn("absolute inset-e-3 top-3 rounded px-2 py-0.5 text-xs font-bold", buy ? "bg-success text-on-success" : "bg-destructive text-on-destructive")}>
           {DIRECTION_LABEL[signal.direction]}
         </span>
         {closed && (

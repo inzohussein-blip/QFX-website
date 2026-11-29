@@ -19,7 +19,8 @@ export function ConsentBanner() {
     setDraft(consent);
   }
 
-  const showBanner = ready && !answered && !chooserOpen;
+  // الشريط يُرسم من الخادم أيضاً (يظهر مع الصفحة)؛ CONSENT_INIT_SCRIPT يخفيه قبل الرسم لمن اختار سابقاً
+  const showBanner = !answered && !chooserOpen;
   const showChooser = ready && (chooserOpen || custom);
   if (!showBanner && !showChooser) return null;
 
@@ -87,6 +88,7 @@ export function ConsentBanner() {
       className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-90 border-t border-border bg-card px-4 py-3 text-card-foreground shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:inset-x-3 md:bottom-4 md:mx-auto md:max-w-3xl md:rounded-2xl md:border md:p-4 md:shadow-2xl"
       role="region"
       aria-label="موافقة الكوكيز"
+      data-consent-banner=""
     >
       <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-3">
         <Cookie className="hidden h-8 w-8 shrink-0 text-primary md:block" />

@@ -48,6 +48,8 @@
   --color-destructive-foreground: hsl(var(--destructive-foreground));
 
   --color-success: hsl(var(--success));
+  --color-on-success: hsl(var(--on-success));
+  --color-on-destructive: hsl(var(--on-destructive));
   --color-surface: hsl(var(--surface));
   --color-gold: hsl(var(--gold));
 
@@ -132,11 +134,11 @@
 
 @utility chip-up {
   /* شارة التغيير الملوّنة (مثل تطبيق TradingView) */
-  @apply rounded-[4px] bg-success px-1.5 py-0.5 text-white;
+  @apply rounded-[4px] bg-success px-1.5 py-0.5 text-on-success;
 }
 
 @utility chip-down {
-  @apply rounded-[4px] bg-destructive px-1.5 py-0.5 text-white;
+  @apply rounded-[4px] bg-destructive px-1.5 py-0.5 text-on-destructive;
 }
 
 @utility text-up {
@@ -515,4 +517,17 @@
   float: right;
   height: 0;
   pointer-events: none;
+}
+
+/* شريط الموافقة المرسوم من الخادم يختفي فوراً لمن اختار سابقاً (CONSENT_INIT_SCRIPT) */
+html[data-consent-answered] [data-consent-banner] {
+  display: none;
+}
+
+/* داخل شريط الأسعار الداكن: درجات صعود/هبوط مقروءة على لون الشريط (gen-themes.py) */
+.ticker-tape .text-up {
+  color: hsl(var(--panel-up));
+}
+.ticker-tape .text-down {
+  color: hsl(var(--panel-down));
 }

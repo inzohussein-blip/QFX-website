@@ -25,10 +25,12 @@ export const metadata: Metadata = { ...pageMeta({ title: siteConfig.title, descr
 
 function SectionTitle({ href, k }: { href: string; k: string }) {
   return (
-    <Link href={href} className="group mb-6 inline-flex items-center gap-1 text-[28px] font-bold leading-tight md:text-[34px]">
-      <EditableText k={k} />
-      <ChevronLeft className="h-7 w-7 transition-transform group-hover:-translate-x-1" />
-    </Link>
+    <h2 className="mb-6 text-[28px] font-bold leading-tight md:text-[34px]">
+      <Link href={href} className="group inline-flex items-center gap-1">
+        <EditableText k={k} />
+        <ChevronLeft className="h-7 w-7 transition-transform group-hover:-translate-x-1" />
+      </Link>
+    </h2>
   );
 }
 
@@ -154,9 +156,11 @@ export default async function HomePage() {
         <Zap className="h-8 w-8 text-panel-accent" />
         <EditableText as="p" k="telegram.title" multiline className="mt-4 block text-2xl font-bold leading-snug" />
         <EditableText as="p" k="telegram.text" multiline className="mt-3 block text-sm leading-7 text-panel-muted" />
-        <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={cn(buttonVariants({ size: "pill" }), "mt-6")}>
-          <EditableText k="telegram.cta" />
-        </a>
+        {siteConfig.telegramUrl && (
+          <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={cn(buttonVariants({ size: "pill" }), "mt-6")}>
+            <EditableText k="telegram.cta" />
+          </a>
+        )}
       </aside>
     </section>
   );

@@ -102,3 +102,35 @@ test("quotes API returns a well-formed list", async ({ request }) => {
     expect(q.last).toBeGreaterThan(0);
   }
 });
+
+test("cookie banner is server-rendered and hidden before JavaScript for returning visitors", async ({ browser, baseURL }) => {
+  // بدون JavaScript: الشريط موجود في HTML من الخادم ويظهر للزائر الجديد
+  const fresh = await browser.newContext({ javaScriptEnabled: false, locale: "ar" });
+  const p1 = await fresh.newPage();
+  await p1.goto(baseURL + "/");
+  await expect(p1.getByRole("region", { name: "موافقة الكوكيز" })).toBeVisible();
+  await fresh.close();
+
+  // زائر سبق أن اختار: يُخفى قبل الرسم بالسكربت المضمّن (حتى مع تعطيل تحميل باقي JavaScript نختبر عبر إضافة الكوكي)
+  const back = await browser.newContext({ locale: "ar" });
+  await back.addCookies([{ name: "qfx_consent", value: "0-0-0", url: baseURL! }]);
+  const p2 = await back.newPage();
+  await p2.goto(baseURL + "/");
+  await expect(p2.locator("html")).toHaveAttribute("data-consent-answered", "");
+  await expect(p2.getByRole("region", { name: "موافقة الكوكيز" })).toHaveCount(0);
+  await back.close();
+});
+
+test("price health endpoint reports every market", async ({ request }) => {
+  const res = await request.get("/api/health/prices");
+  expect([200, 503]).toContain(res.status());
+  const body = await res.json();
+  expect(body.total).toBeGreaterThan(5);
+  expect(body.markets).toHaveLength(body.total);
+  expect(body.ok).toBe(res.status() === 200);
+});
+
+test("no broken Telegram links when the channel is not configured", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('a[href="https://t.me/"]')).toHaveCount(0);
+});

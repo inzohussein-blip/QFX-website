@@ -189,7 +189,7 @@ export function AdminShell({
               >
                 <Bell className="h-5 w-5" />
                 {notifications.length > 0 && (
-                  <span className="num absolute -top-0.5 inset-e-0 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">
+                  <span className="num absolute -top-0.5 inset-e-0 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-on-destructive">
                     {notifications.length}
                   </span>
                 )}

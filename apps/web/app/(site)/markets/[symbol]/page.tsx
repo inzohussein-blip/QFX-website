@@ -176,7 +176,7 @@ export default async function SymbolPage({ params, searchParams }: Props) {
         <ul className="divide-y divide-border border-y border-border">
           {related.map((x) => (
             <li key={x.id} className="flex items-center gap-3 py-3 text-sm">
-              <span className={cn("rounded px-2 py-0.5 text-xs font-bold text-white", x.direction === "BUY" ? "bg-success" : "bg-destructive")}>{DIRECTION_LABEL[x.direction]}</span>
+              <span className={cn("rounded px-2 py-0.5 text-xs font-bold", x.direction === "BUY" ? "bg-success text-on-success" : "bg-destructive text-on-destructive")}>{DIRECTION_LABEL[x.direction]}</span>
               <span className="num">@ {fmtPrice(Number(x.entry_price), meta.digits)}</span>
               <span className="text-muted-foreground">{STATUS_LABEL[x.status]}</span>
               {x.result_pips !== null && <span className={cn("num font-bold", Number(x.result_pips) >= 0 ? "text-up" : "text-down")}>{Number(x.result_pips) > 0 ? "+" : ""}{x.result_pips}</span>}
