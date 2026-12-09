@@ -11,6 +11,9 @@ on:
 
 jobs:
   run:
+    # على Railway (خادم دائم) فعّل BOT_INTERNAL_TICK_MIN في البوت واترك هذا المتغير فارغاً.
+    # للتشغيل من GitHub: Settings → Variables → BOT_TICK_VIA_ACTIONS = true
+    if: github.event_name == 'workflow_dispatch' || vars.BOT_TICK_VIA_ACTIONS == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

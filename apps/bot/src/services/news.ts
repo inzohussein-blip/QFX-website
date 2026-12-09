@@ -1,3 +1,4 @@
+import { markDirty } from "./web-revalidate";
 import { formatNewsMessage, type NewsInput, type NewsItem } from "@qfx/shared";
 import { firstMessageId, publishPost } from "../engine/publish";
 import { db } from "../supabase";
@@ -21,6 +22,7 @@ export async function createNews(input: NewsInput, opts: { publish?: boolean } =
   };
   const { data, error } = await db().from("news").insert(row).select().single<NewsItem>();
   if (error) throw error;
+  markDirty("news");
 
   if (opts.publish !== false) {
     try {

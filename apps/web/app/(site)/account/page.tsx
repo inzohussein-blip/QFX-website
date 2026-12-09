@@ -12,6 +12,8 @@ import { getAuthClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 import { MfaSettings } from "@/components/mfa-settings";
 import { ProfileForm } from "./profile-form";
+import { MemberAlerts, MyWatchlist, type MemberAlert } from "@/components/account/member-tools";
+import { getMarkets } from "@/lib/market-data";
 
 export const metadata: Metadata = { title: "حسابي", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -35,11 +37,17 @@ export default async function AccountPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, telegram_username, role, referral_code, created_at")
+    .select("full_name, telegram_username, role, referral_code, created_at, watchlist")
     .eq("id", user.id)
     .single();
+  const [{ data: alerts }, { series }] = await Promise.all([
+    supabase.from("member_alerts").select("id, symbol, direction, price, active, triggered_at").order("created_at", { ascending: false }).limit(30),
+    getMarkets(),
+  ]);
+  const markets = series.map((x) => ({ symbol: x.meta.symbol, name: x.meta.name, price: Number(x.last.toFixed(x.meta.digits)) }));
+  const names = Object.fromEntries(markets.map((m) => [m.symbol, m.name]));
 
-  const referralLink = profile?.referral_code ? `${siteConfig.url}/?ref=${profile.referral_code}` : null;
+  const referralLink = profile?.referral_code ? `${siteConfig.url}/r/${profile.referral_code}` : null;
 
   return (
     <div className="container max-w-3xl space-y-6 py-12">
@@ -64,6 +72,26 @@ export default async function AccountPage() {
         </CardHeader>
         <CardContent>
           <ProfileForm fullName={profile?.full_name ?? ""} telegram={profile?.telegram_username ?? ""} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>⭐ قائمتي</CardTitle>
+          <CardDescription>الأسواق التي تتابعها — تُحفظ على أجهزتك وحسابك.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MyWatchlist server={(profile?.watchlist as string[] | null) ?? []} names={names} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>🔔 تنبيهات الأسعار</CardTitle>
+          <CardDescription>يصلك إشعار على جوالك أو حاسوبك عندما يبلغ السعر المستوى الذي تحدده.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MemberAlerts alerts={(alerts ?? []) as MemberAlert[]} markets={markets} />
         </CardContent>
       </Card>
 

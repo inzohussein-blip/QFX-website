@@ -10,6 +10,7 @@ import { Gauge, ratingTone, RATING_LABEL } from "@/components/market/gauge";
 import { Change, fmtPrice } from "@/components/market/price";
 import { SymbolLogo } from "@/components/market/symbol-logo";
 import { WatchlistPanel, type WatchItem } from "@/components/market/watchlist";
+import { WatchStar } from "@/components/market/watch-star";
 import { RememberSymbol } from "@/components/market/remember-symbol";
 import { marketFaqs, MARKET_GUIDES } from "@/config/market-guides";
 import { CATEGORY_LABEL, MARKETS, marketHref, marketOf } from "@/config/markets";
@@ -100,6 +101,7 @@ export default async function SymbolPage({ params }: Props) {
           <span dir="ltr" className="hidden sm:inline">{meta.short}</span>
         </div>
       </div>
+      <WatchStar symbol={symbol} className="ms-auto" />
     </div>
   );
   const priceBlock = (big: boolean) => (

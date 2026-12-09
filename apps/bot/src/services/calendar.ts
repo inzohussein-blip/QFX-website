@@ -1,3 +1,4 @@
+import { markDirty } from "./web-revalidate";
 import {
   eventReadingText, resultReadingText, formatCalendarDigest, impactScore, localParts, CURRENCY_LABEL, IMPACT_ICON, IMPACT_LABEL,
   escapeHtml, type BotSettings, type CalendarEventView, type Impact,
@@ -89,6 +90,7 @@ export async function syncCalendar(s: BotSettings) {
     }));
     const { error } = await db().from("news").upsert(rows, { onConflict: "external_id" });
     if (error) throw error;
+    markDirty("news");
   }
   return { stored: events.length };
 }

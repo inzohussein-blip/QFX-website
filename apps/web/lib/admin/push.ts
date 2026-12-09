@@ -9,7 +9,7 @@ export async function pushToStaff(title: string, body: string, url = "/admin") {
   const sb = getServiceClient();
   if (!pub || !priv || !sb) return 0;
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@example.com", pub, priv);
-  const { data } = await sb.from("push_subscriptions").select("id, endpoint, p256dh, auth").limit(200);
+  const { data } = await sb.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("scope", "staff").limit(200);
   let sent = 0;
   await Promise.all(
     (data ?? []).map(async (s) => {

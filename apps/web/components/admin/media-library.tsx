@@ -7,6 +7,7 @@ import { deleteMediaAction, logUploadAction } from "@/app/admin/_actions/media";
 import { Button } from "@/components/ui/button";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { compressImage, mediaName } from "@/lib/image-compress";
 import { ActionMessage, useAction } from "./ui";
 
 export interface MediaFile {
@@ -40,9 +41,9 @@ export function MediaLibrary({ files, canEdit, demo }: { files: MediaFile[]; can
         setMsg({ ok: false, message: `${f.name}: أكبر من ${MAX_MB}MB` });
         continue;
       }
-      const ext = f.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      const name = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      const { error } = await sb.storage.from("media").upload(name, f, { contentType: f.type, cacheControl: "31536000" });
+      const c = await compressImage(f);
+      const name = mediaName(c.ext);
+      const { error } = await sb.storage.from("media").upload(name, c.blob, { contentType: c.type, cacheControl: "31536000" });
       if (error) setMsg({ ok: false, message: `${f.name}: ${error.message}` });
       else done.push(name);
     }

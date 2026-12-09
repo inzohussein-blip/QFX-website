@@ -1,11 +1,14 @@
 "use client";
 
-import { ExternalLink, Save, Trash2 } from "lucide-react";
+import { ExternalLink, Save, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteArticleAction, saveArticleAction, type ArticleInput } from "@/app/admin/_actions/articles";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getBrowserClient } from "@/lib/supabase/client";
+import { compressImage, mediaName } from "@/lib/image-compress";
+import { logUploadAction } from "@/app/admin/_actions/media";
 import { RichEditor } from "./rich-editor";
 import { inputCls } from "./settings/common";
 import { ActionMessage, Section, Switch, useAction } from "./ui";
@@ -25,7 +28,7 @@ export function ArticleEditor({ initial, categories, media, siteUrl, canEdit }: 
   const [slugTouched, setSlugTouched] = useState(!!initial.id);
   const router = useRouter();
   const save = useAction(async (v: ArticleInput) => {
-    const r = await saveArticleAction(v);
+    const r = await saveArticleAction({ ...v, telegram: v.telegram ?? !initial.id });
     if (r.ok && r.id && !v.id) router.replace(`/admin/articles/${r.id}`);
     if (r.ok && r.slug) setA((x) => ({ ...x, id: r.id, slug: r.slug! }));
     return r;
@@ -33,6 +36,21 @@ export function ArticleEditor({ initial, categories, media, siteUrl, canEdit }: 
   const del = useAction(deleteArticleAction);
   const set = (p: Partial<ArticleInput>) => setA((x) => ({ ...x, ...p }));
   const ro = !canEdit;
+  const [upMsg, setUpMsg] = useState("");
+  async function uploadCover(f: File | undefined) {
+    const sb = getBrowserClient();
+    if (!f) return;
+    if (!sb) return setUpMsg("الرفع يحتاج Supabase (غير متاح في وضع المعاينة)");
+    if (!/^image\/(png|jpe?g|webp|gif)$/.test(f.type)) return setUpMsg("الصيغة غير مدعومة");
+    setUpMsg("جارٍ الرفع...");
+    const c = await compressImage(f);
+    const name = mediaName(c.ext);
+    const { error } = await sb.storage.from("media").upload(name, c.blob, { contentType: c.type, cacheControl: "31536000" });
+    if (error) return setUpMsg(error.message);
+    set({ cover_url: sb.storage.from("media").getPublicUrl(name).data.publicUrl });
+    setUpMsg(`تم الرفع (${Math.round(c.blob.size / 1024)}KB)`);
+    void logUploadAction([name]);
+  }
   const seoTitle = a.seo_title || a.title || "عنوان المقال";
   const seoDesc = a.seo_description || a.excerpt || "وصف مختصر يظهر في نتائج البحث...";
 
@@ -78,6 +96,13 @@ export function ArticleEditor({ initial, categories, media, siteUrl, canEdit }: 
               <input type="datetime-local" className={cn(inputCls, "mt-1")} value={a.published_at} disabled={ro} onChange={(e) => set({ published_at: e.target.value })} />
             </label>
             <Switch checked={a.featured} disabled={ro} onChange={(featured) => set({ featured })} label="مقال مميّز (يظهر كبيراً أعلى المدونة)" />
+            <Switch
+              checked={a.telegram ?? !initial.id}
+              disabled={ro}
+              onChange={(telegram) => set({ telegram })}
+              label="إعلان في تيليجرام عند النشر"
+              description="ينشر العنوان والمقتطف والغلاف مع رابط المقال مرة واحدة فقط (عبر البوت خلال دقائق)"
+            />
             {canEdit && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <Button disabled={save.pending} onClick={() => save.run(a)}>
@@ -123,6 +148,13 @@ export function ArticleEditor({ initial, categories, media, siteUrl, canEdit }: 
               <input list="article-media" className={cn(inputCls, "mt-1")} dir="ltr" value={a.cover_url} disabled={ro} onChange={(e) => set({ cover_url: e.target.value })} placeholder="https://..." />
               <datalist id="article-media">{media.map((m) => <option key={m} value={m} />)}</datalist>
             </label>
+            {!ro && (
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-primary">
+                <Upload className="h-4 w-4" /> رفع صورة من جهازك (تُصغَّر تلقائياً)
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => uploadCover(e.target.files?.[0])} />
+                {upMsg && <span className="font-normal text-muted-foreground">{upMsg}</span>}
+              </label>
+            )}
             {a.cover_url && /^https?:\/\//.test(a.cover_url) && (
                
               <img src={a.cover_url} alt="" className="aspect-[1200/630] w-full rounded-md border border-border object-cover" />

@@ -1,5 +1,6 @@
 "use server";
 
+import { allow, hit } from "@/lib/rate-limit";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
@@ -25,6 +26,10 @@ export async function sendMagicLink(_: LoginState, form: FormData): Promise<Logi
   const nextRaw = String(form.get("next") ?? "/account");
   const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/account";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, message: "البريد الإلكتروني غير صالح" };
+  // يحمي حصة رسائل Supabase المجانية من الإغراق (5 لكل جهاز كل 15 دقيقة، و3 لكل بريد كل ساعة)
+  if (!(await allow("login", 5, 15 * 60_000)) || !hit(`login-mail:${email}`, 3, 60 * 60_000)) {
+    return { ok: false, message: "طلبات كثيرة، حاول بعد دقائق" };
+  }
 
   const supabase = await getAuthClient();
   if (!supabase) return { ok: false, message: "تسجيل الدخول غير متاح في الوضع التجريبي (اربط Supabase أولاً)" };

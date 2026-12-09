@@ -174,6 +174,10 @@ npm run typecheck && npm test && npm run build
    {"symbol":"{{ticker}}","direction":"BUY","entry":{{close}},"sl":2340,"tp":2360}
    ```
 
+## الاستضافة والتكلفة
+
+راجع [docs/HOSTING.md](docs/HOSTING.md): تشغيل المشروع كاملاً على Railway (~$5/شهر) أو Vercel + Railway، وكل إجراءات خفض الاستهلاك.
+
 ## ملاحظات
 
 - خدمة Render المجانية تنام بعد 15 دقيقة؛ أول طلب Webhook يوقظها (قد يتأخر ~30-50 ثانية). تيليجرام يعيد المحاولة تلقائياً.

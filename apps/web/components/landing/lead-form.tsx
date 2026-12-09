@@ -2,7 +2,7 @@
 
 import { CheckCircle2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { submitLead, type LeadState } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -10,6 +10,9 @@ import { Input, Label } from "@/components/ui/input";
 export function LeadForm() {
   const params = useSearchParams();
   const [state, action, pending] = useActionState<LeadState, FormData>(submitLead, { ok: false, message: "" });
+  // وقت بدء التعبئة (يُرفض الإرسال الأسرع من 3 ثوانٍ — بوتات)
+  const [t, setT] = useState("");
+  useEffect(() => setT(String(Date.now())), []);
 
   if (state.ok) {
     return (
@@ -23,6 +26,7 @@ export function LeadForm() {
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="ref" value={params.get("ref") ?? ""} />
+      <input type="hidden" name="t" value={t} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <div className="sm:col-span-2">
         <Label htmlFor="full_name">الاسم الكامل *</Label>

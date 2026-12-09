@@ -1,7 +1,7 @@
 import { isSlotDue, type BotSettings } from "@qfx/shared";
 import { runAgenda, runEventAlerts, runEventResults, syncCalendar } from "../services/calendar";
 import { db } from "../supabase";
-import { runPriceAlerts } from "./alerts";
+import { runMemberAlerts, runPriceAlerts } from "./alerts";
 import { messageAdmins } from "./approvals";
 import { getState, loadSettings, setState } from "./config";
 import { holidayOf, runGreetings } from "./greetings";
@@ -10,6 +10,8 @@ import { runOutlook } from "./outlook";
 import { runViews } from "./views";
 import { runStrategies, trackStrategySignals } from "./strategies";
 import { publishPost } from "./publish";
+import { runRetention } from "./retention";
+import { flushRevalidate } from "../services/web-revalidate";
 import { runWeekly } from "./weekly";
 
 interface TaskRun {
@@ -80,6 +82,7 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "calendar_sync", everyMin: 60, enabled: true, run: (s) => syncCalendar(s) },
     { id: "event_alerts", everyMin: 0, enabled: s.calendar.pre_alert_enabled, run: runEventAlerts },
     { id: "price_alerts", everyMin: 4, enabled: true, run: runPriceAlerts },
+    { id: "member_alerts", everyMin: 4, enabled: true, run: runMemberAlerts },
     { id: "greetings", everyMin: 0, enabled: true, run: runGreetings },
     { id: "agenda", everyMin: 0, enabled: s.calendar.agenda_enabled, run: runAgendaIfDue },
     { id: "weekly", everyMin: 0, enabled: s.weekly.enabled, run: runWeekly },
@@ -88,6 +91,7 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "strategies", everyMin: 0, enabled: s.strategies.enabled, run: (s, now) => runStrategies(s, now) },
     { id: "strategy_tracking", everyMin: 4, enabled: s.strategies.enabled, run: (s, now) => trackStrategySignals(s, now) },
     { id: "views", everyMin: 60, enabled: s.views.enabled, run: (s) => runViews(s) },
+    { id: "retention", everyMin: 24 * 60, enabled: true, run: (_s, now) => runRetention(now) },
   ];
 }
 
@@ -145,5 +149,6 @@ export async function runTick(now = new Date(), only?: string[]) {
     return out;
   } finally {
     await releaseLock();
+    await flushRevalidate();
   }
 }

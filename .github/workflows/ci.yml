@@ -1,8 +1,11 @@
 name: CI
 
 on:
+  # لا تشغيل لتعديلات التوثيق والتصميم فقط
   push:
+    paths-ignore: ["**/*.md", "design/**", "mt5/**", "docs/**"]
   pull_request:
+    paths-ignore: ["**/*.md", "design/**", "mt5/**", "docs/**"]
 
 # إلغاء التشغيل الأقدم على نفس الفرع عند دفع جديد
 concurrency:

@@ -29,6 +29,7 @@ const NAV = [
   { href: "/signals", label: "التوصيات" },
   { href: "/feed", label: "الأفكار والأخبار" },
   { href: "/blog", label: "المقالات" },
+  { href: "/tools", label: "الأدوات" },
   { href: "/how-it-works", label: "كيف نعمل" },
 ];
 

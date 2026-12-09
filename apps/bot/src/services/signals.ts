@@ -1,3 +1,4 @@
+import { markDirty } from "./web-revalidate";
 import {
   CLOSED_STATUSES,
   calcPips,
@@ -70,6 +71,7 @@ export async function createSignal(input: SignalInput): Promise<Signal> {
 
   const { data, error } = await db().from("signals").insert(row).select().single<Signal>();
   if (error) throw error;
+  markDirty("signals");
 
   try {
     const post: PostRow = await publishSignalPost(
@@ -132,6 +134,7 @@ export async function updateSignal(idOrPrefix: string, update: SignalUpdateInput
   };
   const { data, error } = await db().from("signals").update(patch).eq("id", signal.id).select().single<Signal>();
   if (error) throw error;
+  markDirty("signals");
 
   if (opts.publish === false) return data;
   try {
@@ -171,6 +174,7 @@ export async function createExternalSignal(
     .insert({ ...row, symbol, asset_class: detectAssetClass(symbol), status: "open", take_profit_2: row.take_profit_2 ?? null })
     .select()
     .single<Signal>();
+  if (!error) markDirty("signals");
   if (error) {
     if (error.code === "23505") return null; // وصلت مرتين
     throw error;

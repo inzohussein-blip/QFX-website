@@ -2,6 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { TAGS } from "@/lib/cache-tags";
+import { siteConfig } from "@/config/site";
 import type { ActionResult } from "@/components/admin/ui";
 import { demoArticlesDb, type ArticleStatus } from "@/lib/articles";
 import { audit, requireRole } from "@/lib/admin/session";
@@ -21,6 +22,8 @@ export interface ArticleInput {
   seo_title: string;
   seo_description: string;
   published_at: string; // datetime-local أو فارغ
+  /** نشر إعلان المقال في تيليجرام عند أول نشر (يمر عبر البوت وأماكن النشر) */
+  telegram?: boolean;
 }
 
 const clip = (v: string, n: number) => v.trim().slice(0, n);
@@ -80,7 +83,30 @@ export async function saveArticleAction(input: ArticleInput): Promise<ActionResu
   revalidateTag(TAGS.articles);
   revalidatePath("/blog");
   revalidatePath(`/blog/${slug}`);
-  revalidatePath("/", "layout");
+  // (لا revalidatePath للتخطيط كاملاً: الوسم articles يحدّث كل صفحة تعرض المقالات فقط)
+
+  // إعلان المقال في تيليجرام مرة واحدة فقط (external_id يمنع التكرار عند كل حفظ)
+  if (status === "published" && input.telegram && published_at && Date.parse(published_at) <= Date.now() + 60_000) {
+    const ext = `article:${id}`;
+    const { data: exists } = await ctx.db.from("posts").select("id").eq("external_id", ext).maybeSingle();
+    if (!exists) {
+      const url = `${siteConfig.url}/blog/${encodeURIComponent(slug)}`;
+      await ctx.db.from("posts").insert({
+        kind: "manual",
+        status: "scheduled",
+        scheduled_at: new Date().toISOString(),
+        title,
+        body: [`📚 **${title}**`, "", row.excerpt ?? "", "", `[اقرأ المقال كاملاً](${url})`].join("\n"),
+        format: "markup",
+        photo_url: cover || null,
+        source: "المقالات",
+        source_url: url,
+        external_id: ext,
+        categories: [],
+        ...(ctx.demo ? { id: crypto.randomUUID(), created_at: new Date().toISOString(), results: [] } : {}),
+      });
+    }
+  }
   return { ok: true, message: status === "published" ? "تم الحفظ والنشر ✅" : "تم الحفظ ✅", id, slug };
 }
 

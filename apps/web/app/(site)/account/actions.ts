@@ -32,3 +32,57 @@ export async function updateProfile(_: ProfileState, form: FormData): Promise<Pr
   revalidatePath("/account");
   return { ok: true, message: "تم الحفظ ✅" };
 }
+
+const SYMBOL_RE = /^[A-Z0-9]{3,12}$/;
+
+async function member() {
+  const supabase = await getAuthClient();
+  const user = (await supabase?.auth.getUser())?.data.user;
+  return supabase && user ? { supabase, user } : null;
+}
+
+/** مزامنة قائمة المتابعة (تُستدعى فقط إذا كان الزائر مسجّلاً — يُفحص في المتصفح أولاً) */
+export async function syncWatchlistAction(list: string[]): Promise<string[] | null> {
+  const m = await member();
+  if (!m) return null;
+  const clean = [...new Set(list.map((s) => String(s).toUpperCase()).filter((s) => SYMBOL_RE.test(s)))].slice(0, 30);
+  await m.supabase.from("profiles").update({ watchlist: clean }).eq("id", m.user.id);
+  return clean;
+}
+
+export async function createMemberAlertAction(_: ProfileState, form: FormData): Promise<ProfileState> {
+  const m = await member();
+  if (!m) return { ok: false, message: "يرجى تسجيل الدخول" };
+  const symbol = String(form.get("symbol") ?? "").toUpperCase();
+  const direction = form.get("direction") === "below" ? "below" : "above";
+  const price = Number(String(form.get("price") ?? "").replace(",", "."));
+  if (!SYMBOL_RE.test(symbol)) return { ok: false, message: "اختر الرمز" };
+  if (!(price > 0)) return { ok: false, message: "السعر غير صالح" };
+  const { error } = await m.supabase.from("member_alerts").insert({ profile_id: m.user.id, symbol, direction, price });
+  if (error) return { ok: false, message: error.message.includes("10") ? "الحد الأقصى 10 تنبيهات نشطة" : "تعذّر الحفظ" };
+  revalidatePath("/account");
+  return { ok: true, message: "تمت إضافة التنبيه — فعّل الإشعارات ليصلك على جهازك" };
+}
+
+export async function deleteMemberAlertAction(id: string): Promise<void> {
+  const m = await member();
+  if (!m) return;
+  await m.supabase.from("member_alerts").delete().eq("id", id).eq("profile_id", m.user.id);
+  revalidatePath("/account");
+}
+
+export async function saveMemberPushAction(sub: { endpoint: string; keys: { p256dh: string; auth: string } }, ua: string): Promise<ProfileState> {
+  const m = await member();
+  if (!m) return { ok: false, message: "يرجى تسجيل الدخول" };
+  if (!/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) return { ok: false, message: "اشتراك غير صالح" };
+  await m.supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+  const { error } = await m.supabase.from("push_subscriptions").insert({
+    profile_id: m.user.id,
+    endpoint: sub.endpoint,
+    p256dh: sub.keys.p256dh,
+    auth: sub.keys.auth,
+    user_agent: ua.slice(0, 200),
+    scope: "member",
+  });
+  return error ? { ok: false, message: "تعذّر التفعيل" } : { ok: true, message: "الإشعارات مفعّلة على هذا الجهاز ✅" };
+}

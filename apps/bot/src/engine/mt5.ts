@@ -1,3 +1,4 @@
+import { markDirty } from "../services/web-revalidate";
 // جسر MT5: يستقبل أحداث إضافة SpirBridge/QFXBridge (ترسل فقط ولا تنفذ صفقات) ويحوّلها لتوصيات تنزل بالقناة
 import { calcPips, escapeHtml, type BotSettings, type Signal, type SignalStatus } from "@qfx/shared";
 import { createExternalSignal, postSignalNote, updateSignal } from "../services/signals";
@@ -85,6 +86,7 @@ export async function handleMt5Event(e: Mt5Event, s: BotSettings): Promise<{ ok:
     const tp = nz(e.tp);
     if (Number(sig.stop_loss) === (sl ?? 0) && Number(sig.take_profit_1) === (tp ?? 0)) return { ok: true };
     await db().from("signals").update({ stop_loss: sl, take_profit_1: tp }).eq("id", sig.id);
+    markDirty("signals");
     if (s.mt5.publish_modify) {
       const lines = [`🔄 <b>تحديث صفقة ${escapeHtml(symbol)}</b>`];
       if (sl !== Number(sig.stop_loss)) lines.push(`🛑 الوقف الجديد: <code>${sl ?? "بدون"}</code>`);

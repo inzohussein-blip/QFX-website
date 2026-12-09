@@ -103,6 +103,19 @@ function seed(db: FakeDb) {
     { id: crypto.randomUUID(), full_name: "حسن", email: null, phone: null, telegram_username: "hassan_trader", broker_account_id: "5019876", status: "funded", referral_source: "website", created_at: ago(9000) },
   );
 
+  const links = [
+    { code: "telegram-bio", kind: "go", target_url: "https://example-broker.com/register?ib=12345", label: "رابط البايو في القناة", channel: "telegram" },
+    { code: "ig-story", kind: "go", target_url: "https://example-broker.com/register?ib=12345&utm_source=instagram", label: "ستوري إنستغرام", channel: "instagram" },
+    { code: "abc123", kind: "ref", target_url: "/", label: "إحالة أحمد", channel: "partner" },
+    { code: "yt-gold", kind: "ref", target_url: "/markets/xauusd", label: "فيديو الذهب على يوتيوب", channel: "youtube" },
+  ].map((l, i) => ({ id: crypto.randomUUID(), active: true, created_by: null, created_at: ago(20000 - i * 1000), ...l }));
+  db.t("tracked_links").push(...links);
+  const cc = ["IQ", "SA", "AE", "EG", "JO", "KW"];
+  links.forEach((l, li) => {
+    const n = [140, 85, 46, 22][li];
+    for (let k = 0; k < n; k++) db.t("link_clicks").push({ id: li * 1000 + k, link_id: l.id, country: cc[(k * (li + 2)) % cc.length], device: k % 4 ? "mobile" : "desktop", referrer: li === 1 ? "instagram.com" : li === 0 ? "t.me" : null, created_at: ago((k * 97) % (60 * 24 * 28)) });
+  });
+
   const t = (task: string, min: number, ok: boolean, error?: string, result?: unknown) => ({ task, last_run_at: ago(min), ok, error: error ?? null, result: result ?? null, runs: 288, failures: ok ? 0 : 3 });
   db.t("task_runs").push(
     t("publish_due", 2, true, undefined, { due: 0, published: 0 }),

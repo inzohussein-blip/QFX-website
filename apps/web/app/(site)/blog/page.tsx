@@ -6,7 +6,7 @@ import { getPublishedArticles } from "@/lib/articles";
 import { pageMeta } from "@/lib/seo";
 import { BlogFilter } from "@/components/blog/blog-filter";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = pageMeta({
   title: "المقالات",
