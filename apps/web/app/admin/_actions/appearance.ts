@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { TAGS } from "@/lib/cache-tags";
 import type { ActionResult } from "@/components/admin/ui";
 import { isThemeId, SITE_THEMES } from "@/config/themes";
 import { audit, requireRole } from "@/lib/admin/session";
@@ -17,6 +18,7 @@ export async function saveAppearanceAction(theme: string): Promise<ActionResult>
     : await ctx.db.from("settings").insert({ key: APPEARANCE_KEY, value, updated_by: ctx.demo ? null : ctx.user.id });
   if (error) return { ok: false, message: error.message };
   await audit(ctx, "appearance.save", theme);
+  revalidateTag(TAGS.site);
   revalidatePath("/", "layout");
   const name = SITE_THEMES.find((t) => t.id === theme)?.name;
   return { ok: true, message: `تم تطبيق ثيم «${name}» على الموقع ✅` };

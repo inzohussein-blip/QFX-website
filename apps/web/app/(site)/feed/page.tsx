@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMeta({
   keywords: "feed",
 });
 
-export const revalidate = 30;
+export const revalidate = 900;
 
 export default async function FeedPage() {
   const { data, demo } = await getNews(100);

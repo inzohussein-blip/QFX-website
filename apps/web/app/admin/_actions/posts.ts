@@ -1,7 +1,8 @@
 "use server";
 
 import { sanitizeTelegramHtml } from "@qfx/shared";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { TAGS } from "@/lib/cache-tags";
 import type { ActionResult } from "@/components/admin/ui";
 import { callBot } from "@/lib/admin/bot-api";
 import { fromLocalInput } from "@/lib/admin/format";
@@ -9,6 +10,7 @@ import { audit, requireRole, type AdminContext } from "@/lib/admin/session";
 import { loadAdminSettings } from "@/lib/admin/settings";
 
 const refresh = () => {
+  revalidateTag(TAGS.news);
   for (const p of ["/admin", "/admin/flow", "/admin/review", "/admin/calendar", "/admin/compose"]) revalidatePath(p);
 };
 

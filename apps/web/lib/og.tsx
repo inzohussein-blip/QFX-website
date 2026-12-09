@@ -66,20 +66,28 @@ export function RtlText({ text, style, maxChars }: { text: string; style: Style;
   );
 }
 
-export async function loadArabicFont(text: string, weight: 400 | 700 = 700) {
+/**
+ * خط صور المشاركة مخزّن مع الموقع (lib/og-fonts — WOFF لأن Satori لا يقرأ WOFF2):
+ * لا طلبات لـ Google عند كل صورة، وأسرع وأثبت. الحروف العربية من ملف، واللاتينية والأرقام من آخر.
+ */
+let fontCache: { name: string; data: ArrayBuffer; weight: 700; style: "normal" }[] | null = null;
+
+export async function loadArabicFont(_text?: string, _weight: 400 | 700 = 700) {
+  if (fontCache) return fontCache;
   try {
-    const family = "IBM Plex Sans Arabic";
-    const subset = `${text} ${reshapeArabic(text)} QFX ·•—–-.,:;/%$+()0123456789 `;
-    const css = await (
-      await fetch(`https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}:wght@${weight}&text=${encodeURIComponent(subset)}`, {
-        headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_6_8) AppleWebKit/534.30 (KHTML, like Gecko) Version/5.0 Safari/534.30" },
-        signal: AbortSignal.timeout(2500),
-      })
-    ).text();
-    const m = css.match(/src:\s*url\((https:[^)]+)\)\s*format\('(?:truetype|woff|opentype)'\)/);
-    if (!m) return [];
-    const data = await (await fetch(m[1], { signal: AbortSignal.timeout(2500) })).arrayBuffer();
-    return [{ name: "Plex", data, weight, style: "normal" as const }];
+    const { readFile } = await import("node:fs/promises");
+    const path = await import("node:path");
+    const dir = path.join(process.cwd(), "lib/og-fonts");
+    const [ar, lat] = await Promise.all([
+      readFile(path.join(dir, "ibm-plex-sans-arabic-arabic-700-normal.woff")),
+      readFile(path.join(dir, "ibm-plex-sans-arabic-latin-700-normal.woff")),
+    ]);
+    const buf = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+    fontCache = [
+      { name: "PlexLatin", data: buf(lat), weight: 700, style: "normal" },
+      { name: "Plex", data: buf(ar), weight: 700, style: "normal" },
+    ];
+    return fontCache;
   } catch {
     return [];
   }

@@ -1,5 +1,7 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { demoDb } from "./admin/demo";
+import { TAGS } from "./cache-tags";
 import { isSupabaseConfigured } from "./supabase/env";
 import { getServerClient } from "./supabase/server";
 
@@ -102,7 +104,7 @@ export function demoArticlesDb(): any {
 
 const isLive = (a: Article) => a.status === "published" && !!a.published_at && a.published_at <= new Date().toISOString();
 
-export async function getPublishedArticles(opts: { category?: string; limit?: number } = {}): Promise<Article[]> {
+async function _getPublishedArticles(opts: { category?: string; limit?: number } = {}): Promise<Article[]> {
   const sb = reader();
   if (!sb) return [];
   let q = sb.from("articles").select("*").eq("status", "published");
@@ -111,10 +113,22 @@ export async function getPublishedArticles(opts: { category?: string; limit?: nu
   return ((data ?? []) as Article[]).filter(isLive);
 }
 
-export async function getArticleBySlug(slug: string): Promise<Article | null> {
+async function _getArticleBySlug(slug: string): Promise<Article | null> {
   const sb = reader();
   if (!sb) return null;
   const { data } = await sb.from("articles").select("*").eq("slug", slug).maybeSingle();
   const a = data as Article | null;
   return a && isLive(a) ? a : null;
+}
+
+/** في وضع المعاينة نقرأ مباشرة (قاعدة بالذاكرة تتغير)، ومع Supabase كاش يُحدَّث عند الحفظ (revalidateTag) */
+const cachedList = unstable_cache(_getPublishedArticles, ["articles-list"], { tags: [TAGS.articles], revalidate: 3600 });
+const cachedOne = unstable_cache(_getArticleBySlug, ["article"], { tags: [TAGS.articles], revalidate: 3600 });
+
+export function getPublishedArticles(opts: { category?: string; limit?: number } = {}): Promise<Article[]> {
+  return isSupabaseConfigured ? cachedList(opts) : _getPublishedArticles(opts);
+}
+
+export function getArticleBySlug(slug: string): Promise<Article | null> {
+  return isSupabaseConfigured ? cachedOne(slug) : _getArticleBySlug(slug);
 }

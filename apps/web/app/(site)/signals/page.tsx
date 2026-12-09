@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMeta({
   keywords: "signals",
 });
 
-export const revalidate = 30;
+export const revalidate = 900;
 
 export default async function SignalsPage() {
   const [{ data: stats }, { data: signals, demo }] = await Promise.all([getSignalStats(), getSignals(100)]);

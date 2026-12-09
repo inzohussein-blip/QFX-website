@@ -1,7 +1,8 @@
 "use server";
 
 import { SETTINGS_KEYS, type SettingsKey } from "@qfx/shared";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { TAGS } from "@/lib/cache-tags";
 import type { ActionResult } from "@/components/admin/ui";
 import { audit, requireRole } from "@/lib/admin/session";
 import { cleanSection } from "@/lib/admin/validate-settings";
@@ -35,6 +36,7 @@ export async function restoreBackupAction(json: string): Promise<ActionResult> {
     if (!error) alerts++;
   }
   await audit(ctx, "backup.restore", `${restored.length} أقسام، ${alerts} تنبيه`);
-  revalidatePath("/admin", "layout");
+  for (const t of Object.values(TAGS)) revalidateTag(t);
+  revalidatePath("/", "layout");
   return { ok: true, message: `تم استرجاع ${restored.length} قسم إعدادات و${alerts} تنبيه سعر ✅` };
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { computeRows, type Bar } from "@qfx/shared";
+import { computeRows, type Bar, isMarketOpen } from "@qfx/shared";
 import { MARKETS, marketOf, type MarketMeta } from "@/config/markets";
 
 export interface Candle {
@@ -44,11 +44,15 @@ function demoCandles(m: MarketMeta, count = COUNT): Candle[] {
   return out;
 }
 
-/** شموع الساعة من Twelve Data (الخطة المجانية) مع تخزين 30 دقيقة */
+/**
+ * شموع الساعة من Twelve Data (الخطة المجانية: 800 طلب/يوم).
+ * الشمعة ساعية فلا فائدة من تحديث أسرع من ساعة، وأثناء إغلاق السوق نخزّن 6 ساعات.
+ * أقصى استهلاك للموقع ≈ 11 رمزاً × 24 = 264 طلباً/يوم أيام التداول، وأقل بكثير في العطلة.
+ */
 async function fetchCandles(m: MarketMeta, key: string): Promise<Candle[] | null> {
   const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(m.provider)}&interval=1h&outputsize=${COUNT}&timezone=UTC&apikey=${key}`;
   try {
-    const res = await fetch(url, { next: { revalidate: 1800 } });
+    const res = await fetch(url, { next: { revalidate: isMarketOpen(m.symbol) ? 3600 : 21600, tags: ["market-data"] } });
     const json = (await res.json()) as { status?: string; values?: Record<string, string>[] };
     if (json.status !== "ok" || !json.values) return null;
     return json.values

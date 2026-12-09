@@ -1,6 +1,8 @@
 import "server-only";
 import { CLOSED_STATUSES, type NewsItem, type Signal, type SignalStats } from "@qfx/shared";
 import { demoNews, demoSignals } from "./demo-data";
+import { unstable_cache } from "next/cache";
+import { TAGS } from "./cache-tags";
 import { getServerClient } from "./supabase/server";
 
 export interface DataResult<T> {
@@ -8,7 +10,7 @@ export interface DataResult<T> {
   demo: boolean;
 }
 
-export async function getSignals(limit = 50): Promise<DataResult<Signal[]>> {
+async function _getSignals(limit = 50): Promise<DataResult<Signal[]>> {
   const sb = getServerClient();
   if (!sb) return { data: demoSignals, demo: true };
   const { data, error } = await sb.from("signals").select("*").order("created_at", { ascending: false }).limit(limit);
@@ -36,7 +38,7 @@ export function computeStats(signals: Signal[]): SignalStats {
   };
 }
 
-export async function getSignalStats(): Promise<DataResult<SignalStats>> {
+async function _getSignalStats(): Promise<DataResult<SignalStats>> {
   const sb = getServerClient();
   if (!sb) return { data: computeStats(demoSignals), demo: true };
   const { data, error } = await sb.from("signal_stats").select("*").single();
@@ -54,7 +56,7 @@ export async function getSignalStats(): Promise<DataResult<SignalStats>> {
   };
 }
 
-export async function getNews(limit = 50): Promise<DataResult<NewsItem[]>> {
+async function _getNews(limit = 50): Promise<DataResult<NewsItem[]>> {
   const sb = getServerClient();
   if (!sb) return { data: demoNews, demo: true };
   const { data, error } = await sb.from("news").select("*").order("created_at", { ascending: false }).limit(limit);
@@ -64,3 +66,8 @@ export async function getNews(limit = 50): Promise<DataResult<NewsItem[]>> {
   }
   return { data: (data ?? []) as NewsItem[], demo: false };
 }
+
+/* كاش مشترك (5 دقائق كحد أقصى، ويُحدَّث فوراً عند النشر عبر revalidateTag) */
+export const getSignals = unstable_cache(_getSignals, ["signals"], { tags: [TAGS.signals], revalidate: 900 });
+export const getSignalStats = unstable_cache(_getSignalStats, ["signal-stats"], { tags: [TAGS.signals], revalidate: 900 });
+export const getNews = unstable_cache(_getNews, ["news"], { tags: [TAGS.news], revalidate: 900 });

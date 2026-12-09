@@ -405,3 +405,7 @@
   height: 0;
   pointer-events: none;
 }
+
+/* ترشيح المقالات في المتصفح: المميّز أعلى الصفحة بلا تصنيف، وداخل الشبكة عند التصنيف */
+.blog-root[data-active=""] [data-featured] { display: none; }
+.blog-root:not([data-active=""]) .blog-featured { display: none; }

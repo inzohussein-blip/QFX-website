@@ -14,7 +14,7 @@ import { computePerformance, demoHistory } from "@/lib/performance";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-export const revalidate = 300;
+export const revalidate = 900;
 
 export const metadata: Metadata = pageMeta({
   title: "سجل الأداء — نتائج كل توصيات QFX",

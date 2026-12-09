@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { TAGS } from "@/lib/cache-tags";
 import type { ActionResult } from "@/components/admin/ui";
 import { demoArticlesDb, type ArticleStatus } from "@/lib/articles";
 import { audit, requireRole } from "@/lib/admin/session";
@@ -76,6 +77,7 @@ export async function saveArticleAction(input: ArticleInput): Promise<ActionResu
     id = data.id;
   }
   await audit(ctx, input.id ? "article.update" : "article.create", title, { status });
+  revalidateTag(TAGS.articles);
   revalidatePath("/blog");
   revalidatePath(`/blog/${slug}`);
   revalidatePath("/", "layout");
@@ -87,6 +89,7 @@ export async function deleteArticleAction(id: string): Promise<ActionResult> {
   const { error } = await db.from("articles").delete().eq("id", id);
   if (error) return { ok: false, message: error.message };
   await audit(ctx, "article.delete", id);
+  revalidateTag(TAGS.articles);
   revalidatePath("/blog");
   return { ok: true, message: "تم حذف المقال" };
 }

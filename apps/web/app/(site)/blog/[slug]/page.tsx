@@ -11,7 +11,14 @@ import { articleLd, breadcrumbLd, JsonLd } from "@/lib/jsonld";
 import { sanitizeRichHtml } from "@/lib/sanitize";
 import { canonicalUrl, ogImageUrl, pageMeta } from "@/lib/seo";
 
-export const revalidate = 300;
+export const revalidate = 3600;
+// المقالات المنشورة تُبنى مسبقاً، والجديدة تُولَّد عند أول زيارة ثم تُخزَّن
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const list = await getPublishedArticles({ limit: 100 });
+  return list.map((a) => ({ slug: a.slug }));
+}
 
 type P = { params: Promise<{ slug: string }> };
 

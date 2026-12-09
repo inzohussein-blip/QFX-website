@@ -1,7 +1,8 @@
 "use server";
 
 import { calcPips, CLOSED_STATUSES, detectAssetClass, normalizeSymbol, validateSignalInput, type Direction, type SignalStatus } from "@qfx/shared";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { TAGS } from "@/lib/cache-tags";
 import type { ActionResult } from "@/components/admin/ui";
 import { callBot } from "@/lib/admin/bot-api";
 import { audit, requireRole } from "@/lib/admin/session";
@@ -11,7 +12,10 @@ const num = (v: FormDataEntryValue | null) => {
   return s ? Number(s) : null;
 };
 
-const refresh = () => ["/admin/signals", "/admin/flow", "/signals", "/"].forEach((p) => revalidatePath(p));
+const refresh = () => {
+  revalidateTag(TAGS.signals);
+  ["/admin/signals", "/admin/flow", "/signals", "/", "/performance"].forEach((p) => revalidatePath(p));
+};
 
 export async function createSignalAction(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await requireRole("editor");

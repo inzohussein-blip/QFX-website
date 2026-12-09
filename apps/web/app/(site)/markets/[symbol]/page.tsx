@@ -3,7 +3,8 @@ import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { KEYWORDS, ogImageUrl, pageMeta } from "@/lib/seo";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { MobileViewSwitch } from "@/components/market/mobile-view-switch";
 import { AdvancedChart, type ChartLevel } from "@/components/market/advanced-chart";
 import { Gauge, ratingTone, RATING_LABEL } from "@/components/market/gauge";
 import { Change, fmtPrice } from "@/components/market/price";
@@ -20,7 +21,7 @@ import { MobileSearchButton } from "../mobile-search";
 
 export const revalidate = 1800;
 
-type Props = { params: Promise<{ symbol: string }>; searchParams: Promise<{ view?: string }> };
+type Props = { params: Promise<{ symbol: string }> };
 
 export function generateStaticParams() {
   return MARKETS.map((m) => ({ symbol: m.symbol.toLowerCase() }));
@@ -58,10 +59,13 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default async function SymbolPage({ params, searchParams }: Props) {
-  const [{ symbol: slug }, { view }] = await Promise.all([params, searchParams]);
+export const dynamicParams = true;
+
+export default async function SymbolPage({ params }: Props) {
+  const { symbol: slug } = await params;
   const found = marketOf(slug);
-  if (!found || slug !== found.symbol.toLowerCase()) notFound();
+  if (!found) notFound();
+  if (slug !== found.symbol.toLowerCase()) permanentRedirect(marketHref(found.symbol));
   const symbol = found.symbol;
   const guide = MARKET_GUIDES[symbol];
   const faqs = marketFaqs(symbol, found.name);
@@ -83,7 +87,6 @@ export default async function SymbolPage({ params, searchParams }: Props) {
   const candles = cur.candles.map((c) => ({ ...c }));
   const range3w = { low: Math.min(...cur.candles.map((c) => c.low)), high: Math.max(...cur.candles.map((c) => c.high)) };
   const symNews = news.filter((n) => n.kind !== "calendar").slice(0, 6);
-  const mobileMode = view === "chart" ? "chart" : "symbol";
   const relatedMarkets = (guide?.related ?? []).map((s) => series.find((x) => x.meta.symbol === s)).filter((x): x is MarketSeries => !!x);
 
   const header = (big: boolean) => (
@@ -325,7 +328,8 @@ export default async function SymbolPage({ params, searchParams }: Props) {
 
       {/* ===================== الجوال (بأسلوب التطبيق) ===================== */}
       <div className="md:hidden">
-        {mobileMode === "chart" && (
+        <MobileViewSwitch
+          chart={
           <div className="flex h-[calc(100dvh-64px-56px-env(safe-area-inset-bottom))] flex-col">
             <div className="flex items-center gap-2 border-b border-border px-3 py-2">
               <SymbolLogo symbol={symbol} size={24} />
@@ -336,9 +340,8 @@ export default async function SymbolPage({ params, searchParams }: Props) {
             </div>
             <AdvancedChart symbol={symbol} candles={candles} digits={meta.digits} levels={levels} className="min-h-0 flex-1" compactToolbar />
           </div>
-        )}
-
-        {mobileMode === "symbol" && (
+          }
+          page={
           <div className="space-y-8 pb-6">
             <div className="px-4 pt-4">
               {header(false)}
@@ -358,7 +361,8 @@ export default async function SymbolPage({ params, searchParams }: Props) {
               {newsBlock(false)}
             </div>
           </div>
-        )}
+          }
+        />
       </div>
     </>
   );

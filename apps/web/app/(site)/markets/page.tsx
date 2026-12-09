@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { permanentRedirect } from "next/navigation";
 import { ratingTone, RATING_LABEL } from "@/components/market/gauge";
 import { Change, fmtPrice } from "@/components/market/price";
 import { Sparkline } from "@/components/market/sparkline";
 import { SymbolLogo } from "@/components/market/symbol-logo";
 import { WatchlistMobileFiltered } from "@/components/market/watchlist-filter";
 import { PageTitle } from "@/components/page-title";
-import { CATEGORY_LABEL, marketHref, marketOf, type MarketCategory } from "@/config/markets";
+import { CATEGORY_LABEL, marketHref, type MarketCategory } from "@/config/markets";
 import { breadcrumbLd, JsonLd } from "@/lib/jsonld";
 import { getMarkets, technicals } from "@/lib/market-data";
 import { pageMeta } from "@/lib/seo";
@@ -23,13 +22,8 @@ export const metadata: Metadata = pageMeta({
   keywords: "markets",
 });
 
-export default async function MarketsPage({ searchParams }: { searchParams: Promise<{ s?: string; view?: string }> }) {
-  const { s, view } = await searchParams;
-  // الروابط القديمة ?s=XAUUSD تتحوّل نهائياً للرابط الثابت (يحفظ ترتيبها في محركات البحث)
-  if (s) {
-    const m = marketOf(s);
-    if (m) permanentRedirect(marketHref(m.symbol, view === "chart" ? "chart" : undefined));
-  }
+// الروابط القديمة ?s=XAUUSD تُحوَّل في next.config (redirects) فتبقى هذه الصفحة ثابتة
+export default async function MarketsPage() {
   const { series, demo } = await getMarkets();
   const rows = series.map((x) => ({ x, tech: technicals(x.candles).summary.rating }));
   const cats = [...new Set(series.map((x) => x.meta.category))] as MarketCategory[];

@@ -1,4 +1,6 @@
 import { ImageResponse } from "next/og";
+
+export const runtime = "nodejs";
 import { fallbackCard, loadArabicFont, OG_HEADERS, RtlText } from "@/lib/og";
 
 /** صورة مشاركة عامة: /api/og?title=...&subtitle=... (عنوان عربي باتجاه صحيح وخط عربي) */
@@ -6,7 +8,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const title = (searchParams.get("title") || "QFX").slice(0, 120);
   const subtitle = (searchParams.get("subtitle") || "").slice(0, 160);
-  const fonts = await loadArabicFont(`${title} ${subtitle} وكيل معرّف توصيات تحليلات`, 700);
+  const fonts = await loadArabicFont();
   if (!fonts.length) return fallbackCard();
   return new ImageResponse(
     (
@@ -21,7 +23,7 @@ export async function GET(req: Request) {
           backgroundColor: "#0A1F44",
           backgroundImage: "radial-gradient(120% 120% at 0% 100%, rgba(184,145,47,0.35), rgba(10,31,68,0) 60%)",
           color: "#ffffff",
-          fontFamily: "Plex",
+          fontFamily: "PlexLatin, Plex",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
