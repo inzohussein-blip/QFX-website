@@ -5,20 +5,14 @@ import { TAGS } from "@/lib/cache-tags";
 import { normalizeContent, type SiteContent } from "@/config/site-content";
 import { audit, getAdminContext } from "@/lib/admin/session";
 import { CONTENT_KEY } from "@/lib/site-settings";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getAuthClient } from "@/lib/supabase/server";
+import { getStaffSession } from "@/lib/auth/staff";
+import { isDbConfigured } from "@/lib/db";
 
 /** هل الزائر الحالي من الفريق (محرر أو مدير)؟ — لتفعيل وضع التعديل المباشر، بدون أي تحويل */
 export async function canEditSiteAction(): Promise<boolean> {
-  if (!isSupabaseConfigured) return true; // وضع المعاينة
-  const sb = await getAuthClient();
-  if (!sb) return false;
-  const {
-    data: { user },
-  } = await sb.auth.getUser();
-  if (!user) return false;
-  const { data } = await sb.from("profiles").select("role").eq("id", user.id).single();
-  return data?.role === "admin" || data?.role === "editor";
+  if (!isDbConfigured) return true; // وضع المعاينة
+  const s = await getStaffSession();
+  return Boolean(s && !s.pendingMfa && (s.user.role === "admin" || s.user.role === "editor"));
 }
 
 /** يحفظ محتوى الموقع (المحرر والمدير) ويعيد بناء الصفحات */

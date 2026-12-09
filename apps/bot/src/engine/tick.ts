@@ -1,6 +1,6 @@
 import { isSlotDue, type BotSettings } from "@qfx/shared";
 import { runAgenda, runEventAlerts, runEventResults, syncCalendar } from "../services/calendar";
-import { db } from "../supabase";
+import { db } from "../db";
 import { runMemberAlerts, runPriceAlerts } from "./alerts";
 import { messageAdmins } from "./approvals";
 import { getState, loadSettings, setState } from "./config";

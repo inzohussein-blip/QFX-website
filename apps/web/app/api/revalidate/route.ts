@@ -10,11 +10,17 @@ import { ALL_TAGS } from "@/lib/cache-tags";
 export async function POST(req: Request) {
   const secret = process.env.REVALIDATE_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ ok: false }, { status: 401 });
-  let body: { tags?: unknown } = {};
+  let body: { tags?: unknown; all?: unknown } = {};
   try {
     body = await req.json();
   } catch {
     /* جسم فارغ = لا شيء */
+  }
+  // all: كل الكاش (يُستدعى عند إقلاع الخادم لأن البناء يتم بدون قاعدة بيانات)
+  if (body.all === true) {
+    for (const t of ALL_TAGS) revalidateTag(t);
+    revalidatePath("/", "layout");
+    return NextResponse.json({ ok: true, all: true });
   }
   const tags = (Array.isArray(body.tags) ? body.tags : []).filter((t): t is string => typeof t === "string" && ALL_TAGS.includes(t));
   for (const t of tags) revalidateTag(t);

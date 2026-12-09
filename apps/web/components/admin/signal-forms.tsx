@@ -43,6 +43,13 @@ export function NewSignalForm() {
           <Label>ملاحظات</Label>
           <Textarea name="notes" rows={2} />
         </div>
+        <div className="col-span-2">
+          <Label>لمن؟</Label>
+          <Select name="access" defaultValue="free">
+            <option value="free">مجانية — القناة والموقع وكل المشتركين</option>
+            <option value="paid">⭐ خاصة — عملاء الخطة المميزة فقط (لا تُنشر في القناة)</option>
+          </Select>
+        </div>
         <div className="col-span-2 space-y-2">
           <Button type="submit" disabled={pending} className="w-full">
             {pending ? "جارٍ النشر..." : "نشر التوصية"}

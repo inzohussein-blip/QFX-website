@@ -2,7 +2,7 @@
 
 /**
  * يصغّر الصورة في المتصفح قبل الرفع (أقصى عرض 1600px بصيغة WebP).
- * صورة هاتف 4MB تصبح ~150–300KB: توفير كبير في مساحة Supabase Storage المجانية (1GB)
+ * صورة هاتف 4MB تصبح ~150–300KB: توفير كبير في مساحة التخزين (Railway Bucket)
  * وفي حجم النقل الشهري (5GB) وسرعة الموقع. GIF تُرفع كما هي للحفاظ على الحركة.
  */
 export async function compressImage(file: File, maxW = 1600, quality = 0.82): Promise<{ blob: Blob; ext: string; type: string }> {

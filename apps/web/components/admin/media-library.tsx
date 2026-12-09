@@ -3,11 +3,10 @@
 import { Copy, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { deleteMediaAction, logUploadAction } from "@/app/admin/_actions/media";
+import { deleteMediaAction } from "@/app/admin/_actions/media";
 import { Button } from "@/components/ui/button";
-import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { compressImage, mediaName } from "@/lib/image-compress";
+import { uploadImage } from "@/lib/upload";
 import { ActionMessage, useAction } from "./ui";
 
 export interface MediaFile {
@@ -27,9 +26,8 @@ export function MediaLibrary({ files, canEdit, demo }: { files: MediaFile[]; can
   const del = useAction(deleteMediaAction);
 
   async function upload(list: FileList | null) {
-    const sb = getBrowserClient();
     if (!list?.length) return;
-    if (!sb || demo) return setMsg({ ok: false, message: "الرفع يحتاج Supabase (غير متاح في وضع المعاينة)" });
+    if (demo) return setMsg({ ok: false, message: "الرفع يحتاج Railway Bucket (غير متاح في وضع المعاينة)" });
     setBusy(true);
     const done: string[] = [];
     for (const f of Array.from(list)) {
@@ -41,14 +39,11 @@ export function MediaLibrary({ files, canEdit, demo }: { files: MediaFile[]; can
         setMsg({ ok: false, message: `${f.name}: أكبر من ${MAX_MB}MB` });
         continue;
       }
-      const c = await compressImage(f);
-      const name = mediaName(c.ext);
-      const { error } = await sb.storage.from("media").upload(name, c.blob, { contentType: c.type, cacheControl: "31536000" });
-      if (error) setMsg({ ok: false, message: `${f.name}: ${error.message}` });
-      else done.push(name);
+      const r = await uploadImage(f);
+      if (!r.ok) setMsg({ ok: false, message: `${f.name}: ${r.message}` });
+      else done.push(r.name!);
     }
     if (done.length) {
-      await logUploadAction(done);
       setMsg({ ok: true, message: `تم رفع ${done.length} صورة` });
       router.refresh();
     }

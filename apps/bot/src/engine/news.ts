@@ -1,5 +1,5 @@
 import { NEWS_CATEGORIES, categorize, categoryTags, scoreNews, type BotSettings } from "@qfx/shared";
-import { db } from "../supabase";
+import { db } from "../db";
 import { getState, setState } from "./config";
 import { isArabic, translate } from "./fetch";
 import { intake } from "./intake";

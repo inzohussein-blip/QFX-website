@@ -1,7 +1,7 @@
 import { markDirty } from "./web-revalidate";
 import { formatNewsMessage, type NewsInput, type NewsItem } from "@qfx/shared";
 import { firstMessageId, publishPost } from "../engine/publish";
-import { db } from "../supabase";
+import { db } from "../db";
 
 /** يحفظ خبراً/تحليلاً وينشره في القناة (اختيارياً) */
 export async function createNews(input: NewsInput, opts: { publish?: boolean } = {}): Promise<NewsItem> {

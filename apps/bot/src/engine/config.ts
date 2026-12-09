@@ -1,6 +1,6 @@
 import { mergeSettings, type BotSettings, type Destination } from "@qfx/shared";
 import { getEnv } from "../env";
-import { db } from "../supabase";
+import { db } from "../db";
 
 let cache: { at: number; value: BotSettings } | null = null;
 

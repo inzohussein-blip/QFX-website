@@ -7,7 +7,10 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./fake-db": "./src/fake-db.ts"
+    "./fake-db": "./src/fake-db.ts",
+    "./pg-db": "./src/pg-db.ts",
+    "./pg-migrate": "./src/pg-migrate.ts",
+    "./storage": "./src/storage.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -16,5 +19,9 @@
   "devDependencies": {
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "aws4fetch": "^1.0.20",
+    "postgres": "^3.4.7"
   }
 }

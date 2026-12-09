@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { updateLeadAction } from "@/app/admin/_actions/crm";
+import { loginLinkAction, revokeDevicesAction, setPlanAction, updateLeadAction } from "@/app/admin/_actions/crm";
 import { cn } from "@/lib/utils";
 import { useAction } from "./ui";
 
@@ -16,6 +16,11 @@ export const LEAD_STATUS: Record<string, { label: string; tone: string }> = {
 
 export interface LeadRow {
   id: string;
+  public_id: string;
+  plan: "free" | "paid";
+  paid_until: string | null;
+  paidLabel: string | null;
+  devices: number;
   full_name: string;
   email: string | null;
   phone: string | null;
@@ -27,6 +32,59 @@ export interface LeadRow {
   createdLabel: string;
 }
 
+function PlanCell({ l, canEdit }: { l: LeadRow; canEdit: boolean }) {
+  const a = useAction(setPlanAction);
+  const active = l.plan === "paid" && (!l.paid_until || new Date(l.paid_until).getTime() > Date.now());
+  return (
+    <div className="space-y-1">
+      <select
+        value=""
+        disabled={!canEdit || a.pending}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (!v) return;
+          if (v === "free") a.run(l.id, "free", 0);
+          else a.run(l.id, "paid", Number(v));
+        }}
+        className={cn("h-8 rounded-md border-0 px-2 text-xs font-semibold", active ? "bg-gold/15 text-gold" : "bg-muted text-muted-foreground")}
+      >
+        <option value="">{active ? `⭐ مميز${l.paidLabel ? ` حتى ${l.paidLabel}` : ""}` : l.plan === "paid" ? "مميز (منتهي)" : "مجاني"}</option>
+        <option value="1">تفعيل/تمديد شهر</option>
+        <option value="3">تفعيل 3 أشهر</option>
+        <option value="12">تفعيل سنة</option>
+        <option value="0">مميز بلا انتهاء</option>
+        <option value="free">إرجاع للمجاني</option>
+      </select>
+      {a.result && <p className={cn("text-[11px]", a.result.ok ? "text-success" : "text-destructive")}>{a.result.message}</p>}
+    </div>
+  );
+}
+
+function AccessCell({ l, canEdit }: { l: LeadRow; canEdit: boolean }) {
+  const link = useAction(loginLinkAction);
+  const revoke = useAction(revokeDevicesAction);
+  if (!canEdit) return <span className="num text-xs text-muted-foreground">{l.devices} جهاز</span>;
+  return (
+    <div className="space-y-1 text-xs">
+      <div className="flex items-center gap-2">
+        <span className="num text-muted-foreground">{l.devices} جهاز</span>
+        <button className="text-primary hover:underline" disabled={link.pending} onClick={() => link.run(l.id)}>رابط دخول</button>
+        {l.devices > 0 && (
+          <button className="text-muted-foreground hover:text-destructive" disabled={revoke.pending} onClick={() => confirm("فصل كل أجهزة العميل؟") && revoke.run(l.id)}>
+            فصل
+          </button>
+        )}
+      </div>
+      {link.result && (
+        <p className={cn("max-w-56 break-all text-[11px]", link.result.ok ? "select-all text-foreground" : "text-destructive")} dir="ltr">
+          {link.result.message}
+        </p>
+      )}
+      {revoke.result && <p className="text-[11px] text-success">{revoke.result.message}</p>}
+    </div>
+  );
+}
+
 function Row({ l, canEdit }: { l: LeadRow; canEdit: boolean }) {
   const save = useAction(updateLeadAction);
   const [status, setStatus] = useState(l.status);
@@ -34,13 +92,19 @@ function Row({ l, canEdit }: { l: LeadRow; canEdit: boolean }) {
   return (
     <tr className="border-t border-border/60 align-top [&>td]:px-3 [&>td]:py-2.5">
       <td className="num text-xs text-muted-foreground">{l.createdLabel}</td>
-      <td className="font-semibold">{l.full_name}</td>
+      <td>
+        <p className="font-semibold">{l.full_name}</p>
+        <p className="num text-xs text-primary" dir="ltr">{l.public_id}</p>
+      </td>
       <td className="num text-xs leading-6">
         {l.telegram_username && (
           <a href={`https://t.me/${l.telegram_username}`} target="_blank" rel="noopener" className="block text-primary hover:underline">@{l.telegram_username}</a>
         )}
         {l.phone && <a href={`https://wa.me/${l.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener" className="block hover:underline">{l.phone}</a>}
         {l.email && <a href={`mailto:${l.email}`} className="block hover:underline">{l.email}</a>}
+      </td>
+      <td>
+        <PlanCell l={l} canEdit={canEdit} />
       </td>
       <td className="num">{l.broker_account_id ?? "—"}</td>
       <td className="num text-xs">{l.referral_source ?? "—"}</td>
@@ -70,6 +134,9 @@ function Row({ l, canEdit }: { l: LeadRow; canEdit: boolean }) {
         />
         {save.result && !save.result.ok && <p className="mt-1 text-[11px] text-destructive">{save.result.message}</p>}
       </td>
+      <td>
+        <AccessCell l={l} canEdit={canEdit} />
+      </td>
     </tr>
   );
 }
@@ -77,17 +144,17 @@ function Row({ l, canEdit }: { l: LeadRow; canEdit: boolean }) {
 export function LeadsTable({ leads, canEdit }: { leads: LeadRow[]; canEdit: boolean }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[900px] text-sm">
+      <table className="w-full min-w-[1200px] text-sm">
         <thead className="text-xs text-muted-foreground">
           <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:text-start [&>th]:font-medium">
-            <th>التاريخ</th><th>الاسم</th><th>التواصل</th><th>رقم الحساب</th><th>المصدر/الإحالة</th><th>الحالة</th><th>ملاحظات</th>
+            <th>التاريخ</th><th>العميل</th><th>التواصل</th><th>الخطة</th><th>رقم حساب التداول</th><th>المصدر</th><th>الحالة</th><th>ملاحظات</th><th>الأجهزة</th>
           </tr>
         </thead>
         <tbody>
           {leads.map((l) => (
             <Row key={l.id} l={l} canEdit={canEdit} />
           ))}
-          {!leads.length && <tr><td colSpan={7} className="p-10 text-center text-muted-foreground">لا طلبات</td></tr>}
+          {!leads.length && <tr><td colSpan={9} className="p-10 text-center text-muted-foreground">لا عملاء</td></tr>}
         </tbody>
       </table>
     </div>

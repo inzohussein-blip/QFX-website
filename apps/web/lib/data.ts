@@ -3,7 +3,7 @@ import { CLOSED_STATUSES, type NewsItem, type Signal, type SignalStats } from "@
 import { demoNews, demoSignals } from "./demo-data";
 import { unstable_cache } from "next/cache";
 import { TAGS } from "./cache-tags";
-import { getServerClient } from "./supabase/server";
+import { getDb, isDbConfigured } from "./db";
 
 export interface DataResult<T> {
   data: T;
@@ -11,9 +11,10 @@ export interface DataResult<T> {
 }
 
 async function _getSignals(limit = 50): Promise<DataResult<Signal[]>> {
-  const sb = getServerClient();
-  if (!sb) return { data: demoSignals, demo: true };
-  const { data, error } = await sb.from("signals").select("*").order("created_at", { ascending: false }).limit(limit);
+  const sb = getDb();
+  if (!sb) return isDbConfigured ? { data: [], demo: false } : { data: demoSignals, demo: true };
+  // التوصيات المجانية فقط — المدفوعة لا تظهر في الصفحات العامة ولا في الكاش المشترك العام
+  const { data, error } = await sb.from("signals").select("*").eq("access", "free").order("created_at", { ascending: false }).limit(limit);
   if (error) {
     console.error("[data] signals", error.message);
     return { data: [], demo: false };
@@ -39,8 +40,8 @@ export function computeStats(signals: Signal[]): SignalStats {
 }
 
 async function _getSignalStats(): Promise<DataResult<SignalStats>> {
-  const sb = getServerClient();
-  if (!sb) return { data: computeStats(demoSignals), demo: true };
+  const sb = getDb();
+  if (!sb) return { data: computeStats(isDbConfigured ? [] : demoSignals), demo: !isDbConfigured };
   const { data, error } = await sb.from("signal_stats").select("*").single();
   if (error || !data) {
     console.error("[data] stats", error?.message);
@@ -57,8 +58,8 @@ async function _getSignalStats(): Promise<DataResult<SignalStats>> {
 }
 
 async function _getNews(limit = 50): Promise<DataResult<NewsItem[]>> {
-  const sb = getServerClient();
-  if (!sb) return { data: demoNews, demo: true };
+  const sb = getDb();
+  if (!sb) return isDbConfigured ? { data: [], demo: false } : { data: demoNews, demo: true };
   const { data, error } = await sb.from("news").select("*").order("created_at", { ascending: false }).limit(limit);
   if (error) {
     console.error("[data] news", error.message);
@@ -67,7 +68,16 @@ async function _getNews(limit = 50): Promise<DataResult<NewsItem[]>> {
   return { data: (data ?? []) as NewsItem[], demo: false };
 }
 
+async function _getPaidSignals(limit = 50): Promise<Signal[]> {
+  const sb = getDb();
+  if (!sb) return [];
+  const { data } = await sb.from("signals").select("*").eq("access", "paid").order("created_at", { ascending: false }).limit(limit);
+  return (data ?? []) as Signal[];
+}
+
 /* كاش مشترك (5 دقائق كحد أقصى، ويُحدَّث فوراً عند النشر عبر revalidateTag) */
 export const getSignals = unstable_cache(_getSignals, ["signals"], { tags: [TAGS.signals], revalidate: 900 });
 export const getSignalStats = unstable_cache(_getSignalStats, ["signal-stats"], { tags: [TAGS.signals], revalidate: 900 });
 export const getNews = unstable_cache(_getNews, ["news"], { tags: [TAGS.news], revalidate: 900 });
+/** التوصيات المدفوعة — تُقرأ فقط بعد التحقق من خطة العميل (app/api/signals/paid) */
+export const getPaidSignals = unstable_cache(_getPaidSignals, ["paid-signals"], { tags: [TAGS.signals], revalidate: 900 });

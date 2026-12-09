@@ -2,8 +2,13 @@ import { serve } from "@hono/node-server";
 import { getEnv } from "./env";
 import { runTick } from "./engine/tick";
 import { createApp } from "./server";
+import { migrateOnBoot } from "./db";
 
 const env = getEnv();
+await migrateOnBoot().catch((e) => {
+  console.error("[qfx-bot] migration failed", e instanceof Error ? e.message : e);
+  process.exit(1);
+});
 const app = createApp();
 
 const server = serve({ fetch: app.fetch, port: env.port }, (info) => {

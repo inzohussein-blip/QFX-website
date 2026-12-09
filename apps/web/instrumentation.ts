@@ -1,10 +1,15 @@
 import * as Sentry from "@sentry/nextjs";
 import { SENTRY_DSN, sentryOptions } from "@/lib/sentry-options";
 
-/** يبدأ مراقبة الأخطاء على الخادم (Node و Edge) — فقط إذا ضُبط NEXT_PUBLIC_SENTRY_DSN */
+/**
+ * عند إقلاع الخادم: ترحيلات قاعدة البيانات + تحديث الكاش (Node فقط)، ومراقبة الأخطاء إن ضُبطت.
+ */
 export async function register() {
-  if (!SENTRY_DSN) return;
-  if (process.env.NEXT_RUNTIME === "nodejs" || process.env.NEXT_RUNTIME === "edge") Sentry.init(sentryOptions());
+  if (SENTRY_DSN && (process.env.NEXT_RUNTIME === "nodejs" || process.env.NEXT_RUNTIME === "edge")) Sentry.init(sentryOptions());
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { onNodeStart } = await import("./instrumentation-node");
+    await onNodeStart();
+  }
 }
 
 /** يلتقط أخطاء الصفحات وServer Actions والمسارات */

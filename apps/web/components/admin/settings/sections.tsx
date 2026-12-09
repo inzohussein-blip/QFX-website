@@ -126,8 +126,8 @@ export function DestinationsSection({ initial, canEdit }: { initial: Destination
   return (
     <Section
       id="destinations"
-      title="📍 أماكن النشر"
-      description="قناة أو أكثر، ومجموعات، ومواضيع داخل المجموعات. لكل مكان تختار أنواع المحتوى التي تنزل فيه. إذا فشل مكان يكمل الباقي. اكتب /id داخل المجموعة أو الموضوع ليعطيك البوت المعرّف."
+      title="📍 قناة النشر"
+      description="المنصة تعمل ببوت واحد وقناة واحدة: كل المحتوى المجاني ينزل في هذه القناة، والتوصيات الخاصة تصل لعملاء الخطة المميزة كإشعار في التطبيق فقط. أضف البوت مشرفاً في القناة، واكتب /id فيها ليعطيك المعرّف."
     >
       <div className="space-y-3">
         {value.map((d, i) => (
@@ -139,10 +139,10 @@ export function DestinationsSection({ initial, canEdit }: { initial: Destination
             onRemove={() => setValue(value.filter((_, j) => j !== i))}
           />
         ))}
-        {!value.length && <p className="text-sm text-muted-foreground">لم تُضف أماكن بعد — البوت يستخدم TELEGRAM_CHANNEL_ID لكل الأنواع.</p>}
-        {canEdit && value.length < 10 && (
+        {!value.length && <p className="text-sm text-muted-foreground">لم تُحدد القناة هنا — البوت يستخدم TELEGRAM_CHANNEL_ID لكل الأنواع.</p>}
+        {canEdit && value.length < 1 && (
           <Button size="sm" variant="outline" onClick={() => setValue([...value, { id: `d${Date.now().toString(36)}`, chat_id: "", label: "", kinds: "all", enabled: true }])}>
-            <Plus className="h-4 w-4" /> إضافة مكان نشر
+            <Plus className="h-4 w-4" /> تحديد القناة
           </Button>
         )}
       </div>

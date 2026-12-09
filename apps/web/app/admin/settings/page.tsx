@@ -14,7 +14,7 @@ export const metadata = { title: "الإعدادات" };
 const NAV = [
   ["appearance", "مظهر الموقع"],
   ["general", "عام"],
-  ["destinations", "أماكن النشر"],
+  ["destinations", "قناة النشر"],
   ["news", "الأخبار والمصادر"],
   ["calendar", "الأجندة"],
   ["greetings", "التحيات"],

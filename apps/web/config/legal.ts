@@ -132,7 +132,9 @@ export const LEGAL_DOCS: Record<LegalDoc["slug"], LegalDoc> = {
 
 /** جدول الكوكيز والتخزين المحلي — يجب أن يطابق الكود (lib/consent.ts و lib/referral.ts و lib/theme-script.ts) */
 export const COOKIE_TABLE: { name: string; kind: string; purpose: string; duration: string; category: string }[] = [
-  { name: "sb-*-auth-token", kind: "كوكي", purpose: "جلسة تسجيل الدخول (Supabase)", duration: "حتى تسجيل الخروج", category: "ضرورية" },
+  { name: "qfx_client", kind: "كوكي", purpose: "ربط جهازك برقمك في QFX (رمز سري، httpOnly)", duration: "سنة", category: "ضرورية" },
+  { name: "qfx_me", kind: "كوكي", purpose: "عرض رقمك واسمك الأول في الواجهة", duration: "سنة", category: "ضرورية" },
+  { name: "qfx_staff", kind: "كوكي", purpose: "جلسة دخول فريق لوحة التحكم", duration: "14 يوماً", category: "ضرورية" },
   { name: "qfx_consent", kind: "كوكي", purpose: "حفظ اختيارك لهذه الموافقة", duration: "180 يوماً", category: "ضرورية" },
   { name: "qfx-theme", kind: "تخزين محلي", purpose: "الوضع الفاتح/الداكن", duration: "حتى تحذفه", category: "ضرورية" },
   { name: "qfx-preview-theme / qfx-edit", kind: "تخزين الجلسة", purpose: "معاينة الثيم وأدوات التحرير للفريق", duration: "الجلسة", category: "ضرورية" },

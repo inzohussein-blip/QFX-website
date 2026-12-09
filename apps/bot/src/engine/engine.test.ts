@@ -18,7 +18,7 @@ let m: {
   invalidate: typeof import("./config").invalidateSettings;
   createSignal: typeof import("../services/signals").createSignal;
   updateSignal: typeof import("../services/signals").updateSignal;
-  setDb: typeof import("../supabase").setDbForTests;
+  setDb: typeof import("../db").setDbForTests;
   handleMt5Event: typeof import("./mt5").handleMt5Event;
   baseSymbol: typeof import("./mt5").baseSymbol;
   runStrategies: typeof import("./strategies").runStrategies;
@@ -32,8 +32,7 @@ before(async () => {
     TELEGRAM_WEBHOOK_SECRET: "secret",
     TELEGRAM_CHANNEL_ID: "@main",
     TELEGRAM_ADMIN_IDS: "777",
-    SUPABASE_URL: "http://unused",
-    SUPABASE_SERVICE_ROLE_KEY: "k",
+    DATABASE_URL: "postgres://unused@localhost/unused",
     BOT_API_KEY: "k",
     TELEGRAM_API_ROOT: tg.url,
   });
@@ -46,7 +45,7 @@ before(async () => {
     loadSettings: (await import("./config")).loadSettings,
     invalidate: (await import("./config")).invalidateSettings,
     ...(await import("../services/signals")),
-    setDb: (await import("../supabase")).setDbForTests,
+    setDb: (await import("../db")).setDbForTests,
     ...(await import("./mt5")),
     ...(await import("./strategies")),
   } as typeof m;

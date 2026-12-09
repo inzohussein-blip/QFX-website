@@ -25,7 +25,7 @@ export function cleanSection<K extends SettingsKey>(key: K, raw: unknown): BotSe
     }
     case "destinations": {
       const list = (Array.isArray(raw) ? raw : []) as BotSettings["destinations"];
-      if (list.length > 10) throw new Error("أقصى شيء 10 أماكن نشر");
+      if (list.length > 1) throw new Error("المنصة تعمل بقناة نشر واحدة");
       const kinds = Object.keys(POST_KIND_LABEL);
       return list.map((d, i) => {
         const chat = str(d.chat_id, 64).trim();

@@ -37,7 +37,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const user = useUser();
-  const account = user ? { href: "/account", label: "حسابي" } : { href: "/login", label: "دخول" };
+  const account = user ? { href: "/account", label: user.id } : { href: "/account", label: "احصل على رقمك" };
 
   return (
     <>

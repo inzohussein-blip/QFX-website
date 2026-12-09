@@ -1,4 +1,4 @@
-/** أنواع البيانات المشتركة بين الموقع والبوت — تطابق جداول Supabase */
+/** أنواع البيانات المشتركة بين الموقع والبوت — تطابق جداول db/migrations */
 
 export type Direction = "BUY" | "SELL";
 export type SignalStatus = "pending" | "open" | "tp_hit" | "sl_hit" | "closed" | "cancelled";
@@ -28,6 +28,7 @@ export interface Signal {
   updated_at: string;
   strategy?: string | null;
   external_ref?: string | null;
+  access?: "free" | "paid";
 }
 
 export interface SignalInput {
@@ -42,6 +43,8 @@ export interface SignalInput {
   asset_class?: AssetClass;
   status?: SignalStatus;
   source?: SignalSource;
+  /** free: للجميع وقناة تيليجرام — paid: لعملاء الخطة المدفوعة فقط */
+  access?: "free" | "paid";
 }
 
 export interface SignalUpdateInput {

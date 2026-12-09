@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/admin/session";
 
 export async function savePushSubscriptionAction(sub: { endpoint: string; keys: { p256dh: string; auth: string } }, ua: string): Promise<ActionResult> {
   const ctx = await requireRole("viewer");
-  if (ctx.demo) return { ok: false, message: "الإشعارات تحتاج Supabase (غير متاحة في وضع المعاينة)" };
+  if (ctx.demo) return { ok: false, message: "الإشعارات تحتاج قاعدة البيانات (غير متاحة في وضع المعاينة)" };
   if (!/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) return { ok: false, message: "اشتراك غير صالح" };
   await ctx.db.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
   const { error } = await ctx.db.from("push_subscriptions").insert({

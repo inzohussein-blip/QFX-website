@@ -47,3 +47,26 @@ export function leadConfirmation(name: string) {
     { label: "قناة تيليجرام", url: siteConfig.telegramUrl },
   );
 }
+
+export function welcomeEmail(name: string, publicId: string) {
+  return layout(
+    `أهلاً ${name} — رقمك ${publicId}`,
+    [
+      `رقمك الثابت في QFX هو ${publicId} — احتفظ به، فهو هويتك عند التواصل مع الفريق.`,
+      "من صفحة «حسابي» اختر الأخبار التي تريد إشعاراتها، وفعّل الإشعارات، وأضف التطبيق للشاشة الرئيسية.",
+      "إذا غيّرت جوالك: افتح «حسابي» ← «استعادة رقمي» وسيصلك رمز على هذا البريد.",
+    ],
+    { label: "فتح حسابي", url: `${siteConfig.url}/account` },
+  );
+}
+
+export function recoveryCodeEmail(name: string, code: string) {
+  return layout(
+    `رمز الاستعادة: ${code}`,
+    [
+      `أهلاً ${name}، استخدم هذا الرمز لربط جهازك الجديد برقمك في QFX:`,
+      code.split("").join(" "),
+      "الرمز صالح 15 دقيقة. إذا لم تطلبه فتجاهل هذه الرسالة.",
+    ],
+  );
+}

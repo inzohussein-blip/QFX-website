@@ -119,7 +119,10 @@ export default async function SignalsAdminPage() {
               {all.slice(0, 50).map((x) => (
                 <tr key={x.id} className="border-t border-border/60 [&>td]:px-3 [&>td]:py-2">
                   <td className="num text-xs text-muted-foreground">{fmtDateTime(x.created_at, s.general.timezone)}</td>
-                  <td className="num font-semibold">{x.symbol}</td>
+                  <td className="num font-semibold">
+                    {x.symbol}
+                    {x.access === "paid" && <span className="ms-1 rounded bg-gold/15 px-1 text-[10px] text-gold">⭐ خاصة</span>}
+                  </td>
                   <td className={x.direction === "BUY" ? "text-success" : "text-destructive"}>{DIRECTION_LABEL[x.direction]}</td>
                   <td className="num">{Number(x.entry_price)}</td>
                   <td className="text-xs">{STATUS_LABEL[x.status]}</td>

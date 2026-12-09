@@ -14,7 +14,8 @@ import {
 import { getEnv } from "../env";
 import { firstMessageId, publishPost } from "../engine/publish";
 import type { PostRow } from "../engine/types";
-import { db } from "../supabase";
+import { db } from "../db";
+import { pushToClients } from "../engine/push";
 
 /** ينشئ منشوراً للتوصية وينشره فوراً بكل أماكن النشر التي تقبل التوصيات */
 async function publishSignalPost(signalId: string, html: string, replyToPost: string | null, title: string, photoUrl: string | null = null) {
@@ -43,6 +44,25 @@ async function openingPostId(signalId: string): Promise<string | null> {
   return data?.id ?? null;
 }
 
+const DIR_AR = { BUY: "شراء", SELL: "بيع" } as const;
+const STATUS_AR: Record<string, string> = { tp_hit: "تحقق الهدف ✅", sl_hit: "ضرب الوقف", closed: "أُغلقت", cancelled: "أُلغيت", open: "مفتوحة" };
+
+/** إشعار عملاء تطبيق الويب: المجانية لكل المشتركين بموضوع التوصيات، والمدفوعة للخطة المدفوعة فقط */
+function notifySignalClients(sig: Signal, kind: "new" | "update") {
+  const paid = sig.access === "paid";
+  const title =
+    kind === "new"
+      ? `${paid ? "⭐ توصية خاصة" : "توصية جديدة"}: ${DIR_AR[sig.direction]} ${sig.symbol}`
+      : `${sig.symbol}: ${STATUS_AR[sig.status] ?? sig.status}`;
+  const body =
+    kind === "new"
+      ? `دخول ${sig.entry_price}${sig.stop_loss ? ` • وقف ${sig.stop_loss}` : ""}${sig.take_profit_1 ? ` • هدف ${sig.take_profit_1}` : ""}`
+      : sig.result_pips != null ? `النتيجة ${sig.result_pips > 0 ? "+" : ""}${sig.result_pips} نقطة` : "تحديث على التوصية";
+  pushToClients({ topic: "signals", assetClass: sig.asset_class, paidOnly: paid }, title, body, `/signals#${sig.id.slice(0, 8)}`).catch((e) =>
+    console.error("[signals] client push", e instanceof Error ? e.message : e),
+  );
+}
+
 export class ValidationError extends Error {
   constructor(public errors: string[]) {
     super(errors.join("، "));
@@ -67,12 +87,16 @@ export async function createSignal(input: SignalInput): Promise<Signal> {
     asset_class: input.asset_class ?? detectAssetClass(symbol),
     status: input.status ?? "open",
     source: input.source ?? "admin",
-  };
+    access: input.access === "paid" ? "paid" : "free",
+  } as const;
 
   const { data, error } = await db().from("signals").insert(row).select().single<Signal>();
   if (error) throw error;
   markDirty("signals");
+  notifySignalClients(data, "new");
 
+  // التوصية المدفوعة لا تُنشر في القناة العامة — تصل لعملاء الخطة المدفوعة فقط (إشعار + التطبيق)
+  if (row.access === "paid") return data;
   try {
     const post: PostRow = await publishSignalPost(
       data.id,
@@ -137,6 +161,8 @@ export async function updateSignal(idOrPrefix: string, update: SignalUpdateInput
   markDirty("signals");
 
   if (opts.publish === false) return data;
+  notifySignalClients(data, "update");
+  if (data.access === "paid") return data;
   try {
     await publishSignalPost(
       data.id,
@@ -164,6 +190,7 @@ export async function createExternalSignal(
     external_ref: string;
     strategy?: string | null;
     meta?: Record<string, unknown> | null;
+    access?: "free" | "paid";
   },
   publish: boolean,
   photoUrl: string | null = null,
@@ -179,7 +206,8 @@ export async function createExternalSignal(
     if (error.code === "23505") return null; // وصلت مرتين
     throw error;
   }
-  if (publish) {
+  if (publish) notifySignalClients(data, "new");
+  if (publish && data.access !== "paid") {
     try {
       const post = await publishSignalPost(data.id, formatSignalMessage({ ...data, id: data.id }, getEnv().siteUrl), null, `${row.direction} ${symbol}`, photoUrl);
       const messageId = firstMessageId(post);

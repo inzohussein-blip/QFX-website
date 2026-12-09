@@ -15,11 +15,12 @@
   "dependencies": {
     "@hono/node-server": "^1.19.0",
     "@resvg/resvg-js": "^2.6.2",
-    "@supabase/supabase-js": "^2.80.0",
+    "aws4fetch": "^1.0.20",
     "dejavu-fonts-ttf": "^2.37.3",
     "fast-xml-parser": "^5.12.0",
     "grammy": "^1.38.0",
     "hono": "^4.10.0",
+    "postgres": "^3.4.7",
     "web-push": "^3.6.7"
   },
   "devDependencies": {

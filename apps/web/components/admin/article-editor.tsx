@@ -6,9 +6,7 @@ import { useState } from "react";
 import { deleteArticleAction, saveArticleAction, type ArticleInput } from "@/app/admin/_actions/articles";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { getBrowserClient } from "@/lib/supabase/client";
-import { compressImage, mediaName } from "@/lib/image-compress";
-import { logUploadAction } from "@/app/admin/_actions/media";
+import { uploadImage } from "@/lib/upload";
 import { RichEditor } from "./rich-editor";
 import { inputCls } from "./settings/common";
 import { ActionMessage, Section, Switch, useAction } from "./ui";
@@ -38,18 +36,12 @@ export function ArticleEditor({ initial, categories, media, siteUrl, canEdit }: 
   const ro = !canEdit;
   const [upMsg, setUpMsg] = useState("");
   async function uploadCover(f: File | undefined) {
-    const sb = getBrowserClient();
     if (!f) return;
-    if (!sb) return setUpMsg("الرفع يحتاج Supabase (غير متاح في وضع المعاينة)");
-    if (!/^image\/(png|jpe?g|webp|gif)$/.test(f.type)) return setUpMsg("الصيغة غير مدعومة");
     setUpMsg("جارٍ الرفع...");
-    const c = await compressImage(f);
-    const name = mediaName(c.ext);
-    const { error } = await sb.storage.from("media").upload(name, c.blob, { contentType: c.type, cacheControl: "31536000" });
-    if (error) return setUpMsg(error.message);
-    set({ cover_url: sb.storage.from("media").getPublicUrl(name).data.publicUrl });
-    setUpMsg(`تم الرفع (${Math.round(c.blob.size / 1024)}KB)`);
-    void logUploadAction([name]);
+    const r = await uploadImage(f);
+    if (!r.ok || !r.url) return setUpMsg(r.message);
+    set({ cover_url: r.url });
+    setUpMsg(`تم الرفع (${Math.round((r.size ?? 0) / 1024)}KB)`);
   }
   const seoTitle = a.seo_title || a.title || "عنوان المقال";
   const seoDesc = a.seo_description || a.excerpt || "وصف مختصر يظهر في نتائج البحث...";

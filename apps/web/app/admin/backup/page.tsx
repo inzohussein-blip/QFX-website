@@ -23,7 +23,7 @@ export default async function BackupPage() {
           <a href="/admin/backup/export" className={buttonVariants()}>
             <Download className="h-4 w-4" /> تنزيل النسخة (JSON)
           </a>
-          <p className="mt-3 text-xs text-muted-foreground">Supabase يأخذ أيضاً نسخة يومية تلقائية لقاعدة البيانات في الخطط المدفوعة؛ في المجانية احتفظ بهذا الملف بمكان آمن.</p>
+          <p className="mt-3 text-xs text-muted-foreground">هذه النسخة للإعدادات والمحتوى. لنسخة كاملة من قاعدة البيانات فعّل Backups في خدمة Postgres على Railway، واحتفظ بهذا الملف بمكان آمن.</p>
         </Section>
         <Section title="♻️ استرجاع نسخة" description="يستبدل أقسام الإعدادات الموجودة في الملف (بعد التحقق من كل قيمة) ويضيف تنبيهات الأسعار. التوصيات والعملاء لا تُستبدل.">
           <RestoreForm />

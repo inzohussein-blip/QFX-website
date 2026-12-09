@@ -2,8 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { demoDb } from "./admin/demo";
 import { TAGS } from "./cache-tags";
-import { isSupabaseConfigured } from "./supabase/env";
-import { getServerClient } from "./supabase/server";
+import { getDb, isDbConfigured } from "./db";
 
 export type ArticleStatus = "draft" | "published" | "archived";
 
@@ -86,14 +85,14 @@ function seedDemo(db: any) {
   }
 }
 
-/** عميل القراءة: Supabase (يخضع لـ RLS) أو قاعدة المعاينة المزروعة بمقالات تجريبية */
+/** عميل القراءة: Postgres أو قاعدة المعاينة المزروعة بمقالات تجريبية */
 function reader(): any | null {
-  if (!isSupabaseConfigured) {
+  if (!isDbConfigured) {
     const db = demoDb() as any;
     seedDemo(db);
     return db;
   }
-  return getServerClient();
+  return getDb();
 }
 
 export function demoArticlesDb(): any {
@@ -121,14 +120,14 @@ async function _getArticleBySlug(slug: string): Promise<Article | null> {
   return a && isLive(a) ? a : null;
 }
 
-/** في وضع المعاينة نقرأ مباشرة (قاعدة بالذاكرة تتغير)، ومع Supabase كاش يُحدَّث عند الحفظ (revalidateTag) */
+/** في وضع المعاينة نقرأ مباشرة (قاعدة بالذاكرة تتغير)، ومع قاعدة البيانات كاش يُحدَّث عند الحفظ (revalidateTag) */
 const cachedList = unstable_cache(_getPublishedArticles, ["articles-list"], { tags: [TAGS.articles], revalidate: 3600 });
 const cachedOne = unstable_cache(_getArticleBySlug, ["article"], { tags: [TAGS.articles], revalidate: 3600 });
 
 export function getPublishedArticles(opts: { category?: string; limit?: number } = {}): Promise<Article[]> {
-  return isSupabaseConfigured ? cachedList(opts) : _getPublishedArticles(opts);
+  return isDbConfigured ? cachedList(opts) : _getPublishedArticles(opts);
 }
 
 export function getArticleBySlug(slug: string): Promise<Article | null> {
-  return isSupabaseConfigured ? cachedOne(slug) : _getArticleBySlug(slug);
+  return isDbConfigured ? cachedOne(slug) : _getArticleBySlug(slug);
 }

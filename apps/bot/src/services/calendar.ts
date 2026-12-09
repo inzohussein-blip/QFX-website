@@ -5,7 +5,7 @@ import {
 } from "@qfx/shared";
 import { numberOf } from "../engine/fetch";
 import { intake } from "../engine/intake";
-import { db } from "../supabase";
+import { db } from "../db";
 import { translateEventTitle } from "./calendar-translate";
 
 /** مصدر مجاني لمفكرة الأسبوع بصيغة JSON (بيانات ForexFactory) */

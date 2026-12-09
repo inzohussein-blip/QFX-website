@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@qfx/shared"],
   outputFileTracingRoot: path.join(__dirname, "../../"),
   poweredByHeader: false,
+  // مكتبة Postgres تعمل كما هي من node_modules (بدون تجميع)
+  serverExternalPackages: ["postgres"],
+  // رفع الصور يمر عبر إجراء الخادم إلى Railway Bucket (بعد ضغطها في المتصفح)
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   // خط صور المشاركة يُقرأ من الملفات وقت التشغيل
   outputFileTracingIncludes: { "/api/og": ["./lib/og-fonts/**"] },
   // Railway/Docker: خادم مستقل صغير (لا يؤثر على Vercel)

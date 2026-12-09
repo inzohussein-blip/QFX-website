@@ -4,7 +4,7 @@ export function LiveIndicator({ live, demo }: { live: boolean; demo?: boolean })
   if (demo) {
     return (
       <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs text-gold">
-        بيانات تجريبية — اربط Supabase لعرض البيانات الحقيقية
+        بيانات تجريبية — اربط قاعدة البيانات لعرض البيانات الحقيقية
       </span>
     );
   }

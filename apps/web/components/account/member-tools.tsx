@@ -57,7 +57,7 @@ const b64ToBytes = (b64: string) => {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
 
-function PushButton() {
+export function PushButton() {
   const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const [state, setState] = useState<"unsupported" | "off" | "on" | "denied" | "busy">("off");
   const [msg, setMsg] = useState("");

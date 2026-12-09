@@ -1,7 +1,7 @@
 // مشاهدات المنشورات: تيليجرام لا يعطي البوت عدد المشاهدات، لكن القنوات العامة لها صفحة معاينة
 // (t.me/s/اسم_القناة) فيها المشاهدات لكل منشور. نقرأها ونطابقها مع ما نشره البوت (منقول من Spir).
 import type { BotSettings } from "@qfx/shared";
-import { db } from "../supabase";
+import { db } from "../db";
 import { getBot } from "../telegram";
 import { destinationsOf } from "./config";
 import { fetchWithTimeout } from "./fetch";

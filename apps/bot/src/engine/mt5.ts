@@ -2,7 +2,7 @@ import { markDirty } from "../services/web-revalidate";
 // جسر MT5: يستقبل أحداث إضافة SpirBridge/QFXBridge (ترسل فقط ولا تنفذ صفقات) ويحوّلها لتوصيات تنزل بالقناة
 import { calcPips, escapeHtml, type BotSettings, type Signal, type SignalStatus } from "@qfx/shared";
 import { createExternalSignal, postSignalNote, updateSignal } from "../services/signals";
-import { db } from "../supabase";
+import { db } from "../db";
 import { getState, setState } from "./config";
 
 export interface Mt5Event {

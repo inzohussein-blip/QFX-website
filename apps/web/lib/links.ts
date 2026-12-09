@@ -3,8 +3,7 @@ import { unstable_cache } from "next/cache";
 import { siteConfig } from "@/config/site";
 import { demoDb } from "@/lib/admin/demo";
 import { TAGS } from "@/lib/cache-tags";
-import { getServerClient, getServiceClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getDb, isDbConfigured } from "@/lib/db";
 
 export interface TrackedLink {
   id: string;
@@ -35,7 +34,7 @@ export const CODE_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 /** الرابط من كاش مشترك (ساعة، ويُحدَّث فوراً عند التعديل من اللوحة) — لا استعلام مع كل نقرة */
 const readLink = unstable_cache(
   async (code: string): Promise<TrackedLink | null> => {
-    const sb = getServerClient();
+    const sb = getDb();
     if (!sb) return null;
     const { data } = await sb.from("tracked_links").select("*").eq("code", code).eq("active", true).maybeSingle<TrackedLink>();
     return data ?? null;
@@ -46,7 +45,7 @@ const readLink = unstable_cache(
 
 export async function getLink(code: string): Promise<TrackedLink | null> {
   if (!CODE_RE.test(code)) return null;
-  if (!isSupabaseConfigured) {
+  if (!isDbConfigured) {
     const rows = demoDb().t("tracked_links") as unknown as TrackedLink[];
     return rows.find((r) => r.code === code && r.active) ?? null;
   }
@@ -73,11 +72,11 @@ export async function recordClick(link: TrackedLink, h: Headers) {
     }
   } catch {}
   const row = { link_id: link.id, country, device, referrer };
-  if (!isSupabaseConfigured) {
+  if (!isDbConfigured) {
     demoDb().t("link_clicks").push({ id: Date.now(), created_at: new Date().toISOString(), ...row });
     return;
   }
-  await getServiceClient()?.from("link_clicks").insert(row);
+  await getDb()?.from("link_clicks").insert(row);
 }
 
 /** وجهة آمنة: روابط http(s) فقط للخارجي، ومسار داخلي يبدأ بـ / للإحالة */

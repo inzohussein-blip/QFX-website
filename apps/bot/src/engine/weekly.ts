@@ -1,5 +1,5 @@
 import { escapeHtml, isSlotDue, localParts, POST_KIND_LABEL, type BotSettings, type PostKind } from "@qfx/shared";
-import { db } from "../supabase";
+import { db } from "../db";
 import { getBot } from "../telegram";
 import { destinationsOf, getState, setState } from "./config";
 import { intake } from "./intake";

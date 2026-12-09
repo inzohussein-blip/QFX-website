@@ -59,7 +59,7 @@ function seed(db: FakeDb) {
     ["AUDUSD", "forex", "BUY", 0.655, 0.652, 0.661, "sl_hit", -30, 50000],
   ] as const;
   for (const [symbol, asset_class, direction, entry_price, stop_loss, take_profit_1, status, result_pips, minAgo] of signals) {
-    db.t("signals").push({ id: crypto.randomUUID(), symbol, asset_class, direction, entry_price, stop_loss, take_profit_1, take_profit_2: null, take_profit_3: null, status, result_pips, notes: null, source: "admin", telegram_message_id: null, created_at: ago(minAgo), opened_at: ago(minAgo), closed_at: status === "open" ? null : ago(minAgo - 300), updated_at: ago(minAgo) });
+    db.t("signals").push({ id: crypto.randomUUID(), symbol, asset_class, direction, entry_price, stop_loss, take_profit_1, take_profit_2: null, take_profit_3: null, status, result_pips, notes: null, source: "admin", access: "free", telegram_message_id: null, created_at: ago(minAgo), opened_at: ago(minAgo), closed_at: status === "open" ? null : ago(minAgo - 300), updated_at: ago(minAgo) });
   }
 
   const ev = (title: string, en: string, cur: string, impact: string, min: number, f?: string, p?: string) => ({ id: crypto.randomUUID(), kind: "calendar", title, body: null, impact, currency: cur, event_time: ahead(min), source: "ForexFactory", external_id: `ff:${cur}:${en}:${min}`, meta: { title_en: en, forecast: f ?? null, previous: p ?? null }, created_at: ago(100), asset_class: null, published_to_telegram: false });
@@ -80,27 +80,45 @@ function seed(db: FakeDb) {
   );
 
   const staff = [
-    { id: "demo-admin", full_name: "مدير المعاينة", role: "admin", telegram_username: "qfx_owner" },
-    { id: crypto.randomUUID(), full_name: "سارة — محررة", role: "editor", telegram_username: "sara_fx" },
-    { id: crypto.randomUUID(), full_name: "علي — مشاهد", role: "viewer", telegram_username: null },
+    { id: "demo-admin", email: "preview@qfx.local", full_name: "مدير المعاينة", role: "admin", totp_enabled: true },
+    { id: crypto.randomUUID(), email: "sara@qfx.local", full_name: "سارة — محررة", role: "editor", totp_enabled: false },
+    { id: crypto.randomUUID(), email: "ali@qfx.local", full_name: "علي — مشاهد", role: "viewer", totp_enabled: false },
   ];
-  const members = [["أحمد", "abc123", null], ["محمد", "def456", "abc123"], ["خالد", "ghi789", "abc123"], ["ليلى", "jkl012", "def456"]];
-  for (const s of staff) db.t("profiles").push({ ...s, referral_code: s.id.slice(0, 8), referred_by: null, created_at: ago(90000) });
-  members.forEach(([n, code, by], i) => db.t("profiles").push({ id: crypto.randomUUID(), full_name: n, role: "member", telegram_username: null, referral_code: code, referred_by: by, created_at: ago(1000 * (i + 1)) }));
+  for (const s of staff) db.t("profiles").push({ ...s, disabled: false, last_login_at: ago(30), created_at: ago(90000) });
+
+  const lead = (no: number, full_name: string, extra: Record<string, unknown>) => ({
+    id: crypto.randomUUID(),
+    public_id: `QFX-${no}`,
+    full_name,
+    email: null,
+    phone: null,
+    telegram_username: null,
+    broker_account_id: null,
+    status: "new",
+    plan: "free",
+    paid_until: null,
+    topics: ["signals", "event_alert", "gold", "forex"],
+    watchlist: [],
+    referral_source: "website",
+    notes: null,
+    ...extra,
+  });
+  db.t("leads").push(
+    lead(10007, "يوسف عبدالله", { phone: "+9647701234567", email: "yousef@example.com", telegram_username: "yousef_fx", broker_account_id: "5012345", referral_source: "abc123", created_at: ago(45) }),
+    lead(10006, "أحمد", { phone: "+9647700000001", email: "ahmed@example.com", plan: "paid", paid_until: ahead(60 * 24 * 25), status: "funded", created_at: ago(1000) }),
+    lead(10005, "محمد", { phone: "+9647700000002", email: "mohammed@example.com", status: "verified", referral_source: "abc123", created_at: ago(2000) }),
+    lead(10004, "مريم", { phone: "+9665000000003", email: "maryam@example.com", status: "contacted", created_at: ago(3000) }),
+    lead(10003, "خالد", { phone: "+9715000000004", email: "khaled@example.com", plan: "paid", paid_until: null, status: "funded", referral_source: "ig-story", created_at: ago(5000) }),
+    lead(10002, "حسن", { phone: "+9647700000005", email: "hassan@example.com", telegram_username: "hassan_trader", broker_account_id: "5019876", status: "funded", created_at: ago(9000) }),
+  );
 
   const newsId = db.t("news").find((n) => n.kind === "calendar")?.id;
   const sigId = db.t("signals")[0]?.id;
-  const memberIds = db.t("profiles").filter((p) => p.role === "member").map((p) => p.id);
+  const memberIds = db.t("leads").map((p) => p.id);
   db.t("comments").push(
     { id: crypto.randomUUID(), author_id: memberIds[0], author_name: "أحمد", body: "متى تتوقعون صدور قرار الفائدة؟", news_id: newsId, signal_id: null, created_at: ago(40) },
     { id: crypto.randomUUID(), author_id: memberIds[1], author_name: "محمد", body: "دخلت معكم من 2650 🙏", news_id: null, signal_id: sigId, created_at: ago(25) },
     { id: crypto.randomUUID(), author_id: memberIds[2], author_name: "خالد", body: "اشتركوا بقناتي للتوصيات المجانية!!! t.me/spam", news_id: null, signal_id: sigId, created_at: ago(12) },
-  );
-
-  db.t("leads").push(
-    { id: crypto.randomUUID(), full_name: "يوسف عبدالله", email: null, phone: "+9647701234567", telegram_username: "yousef_fx", broker_account_id: "5012345", status: "new", referral_source: "abc123", created_at: ago(45) },
-    { id: crypto.randomUUID(), full_name: "مريم", email: "maryam@example.com", phone: null, telegram_username: null, broker_account_id: null, status: "contacted", referral_source: "website", created_at: ago(2000) },
-    { id: crypto.randomUUID(), full_name: "حسن", email: null, phone: null, telegram_username: "hassan_trader", broker_account_id: "5019876", status: "funded", referral_source: "website", created_at: ago(9000) },
   );
 
   const links = [

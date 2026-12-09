@@ -42,8 +42,8 @@ export function writeWatchlist(list: string[]) {
   window.dispatchEvent(new Event(EVT));
 }
 
-/** هل في المتصفح جلسة Supabase؟ (كوكيز sb-… تُقرأ دون طلب) */
-export const hasSession = () => typeof document !== "undefined" && /(?:^|;\s*)sb-[^=]+-auth-token/.test(document.cookie);
+/** هل هذا الجهاز مرتبط برقم عميل؟ (كوكي qfx_me يُقرأ دون طلب) */
+export const hasSession = () => typeof document !== "undefined" && /(?:^|;\s*)qfx_me=/.test(document.cookie);
 
 export function useWatchlist(onChange?: (list: string[]) => void) {
   const list = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);

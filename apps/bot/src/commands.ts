@@ -6,7 +6,7 @@ import { getEnv } from "./env";
 import { invalidateSettings, loadSettings } from "./engine/config";
 import { publishPost } from "./engine/publish";
 import { runTick } from "./engine/tick";
-import { db } from "./supabase";
+import { db } from "./db";
 import { createNews } from "./services/news";
 import { ValidationError, createSignal, updateSignal } from "./services/signals";
 

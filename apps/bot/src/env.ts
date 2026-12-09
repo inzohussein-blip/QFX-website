@@ -13,8 +13,7 @@ export interface Env {
   webhookSecret: string;
   channelId: string;
   adminIds: Set<number>;
-  supabaseUrl: string;
-  supabaseServiceKey: string;
+  databaseUrl: string;
   botApiKey: string;
   tradingViewSecret: string;
   publicUrl: string;
@@ -45,8 +44,7 @@ export function getEnv(): Env {
         .map((s) => Number(s.trim()))
         .filter((n) => Number.isInteger(n) && n > 0),
     ),
-    supabaseUrl: required("SUPABASE_URL"),
-    supabaseServiceKey: required("SUPABASE_SERVICE_ROLE_KEY"),
+    databaseUrl: required("DATABASE_URL"),
     botApiKey: required("BOT_API_KEY"),
     tradingViewSecret: optional("TRADINGVIEW_WEBHOOK_SECRET"),
     publicUrl: optional("PUBLIC_URL").replace(/\/$/, ""),

@@ -1,83 +1,196 @@
 "use server";
 
+import { cookies } from "next/headers";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getAuthClient } from "@/lib/supabase/server";
+import { cleanTopics, DEFAULT_TOPICS } from "@qfx/shared";
+import { attachDevice, detachDevice, getClient, normalizeEmail, normalizePhone } from "@/lib/auth/client";
+import { randomToken, sha256 } from "@/lib/auth/crypto";
+import { pushToStaff } from "@/lib/admin/push";
+import { getDb } from "@/lib/db";
+import { recoveryCodeEmail, sendEmail, welcomeEmail } from "@/lib/email";
+import { allow, hit } from "@/lib/rate-limit";
+import { REF_COOKIE, sanitizeRef } from "@/lib/referral";
 
 export interface ProfileState {
   ok: boolean;
   message: string;
+  id?: string;
+  step?: "code";
+  /** القيم المُدخلة — تُعاد للنموذج بعد خطأ حتى لا يعيد العميل الكتابة */
+  values?: Record<string, string>;
+}
+
+const clean = (v: FormDataEntryValue | null, max = 120) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/**
+ * تسجيل عميل جديد: الاسم + الهاتف + البريد → رقم ثابت QFX-xxxxx ويُربط هذا الجهاز فوراً.
+ * إن كان الهاتف/البريد مسجلاً مسبقاً لا نربط الجهاز (حماية من انتحال الهوية) — يستعيد برمز البريد.
+ */
+export async function registerClient(prev: ProfileState, form: FormData): Promise<ProfileState> {
+  const r = await doRegister(form);
+  if (r.ok) return r;
+  const values = Object.fromEntries(["full_name", "phone", "email", "telegram", "broker_account_id"].map((k) => [k, clean(form.get(k), 160)]));
+  return { ...r, values: { ...values, topics: form.getAll("topics").join(",") } };
+}
+
+async function doRegister(form: FormData): Promise<ProfileState> {
+  if (clean(form.get("website"))) return { ok: false, message: "تعذّر التسجيل" }; // فخ البوتات
+  const startedAt = Number(form.get("t") || 0);
+  if (startedAt && Date.now() - startedAt < 2500) return { ok: false, message: "تمهّل قليلاً ثم أعد المحاولة" };
+  if (!(await allow("register", 4, 30 * 60_000))) return { ok: false, message: "طلبات كثيرة من نفس الجهاز — حاول لاحقاً" };
+
+  const db = getDb();
+  if (!db) return { ok: false, message: "التسجيل غير متاح في وضع المعاينة" };
+  const full_name = clean(form.get("full_name"));
+  const phone = normalizePhone(clean(form.get("phone"), 40));
+  const email = normalizeEmail(clean(form.get("email"), 160));
+  if (full_name.length < 2) return { ok: false, message: "اكتب اسمك" };
+  if (!phone) return { ok: false, message: "رقم الهاتف غير صالح (مع رمز الدولة مثل ‎+964…)" };
+  if (!email) return { ok: false, message: "البريد الإلكتروني غير صالح" };
+  if (form.get("agree") !== "on") return { ok: false, message: "يلزم الموافقة على الشروط وإفصاح المخاطر" };
+  const picked = cleanTopics(form.getAll("topics"));
+
+  const [{ data: byEmail }, { data: byPhone }] = await Promise.all([
+    db.from("leads").select("id").eq("email", email).limit(1),
+    db.from("leads").select("id").eq("phone", phone).limit(1),
+  ]);
+  if (byEmail?.length || byPhone?.length) {
+    return { ok: false, message: "هذا الهاتف أو البريد مسجّل مسبقاً — استخدم «استعادة رقمي» بالأسفل لربط هذا الجهاز." };
+  }
+
+  const { data, error } = await db
+    .from("leads")
+    .insert({
+      full_name,
+      phone,
+      email,
+      telegram_username: clean(form.get("telegram"), 64).replace(/^@/, "") || null,
+      broker_account_id: clean(form.get("broker_account_id"), 64) || null,
+      topics: picked.length ? picked : DEFAULT_TOPICS,
+      referral_source: sanitizeRef(clean(form.get("ref"), 64)) ?? sanitizeRef((await cookies()).get(REF_COOKIE)?.value) ?? "website",
+    })
+    .select("id, public_id, full_name")
+    .single();
+  if (error || !data) {
+    console.error("[register]", error?.message);
+    return { ok: false, message: error?.code === "23505" ? "مسجّل مسبقاً — استخدم الاستعادة" : "تعذّر التسجيل، حاول مرة أخرى" };
+  }
+  await attachDevice(data);
+  after(async () => {
+    await pushToStaff("👤 عميل جديد", `${full_name} — ${data.public_id}`, "/admin/crm").catch(() => 0);
+    await sendEmail(email, `رقمك في QFX: ${data.public_id}`, welcomeEmail(full_name, data.public_id));
+  });
+  revalidatePath("/account");
+  return { ok: true, message: `أهلاً ${full_name.split(" ")[0]}! رقمك الثابت`, id: data.public_id };
+}
+
+/** استعادة الرقم على جهاز جديد — الخطوة 1: رمز من 6 أرقام للبريد المسجّل */
+export async function requestRecovery(_: ProfileState, form: FormData): Promise<ProfileState> {
+  const db = getDb();
+  if (!db) return { ok: false, message: "غير متاح في وضع المعاينة" };
+  const email = normalizeEmail(clean(form.get("email"), 160));
+  if (!email) return { ok: false, message: "البريد غير صالح" };
+  if (!(await allow("recover", 5, 30 * 60_000)) || !hit(`recover:${email}`, 3, 60 * 60_000)) {
+    return { ok: false, message: "طلبات كثيرة — حاول بعد ساعة" };
+  }
+  const { data } = await db.from("leads").select("id, full_name").eq("email", email).maybeSingle();
+  if (data) {
+    const code = String(100000 + (parseInt(sha256(randomToken()).slice(0, 8), 36) % 900000));
+    await db
+      .from("leads")
+      .update({ recovery_hash: sha256(`code:${data.id}:${code}`), recovery_expires: new Date(Date.now() + 15 * 60_000).toISOString(), recovery_tries: 0 })
+      .eq("id", data.id);
+    await sendEmail(email, `رمز الاستعادة: ${code}`, recoveryCodeEmail(data.full_name, code));
+  }
+  // نفس الرد دائماً (لا نكشف هل البريد مسجّل)
+  return { ok: true, step: "code", message: "إذا كان البريد مسجّلاً فسيصلك رمز من 6 أرقام خلال دقيقة (صالح 15 دقيقة)." };
+}
+
+/** الخطوة 2: التحقق من الرمز وربط الجهاز */
+export async function verifyRecovery(_: ProfileState, form: FormData): Promise<ProfileState> {
+  const db = getDb();
+  if (!db) return { ok: false, message: "غير متاح" };
+  const email = normalizeEmail(clean(form.get("email"), 160));
+  const code = clean(form.get("code"), 10).replace(/\D/g, "");
+  if (!email || code.length !== 6) return { ok: false, step: "code", message: "اكتب الرمز المكوّن من 6 أرقام" };
+  const { data } = await db.from("leads").select("id, public_id, full_name, recovery_hash, recovery_expires, recovery_tries").eq("email", email).maybeSingle();
+  const valid = data?.recovery_hash && data.recovery_expires && new Date(data.recovery_expires).getTime() > Date.now() && data.recovery_tries < 5;
+  if (!data || !valid || data.recovery_hash !== sha256(`code:${data.id}:${code}`)) {
+    if (data) await db.from("leads").update({ recovery_tries: (data.recovery_tries ?? 0) + 1 }).eq("id", data.id);
+    return { ok: false, step: "code", message: "الرمز غير صحيح أو انتهت صلاحيته" };
+  }
+  await db.from("leads").update({ recovery_hash: null, recovery_expires: null, recovery_tries: 0 }).eq("id", data.id);
+  await attachDevice(data);
+  revalidatePath("/account");
+  return { ok: true, message: "تم ربط هذا الجهاز برقمك", id: data.public_id };
+}
+
+export async function logoutDevice() {
+  await detachDevice();
+  revalidatePath("/account");
+}
+
+/** المواضيع التي يريد العميل إشعاراتها */
+export async function saveTopicsAction(topics: string[]): Promise<ProfileState> {
+  const c = await getClient();
+  if (!c) return { ok: false, message: "سجّل أولاً" };
+  await getDb()!.from("leads").update({ topics: cleanTopics(topics) }).eq("id", c.id);
+  return { ok: true, message: "تم الحفظ ✅" };
 }
 
 export async function updateProfile(_: ProfileState, form: FormData): Promise<ProfileState> {
-  const supabase = await getAuthClient();
-  const user = (await supabase?.auth.getUser())?.data.user;
-  if (!supabase || !user) return { ok: false, message: "يرجى تسجيل الدخول" };
-
-  const full_name = String(form.get("full_name") ?? "").trim().slice(0, 120) || null;
-  const telegram_username =
-    String(form.get("telegram_username") ?? "")
-      .trim()
-      .replace(/^@/, "")
-      .slice(0, 64) || null;
-  if (telegram_username && !/^[A-Za-z0-9_]{4,64}$/.test(telegram_username)) {
-    return { ok: false, message: "معرّف تيليجرام غير صالح" };
-  }
-
-  // RLS + صلاحيات الأعمدة تسمح للعضو بتعديل هذين الحقلين فقط
-  const { error } = await supabase.from("profiles").update({ full_name, telegram_username }).eq("id", user.id);
-  if (error) {
-    console.error("[account] update", error.message);
-    return { ok: false, message: "تعذّر الحفظ" };
-  }
+  const c = await getClient();
+  if (!c) return { ok: false, message: "سجّل أولاً" };
+  const full_name = clean(form.get("full_name"));
+  const telegram_username = clean(form.get("telegram_username"), 64).replace(/^@/, "") || null;
+  if (full_name.length < 2) return { ok: false, message: "الاسم قصير" };
+  if (telegram_username && !/^[A-Za-z0-9_]{4,64}$/.test(telegram_username)) return { ok: false, message: "معرّف تيليجرام غير صالح" };
+  await getDb()!.from("leads").update({ full_name, telegram_username }).eq("id", c.id);
   revalidatePath("/account");
   return { ok: true, message: "تم الحفظ ✅" };
 }
 
 const SYMBOL_RE = /^[A-Z0-9]{3,12}$/;
 
-async function member() {
-  const supabase = await getAuthClient();
-  const user = (await supabase?.auth.getUser())?.data.user;
-  return supabase && user ? { supabase, user } : null;
-}
-
-/** مزامنة قائمة المتابعة (تُستدعى فقط إذا كان الزائر مسجّلاً — يُفحص في المتصفح أولاً) */
+/** مزامنة قائمة المتابعة مع رقم العميل (تبقى محفوظة على الجهاز أيضاً) */
 export async function syncWatchlistAction(list: string[]): Promise<string[] | null> {
-  const m = await member();
-  if (!m) return null;
-  const clean = [...new Set(list.map((s) => String(s).toUpperCase()).filter((s) => SYMBOL_RE.test(s)))].slice(0, 30);
-  await m.supabase.from("profiles").update({ watchlist: clean }).eq("id", m.user.id);
-  return clean;
+  const c = await getClient();
+  if (!c) return null;
+  const cleanList = [...new Set(list.map((s) => String(s).toUpperCase()).filter((s) => SYMBOL_RE.test(s)))].slice(0, 30);
+  await getDb()!.from("leads").update({ watchlist: cleanList }).eq("id", c.id);
+  return cleanList;
 }
 
 export async function createMemberAlertAction(_: ProfileState, form: FormData): Promise<ProfileState> {
-  const m = await member();
-  if (!m) return { ok: false, message: "يرجى تسجيل الدخول" };
+  const c = await getClient();
+  if (!c) return { ok: false, message: "سجّل أولاً للحصول على رقمك" };
   const symbol = String(form.get("symbol") ?? "").toUpperCase();
   const direction = form.get("direction") === "below" ? "below" : "above";
   const price = Number(String(form.get("price") ?? "").replace(",", "."));
   if (!SYMBOL_RE.test(symbol)) return { ok: false, message: "اختر الرمز" };
   if (!(price > 0)) return { ok: false, message: "السعر غير صالح" };
-  const { error } = await m.supabase.from("member_alerts").insert({ profile_id: m.user.id, symbol, direction, price });
+  const { error } = await getDb()!.from("member_alerts").insert({ client_id: c.id, symbol, direction, price });
   if (error) return { ok: false, message: error.message.includes("10") ? "الحد الأقصى 10 تنبيهات نشطة" : "تعذّر الحفظ" };
   revalidatePath("/account");
   return { ok: true, message: "تمت إضافة التنبيه — فعّل الإشعارات ليصلك على جهازك" };
 }
 
 export async function deleteMemberAlertAction(id: string): Promise<void> {
-  const m = await member();
-  if (!m) return;
-  await m.supabase.from("member_alerts").delete().eq("id", id).eq("profile_id", m.user.id);
+  const c = await getClient();
+  if (!c || !/^[0-9a-f-]{36}$/.test(id)) return;
+  await getDb()!.from("member_alerts").delete().eq("id", id).eq("client_id", c.id);
   revalidatePath("/account");
 }
 
 export async function saveMemberPushAction(sub: { endpoint: string; keys: { p256dh: string; auth: string } }, ua: string): Promise<ProfileState> {
-  const m = await member();
-  if (!m) return { ok: false, message: "يرجى تسجيل الدخول" };
+  const c = await getClient();
+  if (!c) return { ok: false, message: "سجّل أولاً للحصول على رقمك" };
   if (!/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) return { ok: false, message: "اشتراك غير صالح" };
-  await m.supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
-  const { error } = await m.supabase.from("push_subscriptions").insert({
-    profile_id: m.user.id,
+  const db = getDb()!;
+  await db.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+  const { error } = await db.from("push_subscriptions").insert({
+    client_id: c.id,
     endpoint: sub.endpoint,
     p256dh: sub.keys.p256dh,
     auth: sub.keys.auth,

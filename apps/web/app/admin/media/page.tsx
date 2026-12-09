@@ -10,7 +10,7 @@ export default async function MediaPage() {
   const files = await listMedia(ctx);
   return (
     <>
-      <PageHeader title="مكتبة الصور" description="ارفع الشعارات والخلفيات مرة واحدة، ثم اخترها في «منشور جديد» أو لصور التحيات من الإعدادات. التخزين على Supabase Storage (1GB مجاناً)." />
+      <PageHeader title="مكتبة الصور" description="ارفع الشعارات والخلفيات مرة واحدة، ثم اخترها في «منشور جديد» أو لصور التحيات من الإعدادات. التخزين على Railway Bucket (~$0.015 لكل GB شهرياً)." />
       <MediaLibrary files={files} canEdit={canEdit(ctx.role)} demo={ctx.demo} />
     </>
   );

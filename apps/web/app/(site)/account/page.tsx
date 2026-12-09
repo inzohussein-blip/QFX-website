@@ -1,146 +1,164 @@
-import { LogOut, Send } from "lucide-react";
+import { Crown, LogOut, Send } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { DEFAULT_TOPICS } from "@qfx/shared";
 import { CopyButton } from "@/components/copy-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { siteConfig } from "@/config/site";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getAuthClient } from "@/lib/supabase/server";
-import { signOut } from "../login/actions";
-import { MfaSettings } from "@/components/mfa-settings";
-import { ProfileForm } from "./profile-form";
-import { MemberAlerts, MyWatchlist, type MemberAlert } from "@/components/account/member-tools";
+import { getClient } from "@/lib/auth/client";
+import { getDb, isDbConfigured } from "@/lib/db";
 import { getMarkets } from "@/lib/market-data";
+import { InstallHint, RecoverForm, RegisterForm, TopicsPicker } from "@/components/account/client-app";
+import { MemberAlerts, MyWatchlist, PushButton, type MemberAlert } from "@/components/account/member-tools";
+import { logoutDevice } from "./actions";
+import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "حسابي", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("ar", { year: "numeric", month: "long", day: "numeric" });
+
 export default async function AccountPage() {
-  if (!isSupabaseConfigured) {
+  const client = await getClient();
+
+  if (!client) {
     return (
-      <div className="container py-16">
-        <Card className="mx-auto max-w-lg p-8 text-center text-muted-foreground">
-          الحسابات غير مفعّلة في الوضع التجريبي — اربط Supabase أولاً.
+      <div className="container max-w-xl space-y-6 py-10">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold">احصل على رقمك في QFX</h1>
+          <p className="mt-2 text-sm leading-7 text-muted-foreground">
+            سجّل مرة واحدة برقم هاتفك وبريدك لتحصل على رقم ثابت، واختر الأخبار والتوصيات التي تريد إشعاراتها على جوالك. مجاناً.
+          </p>
+        </div>
+        <Card className="p-6">
+          {isDbConfigured ? (
+            <RegisterForm defaultTopics={DEFAULT_TOPICS} />
+          ) : (
+            <p className="text-center text-sm text-muted-foreground">التسجيل غير متاح في وضع المعاينة (اربط قاعدة البيانات أولاً).</p>
+          )}
+        </Card>
+        <Card className="p-6">
+          <h2 className="font-bold">لديك رقم مسبقاً؟ (جهاز جديد)</h2>
+          <p className="mb-3 mt-1 text-sm text-muted-foreground">نرسل رمزاً لبريدك المسجّل لربط هذا الجهاز برقمك.</p>
+          <RecoverForm />
         </Card>
       </div>
     );
   }
 
-  const supabase = (await getAuthClient())!;
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, telegram_username, role, referral_code, created_at, watchlist")
-    .eq("id", user.id)
-    .single();
+  const db = getDb()!;
   const [{ data: alerts }, { series }] = await Promise.all([
-    supabase.from("member_alerts").select("id, symbol, direction, price, active, triggered_at").order("created_at", { ascending: false }).limit(30),
+    db.from("member_alerts").select("id, symbol, direction, price, active, triggered_at").eq("client_id", client.id).order("created_at", { ascending: false }).limit(30),
     getMarkets(),
   ]);
   const markets = series.map((x) => ({ symbol: x.meta.symbol, name: x.meta.name, price: Number(x.last.toFixed(x.meta.digits)) }));
   const names = Object.fromEntries(markets.map((m) => [m.symbol, m.name]));
 
-  const referralLink = profile?.referral_code ? `${siteConfig.url}/r/${profile.referral_code}` : null;
-
   return (
-    <div className="container max-w-3xl space-y-6 py-12">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">حسابي</h1>
-          <p className="num mt-1 text-sm text-muted-foreground">{user.email}</p>
+    <div className="container max-w-3xl space-y-6 py-10">
+      {/* بطاقة الرقم الثابت */}
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center gap-4 bg-gradient-to-l from-primary/15 to-transparent p-6">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-muted-foreground">أهلاً {client.full_name.split(" ")[0]} — رقمك الثابت</p>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="num text-3xl font-black tracking-wide" dir="ltr">{client.public_id}</span>
+              <CopyButton value={client.public_id} />
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">عضو منذ {fmtDate(client.created_at)}</p>
+          </div>
+          <div className="flex flex-col items-end gap-2">
+            {client.paid ? (
+              <Badge variant="info" className="gap-1 text-sm">
+                <Crown className="h-4 w-4" /> الخطة المميزة
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="text-sm">الخطة المجانية</Badge>
+            )}
+            {client.paid && client.paid_until && <span className="text-xs text-muted-foreground">حتى {fmtDate(client.paid_until)}</span>}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          {profile?.role === "admin" && <Badge variant="info">مدير</Badge>}
-          <form action={signOut}>
-            <Button variant="outline" size="sm">
-              <LogOut className="h-4 w-4" /> خروج
-            </Button>
-          </form>
-        </div>
-      </div>
+        {!client.paid && (
+          <CardContent className="flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm">
+            <span className="flex-1 text-muted-foreground">التوصيات الخاصة متاحة للخطة المميزة — تواصل مع الفريق برقمك لتفعيلها.</span>
+            <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ size: "sm" })}>
+              <Send className="h-4 w-4" /> طلب التفعيل
+            </a>
+          </CardContent>
+        )}
+      </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>الملف الشخصي</CardTitle>
+          <CardTitle>🔔 الإشعارات</CardTitle>
+          <CardDescription>اختر ما تريد أن يصلك، ثم فعّل الإشعارات على هذا الجهاز.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <ProfileForm fullName={profile?.full_name ?? ""} telegram={profile?.telegram_username ?? ""} />
+        <CardContent className="space-y-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <PushButton />
+            <InstallHint />
+          </div>
+          <TopicsPicker initial={client.topics} autosave />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
           <CardTitle>⭐ قائمتي</CardTitle>
-          <CardDescription>الأسواق التي تتابعها — تُحفظ على أجهزتك وحسابك.</CardDescription>
+          <CardDescription>الأسواق التي تتابعها — محفوظة على جهازك ومع رقمك.</CardDescription>
         </CardHeader>
         <CardContent>
-          <MyWatchlist server={(profile?.watchlist as string[] | null) ?? []} names={names} />
+          <MyWatchlist server={client.watchlist} names={names} />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>🔔 تنبيهات الأسعار</CardTitle>
-          <CardDescription>يصلك إشعار على جوالك أو حاسوبك عندما يبلغ السعر المستوى الذي تحدده.</CardDescription>
+          <CardTitle>📈 تنبيهات الأسعار</CardTitle>
+          <CardDescription>يصلك إشعار عندما يبلغ السعر المستوى الذي تحدده.</CardDescription>
         </CardHeader>
         <CardContent>
           <MemberAlerts alerts={(alerts ?? []) as MemberAlert[]} markets={markets} />
         </CardContent>
       </Card>
 
-      {profile?.role && profile.role !== "member" && (
-        <Card>
-          <CardHeader>
-            <CardTitle>🔐 التحقق بخطوتين</CardTitle>
-            <CardDescription>طبقة حماية إضافية لدخول لوحة الإدارة: بعد رابط البريد يُطلب رمز من تطبيق المصادقة على جوالك.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <MfaSettings required={process.env.ADMIN_REQUIRE_MFA === "true"} />
-          </CardContent>
-        </Card>
-      )}
-
-      {referralLink && (
-        <Card>
-          <CardHeader>
-            <CardTitle>رابط الإحالة الخاص بك</CardTitle>
-            <CardDescription>شارك الرابط مع أصدقائك؛ يُسجَّل كل من ينضم عبره باسمك لدى الوكالة.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-3">
-            <code className="num min-w-0 flex-1 truncate rounded-md border border-border bg-background px-3 py-2 text-sm">
-              {referralLink}
-            </code>
-            <CopyButton value={referralLink} />
-          </CardContent>
-        </Card>
-      )}
+      <Card>
+        <CardHeader>
+          <CardTitle>بياناتي</CardTitle>
+          <CardDescription>
+            <span dir="ltr">{client.phone}</span> • <span dir="ltr">{client.email}</span> — لتغيير الهاتف أو البريد تواصل مع الفريق.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ProfileForm fullName={client.full_name} telegram={client.telegram_username ?? ""} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
           <CardTitle>حساب التداول</CardTitle>
-          <CardDescription>
-            افتح حسابك لدى {siteConfig.brokerName} عبر رابط الوكالة، ثم أرسل رقم الحساب للتفعيل وإضافتك لقناة العملاء.
-          </CardDescription>
+          <CardDescription>افتح حسابك لدى {siteConfig.brokerName} عبر رابط الوكالة ثم أرسل رقم حسابك مع رقمك {client.public_id} للفريق.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           <a href={siteConfig.referralUrl} target="_blank" rel="noopener sponsored" className={buttonVariants()}>
             فتح حساب تداول
           </a>
-          <Link href="/#join" className={buttonVariants({ variant: "outline" })}>
-            إرسال بيانات التفعيل
-          </Link>
-          <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost" })}>
+          <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
             <Send className="h-4 w-4" /> قناة تيليجرام
           </a>
+          <Link href="/signals" className={buttonVariants({ variant: "ghost" })}>
+            التوصيات
+          </Link>
         </CardContent>
       </Card>
+
+      <form action={logoutDevice} className="text-center">
+        <Button variant="ghost" size="sm" className="text-muted-foreground">
+          <LogOut className="h-4 w-4" /> فصل هذا الجهاز عن رقمي
+        </Button>
+      </form>
     </div>
   );
 }

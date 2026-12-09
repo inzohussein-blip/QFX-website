@@ -17,7 +17,7 @@ import { handleMt5Event, type Mt5Event } from "./engine/mt5";
 import { runViews } from "./engine/views";
 import { runStrategies } from "./engine/strategies";
 import { runAgenda, runEventAlerts, syncCalendar } from "./services/calendar";
-import { db } from "./supabase";
+import { db } from "./db";
 import { createNews } from "./services/news";
 import { ValidationError, createSignal, updateSignal } from "./services/signals";
 import { intake } from "./engine/intake";
@@ -49,6 +49,7 @@ function signalFromBody(body: Record<string, unknown>, source: SignalInput["sour
     take_profit_3: toNum(body.take_profit_3 ?? body.tp3) ?? null,
     notes: typeof body.notes === "string" ? body.notes : null,
     source,
+    access: body.access === "paid" ? "paid" : "free",
   };
 }
 

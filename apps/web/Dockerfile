@@ -12,8 +12,6 @@ COPY packages/shared packages/shared
 COPY apps/web apps/web
 # متغيرات NEXT_PUBLIC_* تُدمج وقت البناء — Railway يمررها كـ build args إذا عُرِّفت هنا
 ARG NEXT_PUBLIC_SITE_URL
-ARG NEXT_PUBLIC_SUPABASE_URL
-ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
 ARG NEXT_PUBLIC_BROKER_NAME
 ARG NEXT_PUBLIC_IB_REFERRAL_URL
 ARG NEXT_PUBLIC_TELEGRAM_CHANNEL_URL
@@ -29,16 +27,20 @@ ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID
 ARG NEXT_PUBLIC_SENTRY_DSN
 ARG NEXT_PUBLIC_SENTRY_ENV
 ARG NEXT_PUBLIC_SENTRY_TRACES
-ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1
+# البناء بدون قاعدة بيانات (شبكة Railway الخاصة غير متاحة وقت البناء): الصفحات تُبنى فارغة لا وهمية،
+# وتُملأ عند الإقلاع تلقائياً
+ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1 QFX_REQUIRE_DB=1
 RUN npm run build -w @qfx/web
 
 FROM node:20-alpine
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 \
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 QFX_REQUIRE_DB=1 \
     NODE_OPTIONS=--max-old-space-size=384
 COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build --chown=node:node /app/apps/web/public ./apps/web/public
+# مخطط قاعدة البيانات — يُطبّق عند الإقلاع
+COPY --chown=node:node db/migrations ./db/migrations
 USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

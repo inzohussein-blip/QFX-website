@@ -13,3 +13,4 @@ export * from "./schedule";
 export * from "./sources-meta";
 export * from "./strategies";
 export * from "./market-hours";
+export * from "./topics";

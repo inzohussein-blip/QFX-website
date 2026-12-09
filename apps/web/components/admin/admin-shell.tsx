@@ -218,7 +218,7 @@ export function AdminShell({
         </header>
         {demo && (
           <div className="border-b border-gold/30 bg-gold/10 px-4 py-2 text-center text-xs text-gold">
-            وضع المعاينة: بيانات توضيحية والتعديلات لا تُحفظ دائماً — اربط Supabase وخدمة البوت لتفعيل اللوحة الحقيقية.
+            وضع المعاينة: بيانات توضيحية والتعديلات لا تُحفظ دائماً — اربط قاعدة البيانات (DATABASE_URL) وخدمة البوت لتفعيل اللوحة الحقيقية.
           </div>
         )}
         <main className="p-4 md:p-6 lg:p-8">{children}</main>

@@ -4,16 +4,15 @@ import { DEFAULT_THEME, isThemeId, type SiteThemeId } from "@/config/themes";
 import { unstable_cache } from "next/cache";
 import { demoDb } from "./admin/demo";
 import { TAGS } from "./cache-tags";
-import { isSupabaseConfigured } from "./supabase/env";
-import { getServerClient } from "./supabase/server";
+import { getDb, isDbConfigured } from "./db";
 
 export const APPEARANCE_KEY = "site.appearance";
 export const CONTENT_KEY = "site.content";
 
-/** يقرأ مفتاح site.* (عام القراءة). بدون Supabase يقرأ من قاعدة المعاينة حتى تظهر التعديلات أثناء التجربة */
-const readFromSupabase = unstable_cache(
+/** يقرأ مفتاح site.* (عام القراءة). بدون قاعدة بيانات يقرأ من قاعدة المعاينة حتى تظهر التعديلات أثناء التجربة */
+const readFromDb = unstable_cache(
   async (key: string): Promise<unknown> => {
-    const sb = getServerClient();
+    const sb = getDb();
     if (!sb) return null;
     const { data } = await sb.from("settings").select("value").eq("key", key).maybeSingle();
     return data?.value ?? null;
@@ -24,11 +23,11 @@ const readFromSupabase = unstable_cache(
 
 export async function readSiteSetting(key: string): Promise<unknown> {
   try {
-    if (!isSupabaseConfigured) {
+    if (!isDbConfigured) {
       const { data } = await (demoDb() as unknown as { from: (t: string) => any }).from("settings").select("value").eq("key", key).maybeSingle(); // eslint-disable-line @typescript-eslint/no-explicit-any
       return data?.value ?? null;
     }
-    return await readFromSupabase(key);
+    return await readFromDb(key);
   } catch {
     return null;
   }

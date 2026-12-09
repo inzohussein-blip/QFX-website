@@ -1,6 +1,6 @@
 import type { NewsItem, Signal } from "@qfx/shared";
 
-/** بيانات توضيحية تظهر فقط عندما لا تكون Supabase مضبوطة (أثناء التطوير) */
+/** بيانات توضيحية تظهر فقط عندما لا تكون قاعدة البيانات مضبوطة (أثناء التطوير) */
 const h = (hoursAgo: number) => new Date(Date.now() - hoursAgo * 3600_000).toISOString();
 
 const base = {

@@ -54,7 +54,7 @@ function Tabs() {
               ["/blog", "المقالات"],
               ["/how-it-works", "كيف نعمل"],
               ["/#join", "افتح حسابك"],
-              [user ? "/account" : "/login", user ? "حسابي" : "تسجيل الدخول"],
+              ["/account", user ? `حسابي (${user.id})` : "احصل على رقمك المجاني"],
               [siteConfig.telegramUrl, "قناة تيليجرام"],
             ].map(([href, label]) => (
               <Link key={label} href={href} className="block rounded-lg px-2 py-3 text-[16px] font-semibold hover:bg-secondary">

@@ -3,21 +3,20 @@
 import { MessageCircle, SendHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { getBrowserClient } from "@/lib/supabase/client";
 import { useUser } from "@/lib/use-user";
 import { cn, timeAgo } from "@/lib/utils";
 
 interface Comment {
   id: string;
-  author_id: string;
   author_name: string;
   body: string;
   created_at: string;
+  mine: boolean;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** نقاش تحت خبر أو توصية — يُحمَّل عند الفتح ويتحدّث مباشرة عبر Realtime */
+/** نقاش تحت خبر أو توصية — يُحمَّل عند الفتح ويتحدّث كل 30 ثانية ما دام مفتوحاً والتبويب ظاهر */
 export function CommentThread({ target, targetId }: { target: "news" | "signal"; targetId: string }) {
   const [open, setOpen] = useState(false);
   const [comments, setComments] = useState<Comment[] | null>(null);
@@ -25,39 +24,24 @@ export function CommentThread({ target, targetId }: { target: "news" | "signal";
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const user = useUser();
-  const column = target === "news" ? "news_id" : "signal_id";
   const listRef = useRef<HTMLUListElement>(null);
-  const available = Boolean(getBrowserClient()) && UUID.test(targetId);
+  const available = UUID.test(targetId);
 
   useEffect(() => {
-    const sb = getBrowserClient();
-    if (!open || !sb || !available) return;
+    if (!open || !available) return;
     let cancelled = false;
-    sb.from("comments")
-      .select("id, author_id, author_name, body, created_at")
-      .eq(column, targetId)
-      .order("created_at", { ascending: true })
-      .limit(200)
-      .then(({ data }) => {
-        if (!cancelled) setComments((data as Comment[]) ?? []);
-      });
-
-    const channel = sb
-      .channel(`comments:${column}:${targetId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: `${column}=eq.${targetId}` }, (p) => {
-        setComments((prev) => {
-          const list = prev ?? [];
-          if (p.eventType === "DELETE") return list.filter((c) => c.id !== (p.old as Comment).id);
-          const row = p.new as Comment;
-          return list.some((c) => c.id === row.id) ? list.map((c) => (c.id === row.id ? row : c)) : [...list, row];
-        });
-      })
-      .subscribe();
+    const load = () =>
+      fetch(`/api/comments?target=${target}&id=${targetId}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d: { comments: Comment[] }) => !cancelled && setComments(d.comments))
+        .catch(() => !cancelled && setComments((p) => p ?? []));
+    void load();
+    const t = setInterval(() => document.visibilityState === "visible" && load(), 30_000);
     return () => {
       cancelled = true;
-      sb.removeChannel(channel);
+      clearInterval(t);
     };
-  }, [open, available, column, targetId]);
+  }, [open, available, target, targetId]);
 
   useEffect(() => {
     listRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
@@ -65,30 +49,24 @@ export function CommentThread({ target, targetId }: { target: "news" | "signal";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const sb = getBrowserClient();
     const text = body.trim();
-    if (!sb || !user || !text) return;
+    if (!user || !text) return;
     setSending(true);
     setError("");
-    const { data, error } = await sb
-      .from("comments")
-      .insert({ author_id: user.id, [column]: targetId, body: text.slice(0, 2000) })
-      .select("id, author_id, author_name, body, created_at")
-      .single();
+    const r = await fetch("/api/comments", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target, id: targetId, body: text }) });
+    const d = (await r.json().catch(() => ({}))) as { comment?: Comment; error?: string };
     setSending(false);
-    if (error) {
-      setError(/rate_limited/.test(error.message) ? "تعليقات كثيرة، انتظر دقيقة" : "تعذّر إرسال التعليق");
+    if (!d.comment) {
+      setError(d.error === "rate" ? "تعليقات كثيرة، انتظر دقيقة" : "تعذّر إرسال التعليق");
       return;
     }
     setBody("");
-    setComments((prev) => (prev?.some((c) => c.id === data.id) ? prev : [...(prev ?? []), data as Comment]));
+    setComments((prev) => [...(prev ?? []), d.comment!]);
   }
 
   async function remove(id: string) {
-    const sb = getBrowserClient();
-    if (!sb) return;
-    const { error } = await sb.from("comments").delete().eq("id", id);
-    if (!error) setComments((prev) => prev?.filter((c) => c.id !== id) ?? null);
+    const r = await fetch(`/api/comments?cid=${id}`, { method: "DELETE" });
+    if (r.ok) setComments((prev) => prev?.filter((c) => c.id !== id) ?? null);
   }
 
   return (
@@ -117,7 +95,7 @@ export function CommentThread({ target, targetId }: { target: "news" | "signal";
                     <span className="font-semibold text-foreground">{c.author_name}</span>
                     <span className="flex items-center gap-2">
                       {timeAgo(c.created_at)}
-                      {user?.id === c.author_id && (
+                      {c.mine && (
                         <button onClick={() => remove(c.id)} className="hover:text-destructive">
                           حذف
                         </button>
@@ -162,8 +140,8 @@ export function CommentThread({ target, targetId }: { target: "news" | "signal";
               </form>
             ) : user === null ? (
               <p className="text-xs text-muted-foreground">
-                <Link href="/login" className="text-primary hover:underline">
-                  سجّل دخولك
+                <Link href="/account" className="text-primary hover:underline">
+                  احصل على رقمك المجاني
                 </Link>{" "}
                 للمشاركة في النقاش.
               </p>

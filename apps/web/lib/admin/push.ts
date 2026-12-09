@@ -1,12 +1,12 @@
 import "server-only";
 import webpush from "web-push";
-import { getServiceClient } from "@/lib/supabase/server";
+import { getDb } from "@/lib/db";
 
 /** إشعار متصفح لكل أجهزة الفريق (من الموقع: طلب انضمام جديد...) */
 export async function pushToStaff(title: string, body: string, url = "/admin") {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
-  const sb = getServiceClient();
+  const sb = getDb();
   if (!pub || !priv || !sb) return 0;
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@example.com", pub, priv);
   const { data } = await sb.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("scope", "staff").limit(200);

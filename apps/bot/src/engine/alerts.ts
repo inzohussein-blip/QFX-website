@@ -1,8 +1,8 @@
 import type { BotSettings } from "@qfx/shared";
-import { db } from "../supabase";
+import { db } from "../db";
 import { intake } from "./intake";
 import { getPrices } from "./prices";
-import { pushToProfile } from "./push";
+import { pushToClient } from "./push";
 
 interface AlertRow {
   id: string;
@@ -74,9 +74,9 @@ export async function runPriceAlerts(s: BotSettings, now = new Date()) {
  * وتُرسل كإشعار متصفح لأجهزة العضو فقط. التنبيه يُطلق مرة واحدة ثم يتوقف.
  */
 export async function runMemberAlerts(_s: BotSettings, now = new Date()) {
-  const { data, error } = await db().from("member_alerts").select("id, profile_id, symbol, direction, price").eq("active", true).limit(500);
+  const { data, error } = await db().from("member_alerts").select("id, client_id, symbol, direction, price").eq("active", true).limit(500);
   if (error) throw error;
-  const rows = (data ?? []) as { id: string; profile_id: string; symbol: string; direction: "above" | "below"; price: number }[];
+  const rows = (data ?? []) as { id: string; client_id: string; symbol: string; direction: "above" | "below"; price: number }[];
   if (!rows.length) return { checked: 0, triggered: 0 };
   const prices = await getPrices([...new Set(rows.map((r) => r.symbol))], now);
   let triggered = 0;
@@ -87,8 +87,8 @@ export async function runMemberAlerts(_s: BotSettings, now = new Date()) {
     if (!ok) continue;
     triggered++;
     await db().from("member_alerts").update({ active: false, triggered_at: now.toISOString() }).eq("id", r.id);
-    await pushToProfile(
-      r.profile_id,
+    await pushToClient(
+      r.client_id,
       `🔔 ${r.symbol} ${r.direction === "above" ? "فوق" : "تحت"} ${Number(r.price)}`,
       `السعر الآن ${price}`,
       `/markets/${r.symbol.toLowerCase()}`,

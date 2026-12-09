@@ -1,6 +1,6 @@
 // نظرة الأسبوع (الأحد صباحاً): أهم أحداث الأسبوع + التوصيات المفتوحة (فكرة من Spir)
 import { CURRENCY_LABEL, escapeHtml, IMPACT_ICON, isSlotDue, localParts, type BotSettings } from "@qfx/shared";
-import { db } from "../supabase";
+import { db } from "../db";
 import { getState, setState } from "./config";
 import { intake } from "./intake";
 

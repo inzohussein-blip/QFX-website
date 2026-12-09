@@ -28,6 +28,7 @@ export async function createSignalAction(_: ActionResult, f: FormData): Promise<
     take_profit_2: num(f.get("take_profit_2")),
     take_profit_3: num(f.get("take_profit_3")),
     notes: String(f.get("notes") ?? "").trim() || null,
+    access: f.get("access") === "paid" ? ("paid" as const) : ("free" as const),
   };
   const errors = validateSignalInput(input);
   if (errors.length) return { ok: false, message: errors.join("، ") };
@@ -38,9 +39,10 @@ export async function createSignalAction(_: ActionResult, f: FormData): Promise<
     const r = await callBot("/signals", "POST", input);
     if (!r.ok) return { ok: false, message: r.error ?? "فشل" };
   }
-  await audit(ctx, "signal.create", `${input.direction} ${input.symbol}`);
+  await audit(ctx, "signal.create", `${input.direction} ${input.symbol}${input.access === "paid" ? " (مدفوعة)" : ""}`);
   refresh();
-  return { ok: true, message: ctx.demo ? "أُضيفت التوصية (محاكاة)" : "تم النشر في تيليجرام والموقع ✅" };
+  if (ctx.demo) return { ok: true, message: "أُضيفت التوصية (محاكاة)" };
+  return { ok: true, message: input.access === "paid" ? "أُرسلت لعملاء الخطة المميزة فقط (إشعار + التطبيق) ⭐" : "تم النشر في تيليجرام والموقع ✅" };
 }
 
 export async function updateSignalAction(_: ActionResult, f: FormData): Promise<ActionResult> {

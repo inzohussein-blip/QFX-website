@@ -3,7 +3,7 @@
   "build": {
     "builder": "DOCKERFILE",
     "dockerfilePath": "apps/bot/Dockerfile",
-    "watchPatterns": ["apps/bot/**", "packages/shared/**", "package-lock.json"]
+    "watchPatterns": ["apps/bot/**", "packages/shared/**", "db/**", "package-lock.json"]
   },
   "deploy": {
     "healthcheckPath": "/health",

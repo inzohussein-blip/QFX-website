@@ -1,16 +1,15 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getAuthClient, getServiceClient } from "@/lib/supabase/server";
+import { getStaffSession, type StaffRole } from "@/lib/auth/staff";
+import { getDb, isDbConfigured, type Db } from "@/lib/db";
 import { demoDb } from "./demo";
 
-export type StaffRole = "admin" | "editor" | "viewer";
+export type { StaffRole };
 
 export interface AdminContext {
   demo: boolean;
-  db: SupabaseClient;
+  db: Db;
   user: { id: string; email: string; name: string };
   role: StaffRole;
 }
@@ -20,33 +19,23 @@ const RANK: Record<StaffRole, number> = { viewer: 1, editor: 2, admin: 3 };
 export const canEdit = (r: StaffRole) => RANK[r] >= RANK.editor;
 
 /**
- * سياق اللوحة: المستخدم الحالي ودوره، وعميل قاعدة البيانات (Supabase مع RLS، أو قاعدة المعاينة).
- * غير المسجّل يُحوّل لصفحة الدخول، وغير الفريق يحصل على null.
+ * سياق اللوحة: عضو الفريق الحالي ودوره، وقاعدة البيانات (Postgres أو قاعدة المعاينة بالذاكرة).
+ * غير المسجّل يُحوّل لصفحة الدخول، ومن لم يُدخل رمز التحقق يُحوّل لصفحته.
  */
 export async function getAdminContext(): Promise<AdminContext | null> {
-  if (!isSupabaseConfigured) {
+  if (!isDbConfigured) {
     return {
       demo: true,
-      db: demoDb() as unknown as SupabaseClient,
+      db: demoDb() as unknown as Db,
       user: { id: "demo-admin", email: "preview@qfx.local", name: "مدير المعاينة" },
       role: "admin",
     };
   }
-  const sb = (await getAuthClient())!;
-  const {
-    data: { user },
-  } = await sb.auth.getUser();
-  if (!user) redirect("/login?next=/admin");
-
-  // التحقق بخطوتين: إذا الحساب مفعّل عليه، لازم الجلسة تكون aal2. وإذا ADMIN_REQUIRE_MFA=true لازم يفعّله أولاً
-  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/mfa?next=/admin");
-  const mfaRequired = process.env.ADMIN_REQUIRE_MFA === "true";
-  const { data: profile } = await sb.from("profiles").select("full_name, role").eq("id", user.id).single();
-  const role = profile?.role as string | undefined;
-  if (role !== "admin" && role !== "editor" && role !== "viewer") return null;
-  if (mfaRequired && aal?.currentLevel !== "aal2") redirect("/account?mfa=required#mfa");
-  return { demo: false, db: sb, user: { id: user.id, email: user.email ?? "", name: profile?.full_name || user.email || "" }, role };
+  const s = await getStaffSession();
+  if (!s) redirect("/login?next=/admin");
+  if (s.pendingMfa) redirect("/mfa?next=/admin");
+  if (process.env.ADMIN_REQUIRE_MFA === "true" && !s.user.totp_enabled) redirect("/staff/security?mfa=required");
+  return { demo: false, db: getDb()!, user: { id: s.user.id, email: s.user.email, name: s.user.full_name || s.user.email }, role: s.user.role };
 }
 
 /** للإجراءات: يتحقق من الدور المطلوب ويرجع السياق */
@@ -56,9 +45,9 @@ export async function requireRole(min: StaffRole): Promise<AdminContext> {
   return ctx;
 }
 
-/** عميل service_role (لإجراءات المدير مثل تغيير الأدوار) — أو قاعدة المعاينة */
-export function privilegedDb(ctx: AdminContext): SupabaseClient | null {
-  return ctx.demo ? ctx.db : getServiceClient();
+/** قاعدة البيانات لإجراءات المدير (نفس الاتصال — الصلاحية تُفحص بالدور قبل الاستدعاء) */
+export function privilegedDb(ctx: AdminContext): Db | null {
+  return ctx.db;
 }
 
 /** يسجّل الإجراء في سجل النشاط */

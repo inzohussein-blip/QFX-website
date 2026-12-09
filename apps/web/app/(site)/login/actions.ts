@@ -1,58 +1,44 @@
 "use server";
 
-import { allow, hit } from "@/lib/rate-limit";
-import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { siteConfig } from "@/config/site";
-import { REF_COOKIE, sanitizeRef } from "@/lib/referral";
-import { getAuthClient } from "@/lib/supabase/server";
+import { clearStaffSession, completeMfa, loginStaff } from "@/lib/auth/staff";
+import { allow, hit } from "@/lib/rate-limit";
 
 export interface LoginState {
   ok: boolean;
   message: string;
+  /** يُعاد للنموذج حتى لا يُمسح البريد بعد محاولة فاشلة */
+  email?: string;
 }
 
-async function origin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  return host ? `${proto}://${host}` : siteConfig.url;
-}
+const safeNext = (raw: unknown, fallback = "/admin") => {
+  const s = String(raw ?? "");
+  return s.startsWith("/") && !s.startsWith("//") ? s : fallback;
+};
 
-/** يرسل رابط دخول سحري للبريد (ينشئ الحساب تلقائياً عند أول دخول) */
-export async function sendMagicLink(_: LoginState, form: FormData): Promise<LoginState> {
+/** دخول فريق اللوحة: البريد + كلمة المرور (ثم رمز التحقق إن كان مفعّلاً) */
+export async function staffLogin(_: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  const fullName = String(form.get("full_name") ?? "").trim().slice(0, 120);
-  const nextRaw = String(form.get("next") ?? "/account");
-  const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/account";
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, message: "البريد الإلكتروني غير صالح" };
-  // يحمي حصة رسائل Supabase المجانية من الإغراق (5 لكل جهاز كل 15 دقيقة، و3 لكل بريد كل ساعة)
-  if (!(await allow("login", 5, 15 * 60_000)) || !hit(`login-mail:${email}`, 3, 60 * 60_000)) {
-    return { ok: false, message: "طلبات كثيرة، حاول بعد دقائق" };
+  const password = String(form.get("password") ?? "");
+  const next = safeNext(form.get("next"));
+  if (!email || !password) return { ok: false, message: "اكتب البريد وكلمة المرور", email };
+  // حماية من التخمين: 8 محاولات لكل جهاز و10 لكل بريد كل 15 دقيقة
+  if (!(await allow("staff-login", 8, 15 * 60_000)) || !hit(`staff-login:${email}`, 10, 15 * 60_000)) {
+    return { ok: false, message: "محاولات كثيرة — انتظر 15 دقيقة", email };
   }
+  const r = await loginStaff(email, password);
+  if (!r.ok) return { ...r, email };
+  redirect(r.mfa ? `/mfa?next=${encodeURIComponent(next)}` : next);
+}
 
-  const supabase = await getAuthClient();
-  if (!supabase) return { ok: false, message: "تسجيل الدخول غير متاح في الوضع التجريبي (اربط Supabase أولاً)" };
-
-  const ref = sanitizeRef((await cookies()).get(REF_COOKIE)?.value);
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: {
-      emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}`,
-      // تُحفظ في raw_user_meta_data وينسخها trigger إلى profiles عند إنشاء الحساب
-      data: { ...(fullName ? { full_name: fullName } : {}), ...(ref ? { referred_by: ref } : {}) },
-    },
-  });
-  if (error) {
-    console.error("[auth] otp", error.message);
-    const rate = /rate|too many/i.test(error.message);
-    return { ok: false, message: rate ? "طلبات كثيرة، حاول بعد دقائق" : "تعذّر إرسال الرابط، حاول مرة أخرى" };
-  }
-  return { ok: true, message: `أرسلنا رابط الدخول إلى ${email} — افتح بريدك واضغط الرابط.` };
+export async function mfaVerify(_: LoginState, form: FormData): Promise<LoginState> {
+  if (!(await allow("staff-mfa", 6, 10 * 60_000))) return { ok: false, message: "محاولات كثيرة — انتظر قليلاً" };
+  const ok = await completeMfa(String(form.get("code") ?? ""));
+  if (!ok) return { ok: false, message: "الرمز غير صحيح أو انتهت الجلسة — أعد الدخول إن تكرر" };
+  redirect(safeNext(form.get("next")));
 }
 
 export async function signOut() {
-  const supabase = await getAuthClient();
-  await supabase?.auth.signOut();
-  redirect("/");
+  await clearStaffSession();
+  redirect("/login");
 }

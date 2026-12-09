@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { publishPostAction, rejectPostAction } from "@/app/admin/_actions/posts";
 import { Button } from "@/components/ui/button";
-import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { TelegramPreview } from "../telegram-preview";
 import { ActionMessage, StatusBadge, useAction } from "../ui";
@@ -122,24 +121,25 @@ function Row({ p, canEdit, destLabels }: { p: LogPost; canEdit: boolean; destLab
   );
 }
 
-/** سجل مباشر: يتحدّث تلقائياً عبر Realtime عند أي تغيير في المنشورات */
+/** سجل شبه مباشر: يتحدّث كل 20 ثانية والتبويب ظاهر (بدون اتصالات دائمة) */
 export function PostLog({ posts, canEdit, destLabels, live }: { posts: LogPost[]; canEdit: boolean; destLabels: Record<string, string>; live: boolean }) {
   const router = useRouter();
   const [connected, setConnected] = useState(false);
   useEffect(() => {
-    const sb = getBrowserClient();
-    if (!sb || !live) return;
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const ch = sb
-      .channel("admin:posts")
-      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
-        clearTimeout(t);
-        t = setTimeout(() => router.refresh(), 800);
-      })
-      .subscribe((s) => setConnected(s === "SUBSCRIBED"));
+    if (!live) return;
+    setConnected(document.visibilityState === "visible");
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 20_000);
+    const onVis = () => {
+      const v = document.visibilityState === "visible";
+      setConnected(v);
+      if (v) router.refresh();
+    };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
-      clearTimeout(t);
-      sb.removeChannel(ch);
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, [live, router]);
 
@@ -148,7 +148,7 @@ export function PostLog({ posts, canEdit, destLabels, live }: { posts: LogPost[]
       {live && (
         <p className="flex items-center gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground">
           <span className={cn("h-2 w-2 rounded-full", connected ? "animate-pulse-dot bg-success" : "bg-muted-foreground")} />
-          {connected ? "يتحدّث مباشرة" : "جارٍ الاتصال..."}
+          {connected ? "يتحدّث تلقائياً كل 20 ثانية" : "متوقف في الخلفية"}
         </p>
       )}
       <ul>

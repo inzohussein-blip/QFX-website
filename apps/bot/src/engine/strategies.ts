@@ -4,7 +4,7 @@ import {
   type Bar, type BotSettings, type Signal, type StrategyConfig, type StrategyId, type Timeframe,
 } from "@qfx/shared";
 import { createExternalSignal, postSignalNote, updateSignal } from "../services/signals";
-import { db } from "../supabase";
+import { db } from "../db";
 import { getState, setState } from "./config";
 import { renderChartPng } from "./chart";
 import { uploadImage } from "./media";

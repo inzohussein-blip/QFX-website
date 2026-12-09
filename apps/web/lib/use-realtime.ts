@@ -1,73 +1,60 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getBrowserClient } from "./supabase/client";
 
 type Row = { id: string; created_at: string };
 
-/** بعد هذه المدة في الخلفية نغلق الاتصال المباشر (توفير اتصالات Supabase Realtime المجانية: 200 متزامن) */
-const IDLE_DISCONNECT_MS = 60_000;
-/** إذا غاب الزائر أكثر من هذا نحدّث البيانات من الكاش عند عودته بدل أن تفوته تغييرات */
-const STALE_AFTER_MS = 5 * 60_000;
+const POLL_MS = 45_000;
 
 /**
- * يحتفظ بقائمة صفوف ويحدّثها فورياً عبر Supabase Realtime (إضافة/تعديل/حذف).
- * الاتصال يُفتح فقط والتبويب ظاهر، ويُغلق بعد دقيقة في الخلفية، ويعود تلقائياً عند الرجوع.
+ * يحتفظ بقائمة صفوف ويحدّثها دورياً من /api/live/<table> — فقط والتبويب ظاهر
+ * (لا اتصالات دائمة؛ طلب صغير من الكاش كل 45 ثانية، ويتوقف تماماً في الخلفية).
  */
 export function useRealtimeTable<T extends Row>(table: "signals" | "news", initial: T[], limit = 100) {
   const [rows, setRows] = useState<T[]>(initial);
   const [live, setLive] = useState(false);
-  const router = useRouter();
 
   useEffect(() => setRows(initial), [initial]);
 
   useEffect(() => {
-    const sb = getBrowserClient();
-    if (!sb) return;
-    let channel: ReturnType<typeof sb.channel> | null = null;
-    let idleTimer: ReturnType<typeof setTimeout> | null = null;
-    let hiddenAt = 0;
-
-    const connect = () => {
-      if (channel) return;
-      channel = sb
-        .channel(`realtime:${table}`)
-        .on("postgres_changes", { event: "*", schema: "public", table }, (payload) => {
-          setRows((prev) => {
-            if (payload.eventType === "DELETE") return prev.filter((r) => r.id !== (payload.old as Row).id);
-            const row = payload.new as T;
-            const without = prev.filter((r) => r.id !== row.id);
-            return [row, ...without].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, limit);
-          });
-        })
-        .subscribe((status) => setLive(status === "SUBSCRIBED"));
-    };
-    const disconnect = () => {
-      if (!channel) return;
-      sb.removeChannel(channel);
-      channel = null;
-      setLive(false);
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        hiddenAt = Date.now();
-        idleTimer = setTimeout(disconnect, IDLE_DISCONNECT_MS);
-      } else {
-        if (idleTimer) clearTimeout(idleTimer);
-        if (!channel && hiddenAt && Date.now() - hiddenAt > STALE_AFTER_MS) router.refresh();
-        connect();
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let stopped = false;
+    const load = async () => {
+      try {
+        const r = await fetch(`/api/live/${table}`, { cache: "no-store" });
+        if (!r.ok) throw new Error(String(r.status));
+        const data = (await r.json()) as T[];
+        if (!stopped) {
+          setRows(data.slice(0, limit));
+          setLive(true);
+        }
+      } catch {
+        if (!stopped) setLive(false);
       }
     };
-
-    if (document.visibilityState === "visible") connect();
+    const start = () => {
+      if (timer) return;
+      timer = setInterval(load, POLL_MS);
+      setLive(true);
+    };
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void load();
+        start();
+      } else stop();
+    };
+    if (document.visibilityState === "visible") start();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      stopped = true;
+      stop();
       document.removeEventListener("visibilitychange", onVisibility);
-      if (idleTimer) clearTimeout(idleTimer);
-      disconnect();
     };
-  }, [table, limit, router]);
+  }, [table, limit]);
 
   return { rows, live };
 }

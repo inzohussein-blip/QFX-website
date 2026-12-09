@@ -2,7 +2,7 @@ import {
   checkRules, decidePolicy, findDuplicate, fingerprint, inQuietHours, quietEndsAt,
   type BotSettings, type PolicyKind, type PostKind,
 } from "@qfx/shared";
-import { db } from "../supabase";
+import { db } from "../db";
 import { notifyAdmins } from "./approvals";
 import { publishPost } from "./publish";
 import type { PostRow } from "./types";

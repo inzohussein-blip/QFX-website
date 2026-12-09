@@ -7,6 +7,7 @@ import { StatsCards } from "@/components/signals/stats-cards";
 import { buttonVariants } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 import { getSignalStats, getSignals } from "@/lib/data";
+import { PaidSignals } from "@/components/signals/paid-signals";
 
 export const metadata: Metadata = pageMeta({
   title: "التوصيات ونسخ التداول",
@@ -31,6 +32,7 @@ export default async function SignalsPage() {
         </Link>
       </PageTitle>
       <StatsCards stats={stats} />
+      <PaidSignals />
       <SignalsBoard initial={signals} demo={demo} />
 
       <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-secondary p-6 md:flex-row md:items-center md:p-8">

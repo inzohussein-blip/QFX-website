@@ -18,3 +18,45 @@ export async function updateLeadAction(id: string, patch: { status?: string; not
   revalidatePath("/admin/crm");
   return { ok: true, message: "تم الحفظ" };
 }
+
+/** تفعيل الخطة يدوياً: paid لمدة أشهر (0 = بدون انتهاء) أو إرجاعها مجانية */
+export async function setPlanAction(id: string, plan: "free" | "paid", months: number): Promise<ActionResult> {
+  const ctx = await requireRole("editor");
+  if (plan !== "free" && plan !== "paid") return { ok: false, message: "خطة غير صالحة" };
+  const m = Math.max(0, Math.min(36, Math.floor(months)));
+  const paid_until = plan === "paid" && m ? new Date(Date.now() + m * 30 * 86400_000).toISOString() : null;
+  const { data, error } = await ctx.db.from("leads").update({ plan, paid_until }).eq("id", id).select("public_id");
+  if (error) return { ok: false, message: error.message };
+  if (!data?.length) return { ok: false, message: "العميل غير موجود" };
+  await audit(ctx, "client.plan", data[0].public_id, { plan, months: m });
+  revalidatePath("/admin/crm");
+  return { ok: true, message: plan === "paid" ? `فُعّلت الخطة المميزة${m ? ` لمدة ${m} شهر` : " بدون انتهاء"}` : "أُرجع للخطة المجانية" };
+}
+
+/** رابط دخول لمرة واحدة (24 ساعة) — للعميل الذي فقد جهازه ولا يصله البريد */
+export async function loginLinkAction(id: string): Promise<ActionResult> {
+  const ctx = await requireRole("editor");
+  if (ctx.demo) return { ok: false, message: "غير متاح في وضع المعاينة" };
+  const { randomToken, sha256 } = await import("@/lib/auth/crypto");
+  const { siteConfig } = await import("@/config/site");
+  const t = randomToken(24);
+  const { data, error } = await ctx.db
+    .from("leads")
+    .update({ recovery_hash: sha256(`link:${t}`), recovery_expires: new Date(Date.now() + 86400_000).toISOString(), recovery_tries: 0 })
+    .eq("id", id)
+    .select("public_id");
+  if (error || !data?.length) return { ok: false, message: error?.message ?? "العميل غير موجود" };
+  await audit(ctx, "client.login_link", data[0].public_id);
+  return { ok: true, message: `${siteConfig.url}/claim?t=${t}` };
+}
+
+/** فصل كل أجهزة العميل (عند الاشتباه أو بطلبه) */
+export async function revokeDevicesAction(id: string): Promise<ActionResult> {
+  const ctx = await requireRole("editor");
+  const { error } = await ctx.db.from("client_devices").delete().eq("client_id", id);
+  if (error) return { ok: false, message: error.message };
+  await ctx.db.from("push_subscriptions").delete().eq("client_id", id);
+  await audit(ctx, "client.revoke", id.slice(0, 8));
+  revalidatePath("/admin/crm");
+  return { ok: true, message: "فُصلت كل الأجهزة" };
+}

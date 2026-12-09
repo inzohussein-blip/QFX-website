@@ -1,21 +1,30 @@
 "use client";
 
-import type { User } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
-import { getBrowserClient } from "./supabase/client";
 
-/** المستخدم الحالي في المتصفح (null = زائر، undefined = جارٍ التحميل) */
-export function useUser(): User | null | undefined {
-  const [user, setUser] = useState<User | null | undefined>(undefined);
-  useEffect(() => {
-    const sb = getBrowserClient();
-    if (!sb) {
-      setUser(null);
-      return;
-    }
-    sb.auth.getUser().then(({ data }) => setUser(data.user ?? null));
-    const { data } = sb.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
-    return () => data.subscription.unsubscribe();
-  }, []);
-  return user;
+export interface Me {
+  /** رقم العميل الثابت QFX-xxxxx */
+  id: string;
+  /** الاسم الأول */
+  n: string;
+}
+
+/** يقرأ كوكي qfx_me (غير سري: الرقم والاسم فقط) — بدون أي طلب للخادم */
+export function readMe(): Me | null {
+  if (typeof document === "undefined") return null;
+  const m = document.cookie.match(/(?:^|;\s*)qfx_me=([^;]+)/);
+  if (!m) return null;
+  try {
+    const v = JSON.parse(decodeURIComponent(m[1]!)) as Me;
+    return v && typeof v.id === "string" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** العميل الحالي في المتصفح (null = زائر، undefined = قبل القراءة) */
+export function useUser(): Me | null | undefined {
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  useEffect(() => setMe(readMe()), []);
+  return me;
 }

@@ -1,4 +1,6 @@
 import "server-only";
+import { bucket, publicMediaUrl } from "@qfx/shared/storage";
+import { siteConfig } from "@/config/site";
 import type { AdminContext } from "./session";
 
 export interface MediaItem {
@@ -10,20 +12,18 @@ export interface MediaItem {
 
 const DEMO_MEDIA = ["/demo/1.svg", "/demo/2.svg", "/demo/3.svg"];
 
-/** ملفات مكتبة الصور (Supabase Storage — bucket media) */
+/** ملفات مكتبة الصور (Railway Storage Bucket) — صور الجذر فقط (صور الشارت في charts/ مستبعدة) */
 export async function listMedia(ctx: AdminContext): Promise<MediaItem[]> {
-  if (ctx.demo) return DEMO_MEDIA.map((url, i) => ({ name: `demo-${i + 1}.jpg`, url, size: null, created_at: null }));
-  const { data, error } = await ctx.db.storage.from("media").list("", { limit: 200, sortBy: { column: "created_at", order: "desc" } });
-  if (error) {
-    console.error("[media]", error.message);
+  const b = bucket();
+  if (ctx.demo || !b) return DEMO_MEDIA.map((url, i) => ({ name: `demo-${i + 1}.jpg`, url, size: null, created_at: null }));
+  try {
+    const files = await b.list("", 500);
+    return files
+      .filter((f) => !f.key.includes("/") && !f.key.startsWith("."))
+      .slice(0, 200)
+      .map((f) => ({ name: f.key, url: publicMediaUrl(f.key, siteConfig.url), size: f.size, created_at: f.modified || null }));
+  } catch (e) {
+    console.error("[media]", e instanceof Error ? e.message : e);
     return [];
   }
-  return (data ?? [])
-    .filter((f) => f.name && !f.name.startsWith("."))
-    .map((f) => ({
-      name: f.name,
-      url: ctx.db.storage.from("media").getPublicUrl(f.name).data.publicUrl,
-      size: (f.metadata as { size?: number } | null)?.size ?? null,
-      created_at: f.created_at ?? null,
-    }));
 }

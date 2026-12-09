@@ -1,6 +1,7 @@
 import { destinationAccepts, renderMarkup, type BotSettings, type Destination } from "@qfx/shared";
 import { getBot } from "../telegram";
-import { db } from "../supabase";
+import { db } from "../db";
+import { notifyClientsForPost } from "./push";
 import { destinationsOf, loadSettings } from "./config";
 import { translateHtml } from "./fetch";
 import type { DestResult, PostRow } from "./types";
@@ -115,6 +116,10 @@ export async function publishPost(id: string, opts: PublishOptions = {}): Promis
     .select()
     .single<PostRow>();
   if (upErr) throw upErr;
+  // إشعار عملاء تطبيق الويب المهتمين بهذا النوع (مرة واحدة عند أول نشر ناجح)
+  if (okCount && !opts.onlyFailed && !claimed.reply_to && claimed.status !== "failed") {
+    notifyClientsForPost(updated).catch((e) => console.error("[publish] client push", errText(e)));
+  }
   return updated;
 }
 

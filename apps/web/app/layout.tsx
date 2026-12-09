@@ -20,9 +20,11 @@ export const metadata: Metadata = {
   title: { default: siteConfig.title, template: `%s | ${siteConfig.name}` },
   description: siteConfig.description,
   openGraph: { title: siteConfig.title, description: siteConfig.description, locale: "ar_AR", type: "website" },
+  appleWebApp: { capable: true, title: "QFX", statusBarStyle: "black-translucent" },
+  icons: { icon: "/icon.svg", apple: "/icons/icon-192.png" },
 };
 
-export const viewport: Viewport = { viewportFit: "cover" };
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#059669" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { theme } = await getAppearance();
