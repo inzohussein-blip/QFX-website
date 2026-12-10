@@ -102,7 +102,9 @@ export async function pushToClients(
 }
 
 /** بعد نشر منشور في القناة: إشعار العملاء المهتمين بموضوعه */
-export async function notifyClientsForPost(post: { kind: string; title: string | null; body: string; id: string }) {
+export async function notifyClientsForPost(post: { kind: string; title: string | null; body: string; id: string; external_id?: string | null }) {
+  // إعلان المقالات له إشعاره الخاص (موضوع «المقالات») — لا نكرره كخبر
+  if (post.external_id?.startsWith("article:")) return 0;
   const topic = topicOfPostKind(post.kind);
   if (!topic) return 0;
   const text = stripTags(post.body).replace(/\s+/g, " ").trim();

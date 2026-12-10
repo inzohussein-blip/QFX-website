@@ -35,6 +35,8 @@ export interface LeadRow {
 function PlanCell({ l, canEdit }: { l: LeadRow; canEdit: boolean }) {
   const a = useAction(setPlanAction);
   const active = l.plan === "paid" && (!l.paid_until || new Date(l.paid_until).getTime() > Date.now());
+  const soon = active && !!l.paid_until && new Date(l.paid_until).getTime() - Date.now() < 7 * 86400_000;
+  const verb = active ? "تمديد" : "تفعيل";
   return (
     <div className="space-y-1">
       <select
@@ -46,12 +48,13 @@ function PlanCell({ l, canEdit }: { l: LeadRow; canEdit: boolean }) {
           if (v === "free") a.run(l.id, "free", 0);
           else a.run(l.id, "paid", Number(v));
         }}
-        className={cn("h-8 rounded-md border-0 px-2 text-xs font-semibold", active ? "bg-gold/15 text-gold" : "bg-muted text-muted-foreground")}
+        className={cn("h-8 rounded-md border-0 px-2 text-xs font-semibold", soon ? "bg-destructive/15 text-destructive" : active ? "bg-gold/15 text-gold" : "bg-muted text-muted-foreground")}
       >
-        <option value="">{active ? `⭐ مميز${l.paidLabel ? ` حتى ${l.paidLabel}` : ""}` : l.plan === "paid" ? "مميز (منتهي)" : "مجاني"}</option>
-        <option value="1">تفعيل/تمديد شهر</option>
-        <option value="3">تفعيل 3 أشهر</option>
-        <option value="12">تفعيل سنة</option>
+        <option value="">{active ? `${soon ? "⏳" : "⭐"} مميز${l.paidLabel ? ` حتى ${l.paidLabel}` : ""}` : "مجاني"}</option>
+        <option value="1">{verb} شهر</option>
+        <option value="3">{verb} 3 أشهر</option>
+        <option value="6">{verb} 6 أشهر</option>
+        <option value="12">{verb} سنة</option>
         <option value="0">مميز بلا انتهاء</option>
         <option value="free">إرجاع للمجاني</option>
       </select>

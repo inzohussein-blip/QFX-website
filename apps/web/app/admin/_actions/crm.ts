@@ -24,13 +24,18 @@ export async function setPlanAction(id: string, plan: "free" | "paid", months: n
   const ctx = await requireRole("editor");
   if (plan !== "free" && plan !== "paid") return { ok: false, message: "خطة غير صالحة" };
   const m = Math.max(0, Math.min(36, Math.floor(months)));
-  const paid_until = plan === "paid" && m ? new Date(Date.now() + m * 30 * 86400_000).toISOString() : null;
-  const { data, error } = await ctx.db.from("leads").update({ plan, paid_until }).eq("id", id).select("public_id");
+  // التجديد يُضاف فوق المدة المتبقية (لا يضيع على العميل ما دفعه)
+  const { data: cur } = await ctx.db.from("leads").select("plan, paid_until").eq("id", id).maybeSingle();
+  const curEnd = cur?.plan === "paid" && cur.paid_until ? new Date(cur.paid_until).getTime() : 0;
+  const base = Math.max(Date.now(), curEnd);
+  const paid_until = plan === "paid" && m ? new Date(base + m * 30 * 86400_000).toISOString() : null;
+  const { data, error } = await ctx.db.from("leads").update({ plan, paid_until, paid_reminded_at: null }).eq("id", id).select("public_id");
   if (error) return { ok: false, message: error.message };
   if (!data?.length) return { ok: false, message: "العميل غير موجود" };
   await audit(ctx, "client.plan", data[0].public_id, { plan, months: m });
   revalidatePath("/admin/crm");
-  return { ok: true, message: plan === "paid" ? `فُعّلت الخطة المميزة${m ? ` لمدة ${m} شهر` : " بدون انتهاء"}` : "أُرجع للخطة المجانية" };
+  const until = paid_until ? new Intl.DateTimeFormat("ar-u-nu-latn", { dateStyle: "medium" }).format(new Date(paid_until)) : "";
+  return { ok: true, message: plan === "paid" ? (m ? `${curEnd > Date.now() ? "جُدّد" : "فُعّل"} الاشتراك المميز حتى ${until}` : "فُعّلت الخطة المميزة بدون انتهاء") : "أُرجع للخطة المجانية" };
 }
 
 /** رابط دخول لمرة واحدة (24 ساعة) — للعميل الذي فقد جهازه ولا يصله البريد */

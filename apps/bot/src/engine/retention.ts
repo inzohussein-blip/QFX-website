@@ -5,6 +5,7 @@ import { db } from "../db";
  * - المنشورات المرفوضة/المفلترة/المكررة بعد 30 يوماً (لا قيمة لها بعد المراجعة)
  * - أحداث المفكرة الاقتصادية بعد 120 يوماً، والأخبار بعد سنة
  * - سجل النشاط بعد 180 يوماً، ونقرات الروابط بعد 365 يوماً
+ * - حسابات العملاء المجانية غير المستخدمة منذ 24 شهراً (كما تنص سياسة الخصوصية) — أجهزتهم وتعليقاتهم تُحذف معها
  * الحذف بالدفعات عبر شروط زمنية مفهرسة، فلا يثقل القاعدة.
  */
 const DAY = 86_400_000;
@@ -22,5 +23,8 @@ export async function runRetention(now = new Date()) {
   await del("audit_log", db().from("audit_log").delete({ count: "exact" }).lt("created_at", ago(now, 180)));
   // الجدول يُضاف مع الروابط المتتبَّعة؛ إن لم يوجد يُسجَّل الخطأ فقط
   await del("link_clicks", db().from("link_clicks").delete({ count: "exact" }).lt("created_at", ago(now, 365)));
+  const idle = ago(now, 730);
+  await del("idle_clients", db().from("leads").delete({ count: "exact" }).eq("plan", "free").lt("last_seen_at", idle));
+  await del("idle_clients_never_seen", db().from("leads").delete({ count: "exact" }).eq("plan", "free").is("last_seen_at", null).lt("created_at", idle));
   return out;
 }

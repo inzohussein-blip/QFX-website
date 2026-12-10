@@ -11,6 +11,7 @@ import { runViews } from "./views";
 import { runStrategies, trackStrategySignals } from "./strategies";
 import { publishPost } from "./publish";
 import { runRetention } from "./retention";
+import { runArticleNotify, runSubscriptions } from "./clients";
 import { flushRevalidate } from "../services/web-revalidate";
 import { runWeekly } from "./weekly";
 
@@ -91,6 +92,8 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "strategies", everyMin: 0, enabled: s.strategies.enabled, run: (s, now) => runStrategies(s, now) },
     { id: "strategy_tracking", everyMin: 4, enabled: s.strategies.enabled, run: (s, now) => trackStrategySignals(s, now) },
     { id: "views", everyMin: 60, enabled: s.views.enabled, run: (s) => runViews(s) },
+    { id: "article_notify", everyMin: 0, enabled: true, run: (_s, now) => runArticleNotify(now) },
+    { id: "subscriptions", everyMin: 60, enabled: true, run: (s, now) => runSubscriptions(s, now) },
     { id: "retention", everyMin: 24 * 60, enabled: true, run: (_s, now) => runRetention(now) },
   ];
 }

@@ -80,6 +80,14 @@ export default async function AccountPage() {
             {client.paid && client.paid_until && <span className="text-xs text-muted-foreground">حتى {fmtDate(client.paid_until)}</span>}
           </div>
         </div>
+        {client.paid && client.paid_until && new Date(client.paid_until).getTime() - Date.now() < 7 * 86400_000 && (
+          <CardContent className="flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm">
+            <span className="flex-1 text-destructive">⏳ اشتراكك ينتهي في {fmtDate(client.paid_until)} — جدّده حتى لا تتوقف التوصيات الخاصة.</span>
+            <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ size: "sm" })}>
+              <Send className="h-4 w-4" /> طلب التجديد
+            </a>
+          </CardContent>
+        )}
         {!client.paid && (
           <CardContent className="flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm">
             <span className="flex-1 text-muted-foreground">التوصيات الخاصة متاحة للخطة المميزة — تواصل مع الفريق برقمك لتفعيلها.</span>

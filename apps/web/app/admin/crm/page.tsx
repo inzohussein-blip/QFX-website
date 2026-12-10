@@ -10,14 +10,16 @@ import { cn } from "@/lib/utils";
 
 export const metadata = { title: "العملاء" };
 
-export default async function CrmPage({ searchParams }: { searchParams: Promise<{ status?: string; plan?: string; q?: string }> }) {
+export default async function CrmPage({ searchParams }: { searchParams: Promise<{ status?: string; plan?: string; q?: string; f?: string }> }) {
   const ctx = (await getAdminContext())!;
   const s = await loadAdminSettings(ctx);
   const tz = s.general.timezone;
-  const { status = "", plan = "", q = "" } = await searchParams;
+  const { status = "", plan = "", q = "", f = "" } = await searchParams;
+  const soonIso = new Date(Date.now() + 7 * 86400_000).toISOString();
   let lq = ctx.db.from("leads").select("*").order("created_at", { ascending: false }).limit(500);
   if (status) lq = lq.eq("status", status);
   if (plan === "paid" || plan === "free") lq = lq.eq("plan", plan);
+  if (f === "expiring") lq = lq.eq("plan", "paid").gt("paid_until", new Date().toISOString()).lte("paid_until", soonIso);
   const term = q.trim().replace(/[,()*%]/g, " ").slice(0, 60);
   if (term) lq = lq.or(["public_id", "full_name", "phone", "email", "telegram_username", "broker_account_id"].map((c) => `${c}.ilike.*${term}*`).join(","));
   const [{ data: leads }, { data: all }] = await Promise.all([lq, ctx.db.from("leads").select("status, plan, paid_until, referral_source").limit(20000)]);
@@ -28,6 +30,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
 
   const now = Date.now();
   const paidActive = (all ?? []).filter((l) => l.plan === "paid" && (!l.paid_until || new Date(l.paid_until).getTime() > now)).length;
+  const expiring = (all ?? []).filter((l) => l.plan === "paid" && l.paid_until && new Date(l.paid_until).getTime() > now && new Date(l.paid_until).getTime() <= now + 7 * 86400_000).length;
   const funnel = Object.keys(LEAD_STATUS).map((k) => ({ k, n: (all ?? []).filter((l) => l.status === k).length }));
   const refCount = new Map<string, number>();
   for (const l of all ?? []) if (l.referral_source && l.referral_source !== "website") refCount.set(l.referral_source, (refCount.get(l.referral_source) ?? 0) + 1);
@@ -39,7 +42,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
     devices: devCount.get(l.id) ?? 0,
   }));
   const qs = (p: Record<string, string>) => {
-    const u = new URLSearchParams({ ...(status && { status }), ...(plan && { plan }), ...(q && { q }), ...p });
+    const u = new URLSearchParams({ ...(status && { status }), ...(plan && { plan }), ...(f && { f }), ...(q && { q }), ...p });
     for (const [k, v] of [...u.entries()]) if (!v) u.delete(k);
     return `/admin/crm${u.size ? `?${u}` : ""}`;
   };
@@ -58,18 +61,23 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
       <form className="mb-4 flex max-w-xl items-center gap-2" action="/admin/crm">
         {status && <input type="hidden" name="status" value={status} />}
         {plan && <input type="hidden" name="plan" value={plan} />}
+        {f && <input type="hidden" name="f" value={f} />}
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input name="q" defaultValue={q} placeholder="ابحث بالرقم QFX- أو الاسم أو الهاتف أو البريد" className="h-10 w-full rounded-md border border-input bg-background ps-9 text-sm" />
         </div>
         <button className={buttonVariants({ variant: "outline" })}>بحث</button>
       </form>
-      <div className="mb-6 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">
+      <div className="mb-6 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-9">
         <Link href={qs({ plan: plan === "paid" ? "" : "paid" })} className={cn("rounded-lg border bg-card p-3 text-center", plan === "paid" ? "border-gold" : "border-border")}>
           <p className="num text-2xl font-bold text-gold">{paidActive}</p>
           <p className="mt-1 text-xs text-muted-foreground">⭐ مميز فعّال</p>
         </Link>
-        <Link href={qs({ plan: "", status: "" })} className="rounded-lg border border-border bg-card p-3 text-center">
+        <Link href={qs({ f: f === "expiring" ? "" : "expiring" })} className={cn("rounded-lg border bg-card p-3 text-center", f === "expiring" ? "border-destructive" : "border-border")}>
+          <p className={cn("num text-2xl font-bold", expiring && "text-destructive")}>{expiring}</p>
+          <p className="mt-1 text-xs text-muted-foreground">⏳ تنتهي خلال 7 أيام</p>
+        </Link>
+        <Link href={qs({ plan: "", status: "", f: "" })} className="rounded-lg border border-border bg-card p-3 text-center">
           <p className="num text-2xl font-bold">{all?.length ?? 0}</p>
           <p className="mt-1 text-xs text-muted-foreground">كل العملاء</p>
         </Link>
@@ -81,7 +89,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
         ))}
       </div>
       <div className="mb-6">
-        <Section title={`العملاء${status ? ` — ${LEAD_STATUS[status]?.label}` : ""}${plan === "paid" ? " — الخطة المميزة" : ""} (${rows.length})`}>
+        <Section title={`العملاء${status ? ` — ${LEAD_STATUS[status]?.label}` : ""}${plan === "paid" ? " — الخطة المميزة" : ""}${f === "expiring" ? " — تنتهي خلال 7 أيام" : ""} (${rows.length})`}>
           <LeadsTable leads={rows} canEdit={canEdit(ctx.role)} />
         </Section>
       </div>
