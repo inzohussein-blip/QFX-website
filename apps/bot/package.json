@@ -20,8 +20,8 @@
     "dejavu-fonts-ttf": "^2.37.3",
     "fast-xml-parser": "^5.12.1",
     "grammy": "^1.48.0",
-    "hono": "^4.13.23",
-    "postgres": "^3.4.7",
+    "hono": "^5.0.1",
+    "postgres": "^4.3.0",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
