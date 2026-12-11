@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Article } from "@/lib/articles";
 import { cn } from "@/lib/utils";
+import { mediaSrcSet, smallUrl } from "@/lib/media-variants";
 
 const dateFmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("ar", { year: "numeric", month: "long", day: "numeric" }) : "");
 
@@ -8,7 +9,17 @@ const dateFmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(
 export function ArticleCover({ a, big }: { a: Pick<Article, "cover_url" | "title" | "category">; big?: boolean }) {
   if (a.cover_url)
      
-    return <img src={a.cover_url} alt="" loading="lazy" className="aspect-1200/630 w-full rounded-xl border border-border object-cover" />;
+    return (
+      <img
+        src={big ? a.cover_url : smallUrl(a.cover_url)}
+        srcSet={big ? mediaSrcSet(a.cover_url) : undefined}
+        sizes={big ? "(max-width: 768px) 100vw, 900px" : undefined}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="aspect-1200/630 w-full rounded-xl border border-border object-cover"
+      />
+    );
   return (
     <div className="glass-card relative flex aspect-1200/630 w-full flex-col justify-end overflow-hidden rounded-xl bg-panel p-5 text-panel-foreground">
       <svg className="absolute inset-0 h-full w-full text-panel-accent opacity-40" viewBox="0 0 400 210" preserveAspectRatio="none" aria-hidden>

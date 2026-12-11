@@ -5,6 +5,7 @@ import { bucket, publicMediaUrl } from "@qfx/shared/storage";
 import type { ActionResult } from "@/components/admin/ui";
 import { siteConfig } from "@/config/site";
 import { audit, requireRole } from "@/lib/admin/session";
+import { smallKeyOf } from "@/lib/media-variants";
 
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 const NAME_RE = /^[\w.-]{1,200}$/;
@@ -36,6 +37,8 @@ export async function deleteMediaAction(name: string): Promise<ActionResult> {
   if (!NAME_RE.test(name)) return { ok: false, message: "اسم غير صالح" };
   try {
     await b.remove(name);
+    const sm = smallKeyOf(name);
+    if (sm !== name) await b.remove(sm).catch(() => {});
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "تعذّر الحذف" };
   }

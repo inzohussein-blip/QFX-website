@@ -23,4 +23,6 @@ export async function compressImage(file: File, maxW = 1600, quality = 0.82): Pr
   return { blob: file, ext: file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg", type: file.type };
 }
 
-export const mediaName = (ext: string) => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+/** اسم ملف فريد؛ WebP الجديدة تأخذ ".r.webp" لأنها تُرفع مع نسخة صغيرة */
+export const mediaName = (ext: string, responsive = false) =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}${responsive ? ".r" : ""}.${ext}`;

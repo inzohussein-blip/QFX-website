@@ -7,6 +7,7 @@ import { deleteMediaAction } from "@/app/admin/_actions/media";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { uploadImage } from "@/lib/upload";
+import { smallUrl } from "@/lib/media-variants";
 import { ActionMessage, useAction } from "./ui";
 
 export interface MediaFile {
@@ -76,7 +77,7 @@ export function MediaLibrary({ files, canEdit, demo }: { files: MediaFile[]; can
         {files.map((f) => (
           <figure key={f.name} className="group overflow-hidden rounded-lg border border-border bg-card">
             { }
-            <img src={f.url} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+            <img src={smallUrl(f.url)} alt="" className="aspect-square w-full object-cover" loading="lazy" decoding="async" />
             <figcaption className="flex items-center gap-1 p-2">
               <span className="num min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{f.size ? `${Math.round(f.size / 1024)}KB` : f.name}</span>
               <button

@@ -2,6 +2,7 @@ import "server-only";
 import { bucket, publicMediaUrl } from "@qfx/shared/storage";
 import { siteConfig } from "@/config/site";
 import type { AdminContext } from "./session";
+import { isSmallVariant } from "@/lib/media-variants";
 
 export interface MediaItem {
   name: string;
@@ -19,7 +20,7 @@ export async function listMedia(ctx: AdminContext): Promise<MediaItem[]> {
   try {
     const files = await b.list("", 500);
     return files
-      .filter((f) => !f.key.includes("/") && !f.key.startsWith("."))
+      .filter((f) => !f.key.includes("/") && !f.key.startsWith(".") && !isSmallVariant(f.key))
       .slice(0, 200)
       .map((f) => ({ name: f.key, url: publicMediaUrl(f.key, siteConfig.url), size: f.size, created_at: f.modified || null }));
   } catch (e) {
