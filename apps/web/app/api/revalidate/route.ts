@@ -18,12 +18,12 @@ export async function POST(req: Request) {
   }
   // all: كل الكاش (يُستدعى عند إقلاع الخادم لأن البناء يتم بدون قاعدة بيانات)
   if (body.all === true) {
-    for (const t of ALL_TAGS) revalidateTag(t);
+    for (const t of ALL_TAGS) revalidateTag(t, { expire: 0 });
     revalidatePath("/", "layout");
     return NextResponse.json({ ok: true, all: true });
   }
   const tags = (Array.isArray(body.tags) ? body.tags : []).filter((t): t is string => typeof t === "string" && ALL_TAGS.includes(t));
-  for (const t of tags) revalidateTag(t);
+  for (const t of tags) revalidateTag(t, { expire: 0 });
   // صفحات تعتمد على أكثر من وسم
   if (tags.includes("signals")) ["/", "/signals", "/performance"].forEach((p) => revalidatePath(p));
   if (tags.includes("news")) ["/", "/feed"].forEach((p) => revalidatePath(p));

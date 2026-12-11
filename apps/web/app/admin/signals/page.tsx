@@ -28,15 +28,17 @@ export default async function SignalsAdminPage() {
   const grossWin = wins.reduce((a, x) => a + Number(x.result_pips), 0);
   const grossLoss = Math.abs(losses.reduce((a, x) => a + Number(x.result_pips), 0));
   const total = grossWin - grossLoss;
+  // منحنى النقاط التراكمي وأكبر تراجع
   let cum = 0;
   let peak = 0;
   let maxDd = 0;
-  const points = closed.map((x) => {
+  const points: { time: number; value: number }[] = [];
+  for (const x of closed) {
     cum += Number(x.result_pips);
     peak = Math.max(peak, cum);
     maxDd = Math.max(maxDd, peak - cum);
-    return { time: Math.floor(new Date(x.closed_at ?? x.created_at).getTime() / 1000), value: r1(cum) };
-  });
+    points.push({ time: Math.floor(new Date(x.closed_at ?? x.created_at).getTime() / 1000), value: r1(cum) });
+  }
 
   const stats = [
     { label: "نسبة النجاح", value: wins.length + losses.length ? `${Math.round((wins.length / (wins.length + losses.length)) * 100)}%` : "—" },

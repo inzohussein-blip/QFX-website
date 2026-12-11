@@ -7,7 +7,7 @@
   --card: 0 0% 100%;
   --card-foreground: 224 28% 10%;
   --muted: 222 50% 96%;
-  --muted-foreground: 227 6% 50%;
+  --muted-foreground: 230 5% 44%;
   --secondary: 222 50% 96%;
   --secondary-foreground: 224 28% 10%;
   --accent: 222 50% 96%;
@@ -15,9 +15,9 @@
   --surface: 228 56% 98%;
   --primary: 224 100% 58%;
   --primary-foreground: 0 0% 100%;
-  --destructive: 355 88% 58%;
+  --destructive: 355 88% 49%;
   --destructive-foreground: 0 0% 100%;
-  --success: 170 90% 32%;
+  --success: 170 90% 27%;
   --gold: 36 100% 50%;
   --border: 224 22% 90%;
   --input: 224 14% 84%;
@@ -26,6 +26,10 @@
   --hero-foreground: 0 0% 100%;
   --hero-muted: 225 6% 61%;
   --hero-accent: 220 82% 65%;
+  --panel-up: 170 90% 32%;
+  --panel-down: 355 88% 58%;
+  --on-success: 0 0% 100%;
+  --on-destructive: 0 0% 100%;
   --radius: 0.5rem;
   --pill: 9999px;
   --font-body: var(--f-plex);
@@ -47,7 +51,7 @@
   --card: 224 28% 10%;
   --card-foreground: 224 14% 84%;
   --muted: 224 15% 19%;
-  --muted-foreground: 227 6% 50%;
+  --muted-foreground: 224 5% 60%;
   --secondary: 224 15% 19%;
   --secondary-foreground: 224 14% 84%;
   --accent: 224 15% 19%;
@@ -66,6 +70,10 @@
   --hero-foreground: 0 0% 100%;
   --hero-muted: 225 6% 61%;
   --hero-accent: 220 82% 65%;
+  --panel-up: 170 90% 32%;
+  --panel-down: 355 88% 58%;
+  --on-success: 0 0% 4%;
+  --on-destructive: 0 0% 4%;
 }
 
 [data-theme="institutional"] {
@@ -74,7 +82,7 @@
   --card: 0 0% 100%;
   --card-foreground: 221 51% 16%;
   --muted: 60 15% 94%;
-  --muted-foreground: 220 9% 46%;
+  --muted-foreground: 219 9% 44%;
   --secondary: 220 21% 95%;
   --secondary-foreground: 221 51% 16%;
   --accent: 220 21% 95%;
@@ -84,7 +92,7 @@
   --primary-foreground: 0 0% 100%;
   --destructive: 353 67% 47%;
   --destructive-foreground: 0 0% 100%;
-  --success: 160 85% 29%;
+  --success: 159 86% 27%;
   --gold: 43 59% 45%;
   --border: 220 13% 91%;
   --input: 216 12% 84%;
@@ -93,6 +101,10 @@
   --hero-foreground: 218 74% 15%;
   --hero-muted: 215 14% 34%;
   --hero-accent: 43 59% 45%;
+  --panel-up: 160 85% 33%;
+  --panel-down: 353 67% 62%;
+  --on-success: 0 0% 100%;
+  --on-destructive: 0 0% 100%;
   --radius: 0.125rem;
   --pill: 0.125rem;
   --font-body: var(--f-plex);
@@ -121,7 +133,7 @@
   --surface: 220 48% 12%;
   --primary: 43 54% 54%;
   --primary-foreground: 221 53% 9%;
-  --destructive: 358 75% 59%;
+  --destructive: 358 75% 61%;
   --destructive-foreground: 0 0% 100%;
   --success: 158 68% 41%;
   --gold: 43 54% 54%;
@@ -132,6 +144,10 @@
   --hero-foreground: 220 33% 96%;
   --hero-muted: 219 16% 61%;
   --hero-accent: 43 54% 54%;
+  --panel-up: 158 68% 41%;
+  --panel-down: 358 75% 61%;
+  --on-success: 0 0% 4%;
+  --on-destructive: 0 0% 4%;
   --chart-accent: #C9A54A;
   --panel: 221 48% 13%;
 }
@@ -143,7 +159,7 @@
   --card: 216 26% 7%;
   --card-foreground: 210 17% 82%;
   --muted: 216 28% 10%;
-  --muted-foreground: 216 11% 47%;
+  --muted-foreground: 216 11% 52%;
   --secondary: 216 28% 10%;
   --secondary-foreground: 210 17% 82%;
   --accent: 216 28% 10%;
@@ -162,6 +178,10 @@
   --hero-foreground: 0 0% 100%;
   --hero-muted: 216 11% 47%;
   --hero-accent: 37 91% 55%;
+  --panel-up: 157 100% 38%;
+  --panel-down: 350 100% 62%;
+  --on-success: 0 0% 4%;
+  --on-destructive: 0 0% 4%;
   --radius: 0.25rem;
   --pill: 0.25rem;
   --font-body: var(--f-plex);
@@ -202,6 +222,10 @@
   --hero-foreground: 0 0% 100%;
   --hero-muted: 227 21% 62%;
   --hero-accent: 188 86% 53%;
+  --panel-up: 159 79% 54%;
+  --panel-down: 349 100% 68%;
+  --on-success: 0 0% 4%;
+  --on-destructive: 0 0% 4%;
   --radius: 1rem;
   --pill: 9999px;
   --font-body: var(--f-readex);
@@ -242,6 +266,10 @@
   --hero-foreground: 42 39% 88%;
   --hero-muted: 43 9% 50%;
   --hero-accent: 46 65% 52%;
+  --panel-up: 151 50% 53%;
+  --panel-down: 358 75% 59%;
+  --on-success: 0 0% 4%;
+  --on-destructive: 0 0% 4%;
   --radius: 0.125rem;
   --pill: 0.125rem;
   --font-body: var(--f-tajawal);

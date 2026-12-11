@@ -62,6 +62,7 @@ export function PushButton() {
   const [state, setState] = useState<"unsupported" | "off" | "on" | "denied" | "busy">("off");
   const [msg, setMsg] = useState("");
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- دعم الإشعارات وإذنها من المتصفح فقط
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !key) return setState("unsupported");
     if (Notification.permission === "denied") return setState("denied");
     navigator.serviceWorker.getRegistration("/sw.js").then(async (reg) => setState((await reg?.pushManager.getSubscription()) ? "on" : "off"));

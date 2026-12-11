@@ -20,6 +20,9 @@ export interface LeadRow {
   plan: "free" | "paid";
   paid_until: string | null;
   paidLabel: string | null;
+  /** محسوبة على الخادم: الخطة المميزة فعّالة الآن / تنتهي خلال 7 أيام */
+  paidActive: boolean;
+  paidSoon: boolean;
   devices: number;
   full_name: string;
   email: string | null;
@@ -34,8 +37,8 @@ export interface LeadRow {
 
 function PlanCell({ l, canEdit }: { l: LeadRow; canEdit: boolean }) {
   const a = useAction(setPlanAction);
-  const active = l.plan === "paid" && (!l.paid_until || new Date(l.paid_until).getTime() > Date.now());
-  const soon = active && !!l.paid_until && new Date(l.paid_until).getTime() - Date.now() < 7 * 86400_000;
+  const active = l.paidActive;
+  const soon = l.paidSoon;
   const verb = active ? "تمديد" : "تفعيل";
   return (
     <div className="space-y-1">

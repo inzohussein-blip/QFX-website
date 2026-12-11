@@ -13,6 +13,7 @@ export function LeadForm() {
   const params = useSearchParams();
   const [state, action, pending] = useActionState<ProfileState, FormData>(registerClient, { ok: false, message: "" });
   const [t, setT] = useState("");
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- وقت فتح الصفحة لا يُعرف إلا بعد التحميل في المتصفح (فحص الإرسال الآلي)
   useEffect(() => setT(String(Date.now())), []);
 
   if (state.ok) {

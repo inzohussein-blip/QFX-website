@@ -1,7 +1,7 @@
 # صورة الموقع ولوحة التحكم لـ Railway (أو أي منصة Docker). البناء من جذر المستودع:
 #   docker build -f apps/web/Dockerfile -t qfx-web .
 # الناتج خادم Next مستقل (standalone) ~150MB ذاكرة — أرخص ما يمكن على Railway.
-FROM node:20-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
@@ -32,7 +32,7 @@ ARG NEXT_PUBLIC_SENTRY_TRACES
 ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1 QFX_REQUIRE_DB=1
 RUN npm run build -w @qfx/web
 
-FROM node:20-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 QFX_REQUIRE_DB=1 \
     NODE_OPTIONS=--max-old-space-size=384

@@ -37,7 +37,7 @@ export default async function SignalsPage() {
 
       <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-secondary p-6 md:flex-row md:items-center md:p-8">
         <div>
-          <h3 className="text-xl font-bold">تفضّل نسخ الصفقات تلقائياً؟</h3>
+          <h2 className="text-xl font-bold">تفضّل نسخ الصفقات تلقائياً؟</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             يمكن لعملاء الوكالة ربط حساباتهم بخدمة نسخ التداول عبر منصة الوسيط. الأداء السابق لا يضمن النتائج المستقبلية.
           </p>

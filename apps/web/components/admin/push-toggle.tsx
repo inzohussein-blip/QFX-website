@@ -18,6 +18,8 @@ export function PushToggle() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    // دعم المتصفح يُعرف بعد التحميل فقط (لا يوجد navigator على الخادم)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- قراءة قدرات المتصفح مرة واحدة بعد التحميل
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !key) return setState("unsupported");
     if (Notification.permission === "denied") return setState("denied");
     navigator.serviceWorker.getRegistration("/sw.js").then(async (reg) => {

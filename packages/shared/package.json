@@ -10,15 +10,16 @@
     "./fake-db": "./src/fake-db.ts",
     "./pg-db": "./src/pg-db.ts",
     "./pg-migrate": "./src/pg-migrate.ts",
-    "./storage": "./src/storage.ts"
+    "./storage": "./src/storage.ts",
+    "./prices": "./src/price-sources.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node ../../node_modules/typescript7/bin/tsc --noEmit",
     "test": "node --import tsx --test src/*.test.ts"
   },
   "devDependencies": {
-    "tsx": "^4.20.0",
-    "typescript": "^5.9.0"
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",

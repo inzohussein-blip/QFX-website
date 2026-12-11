@@ -14,6 +14,7 @@ type State = { status: "loading" | "guest" | "free" | "paid"; signals: Signal[] 
 export function PaidSignals() {
   const [s, setS] = useState<State>({ status: "loading", signals: [] });
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- كوكي العميل يُقرأ في المتصفح فقط (الصفحة ثابتة ومخزّنة)
     if (!readMe()) return setS({ status: "guest", signals: [] });
     const load = () =>
       fetch("/api/signals/paid", { cache: "no-store" })

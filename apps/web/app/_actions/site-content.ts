@@ -27,7 +27,7 @@ export async function saveSiteContentAction(content: SiteContent): Promise<{ ok:
     : await ctx.db.from("settings").insert({ key: CONTENT_KEY, value, updated_by: ctx.demo ? null : ctx.user.id });
   if (error) return { ok: false, message: error.message };
   await audit(ctx, "site.content.save", null, { sections: value.sections.filter((s) => s.visible).map((s) => s.id) });
-  revalidateTag(TAGS.site);
+  revalidateTag(TAGS.site, { expire: 0 });
   revalidatePath("/", "layout");
   return { ok: true, message: "تم حفظ محتوى الموقع ✅" };
 }

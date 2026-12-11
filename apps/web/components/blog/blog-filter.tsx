@@ -1,13 +1,19 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 function Inner({ cats, children }: { cats: string[]; children: ReactNode }) {
   const params = useSearchParams();
-  const [active, setActive] = useState(params.get("c") ?? "");
-  useEffect(() => setActive(params.get("c") ?? ""), [params]);
+  const fromUrl = params.get("c") ?? "";
+  const [active, setActive] = useState(fromUrl);
+  // التصنيف في الرابط تغيّر (رجوع/رابط مباشر) — يُحدَّث أثناء الرسم بدل effect
+  const [prevUrl, setPrevUrl] = useState(fromUrl);
+  if (prevUrl !== fromUrl) {
+    setPrevUrl(fromUrl);
+    setActive(fromUrl);
+  }
 
   const pick = (k: string) => {
     setActive(k);

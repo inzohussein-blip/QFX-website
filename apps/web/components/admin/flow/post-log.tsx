@@ -127,6 +127,7 @@ export function PostLog({ posts, canEdit, destLabels, live }: { posts: LogPost[]
   const [connected, setConnected] = useState(false);
   useEffect(() => {
     if (!live) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ظهور التبويب يُقرأ من المتصفح فقط
     setConnected(document.visibilityState === "visible");
     const t = setInterval(() => {
       if (document.visibilityState === "visible") router.refresh();

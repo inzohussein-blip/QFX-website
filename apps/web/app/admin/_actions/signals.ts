@@ -13,7 +13,7 @@ const num = (v: FormDataEntryValue | null) => {
 };
 
 const refresh = () => {
-  revalidateTag(TAGS.signals);
+  revalidateTag(TAGS.signals, { expire: 0 });
   ["/admin/signals", "/admin/flow", "/signals", "/", "/performance"].forEach((p) => revalidatePath(p));
 };
 

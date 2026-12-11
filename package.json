@@ -16,6 +16,9 @@
     "lint": "npm run lint -w @qfx/web"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=26"
+  },
+  "devDependencies": {
+    "typescript7": "npm:typescript@^7.0.2"
   }
 }

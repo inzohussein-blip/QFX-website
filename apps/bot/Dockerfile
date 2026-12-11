@@ -1,6 +1,6 @@
 # صورة خدمة البوت (Railway أو أي منصة Docker). البناء من جذر المستودع:
 #   docker build -f apps/bot/Dockerfile -t qfx-bot .
-FROM node:20-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
@@ -11,7 +11,7 @@ COPY packages/shared packages/shared
 COPY apps/bot apps/bot
 RUN npm run build -w @qfx/bot
 
-FROM node:20-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./

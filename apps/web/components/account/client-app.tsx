@@ -69,6 +69,7 @@ export function TopicsPicker({ initial, name, autosave }: { initial: string[]; n
 export function RegisterForm({ defaultTopics }: { defaultTopics: string[] }) {
   const [state, action, pending] = useActionState(registerClient, init);
   const [t, setT] = useState(0);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- وقت فتح الصفحة لا يُعرف إلا بعد التحميل في المتصفح (فحص الإرسال الآلي)
   useEffect(() => setT(Date.now()), []);
   const v = state.values ?? {};
   return (
@@ -143,6 +144,7 @@ export function InstallHint() {
   const [mode, setMode] = useState<"installed" | "ios" | "other" | null>(null);
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- بيئة المتصفح (مثبّت/آيفون) لا تُعرف أثناء رسم الخادم
     if (standalone) return setMode("installed");
     setMode(/iphone|ipad|ipod/i.test(navigator.userAgent) ? "ios" : "other");
     const h = (e: Event) => {

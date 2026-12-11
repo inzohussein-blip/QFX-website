@@ -25,7 +25,7 @@ export async function createLinkAction(_: ActionResult, f: FormData): Promise<Ac
   });
   if (error) return { ok: false, message: error.code === "23505" ? "هذا الرمز مستخدم" : error.message };
   await audit(ctx, "link.create", code);
-  revalidateTag(TAGS.links);
+  revalidateTag(TAGS.links, { expire: 0 });
   revalidatePath("/admin/links");
   return { ok: true, message: "تم إنشاء الرابط" };
 }
@@ -35,7 +35,7 @@ export async function toggleLinkAction(id: string, active: boolean): Promise<Act
   const { error } = await ctx.db.from("tracked_links").update({ active }).eq("id", id);
   if (error) return { ok: false, message: error.message };
   await audit(ctx, active ? "link.enable" : "link.disable", id.slice(0, 8));
-  revalidateTag(TAGS.links);
+  revalidateTag(TAGS.links, { expire: 0 });
   revalidatePath("/admin/links");
   return { ok: true, message: active ? "تم التفعيل" : "تم الإيقاف" };
 }
@@ -45,7 +45,7 @@ export async function deleteLinkAction(id: string): Promise<ActionResult> {
   const { error } = await ctx.db.from("tracked_links").delete().eq("id", id);
   if (error) return { ok: false, message: error.message };
   await audit(ctx, "link.delete", id.slice(0, 8));
-  revalidateTag(TAGS.links);
+  revalidateTag(TAGS.links, { expire: 0 });
   revalidatePath("/admin/links");
   return { ok: true, message: "تم الحذف" };
 }

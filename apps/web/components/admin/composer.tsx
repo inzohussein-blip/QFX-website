@@ -92,7 +92,7 @@ export function Composer({
                     value={values[f] ?? ""}
                     onChange={(e) => setValues({ ...values, [f]: e.target.value })}
                     rows={3}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 ) : (
                   <Input value={values[f] ?? ""} onChange={(e) => setValues({ ...values, [f]: e.target.value })} dir="auto" />
@@ -116,7 +116,7 @@ export function Composer({
               rows={10}
               dir="auto"
               placeholder={"اكتب منشورك...\n**عريض**  __مائل__  [نص](رابط)"}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             />
             <p className="num mt-1 text-end text-[11px] text-muted-foreground">{text.length}/4000</p>
           </div>

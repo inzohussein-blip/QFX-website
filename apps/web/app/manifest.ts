@@ -1,28 +1,30 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 
-/** تطبيق الويب (PWA): يُضاف للشاشة الرئيسية ويستقبل الإشعارات كتطبيق عادي */
+// يجعل الموقع قابلاً للتثبيت كتطبيق على الشاشة الرئيسية (أندرويد وiOS والكمبيوتر)
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: siteConfig.name,
-    short_name: "QFX",
-    description: "توصيات وأخبار وتنبيهات الأسواق — إشعارات فورية على جوالك",
+    name: siteConfig.title,
+    short_name: siteConfig.name,
+    description: siteConfig.description,
     lang: "ar",
     dir: "rtl",
     start_url: "/?source=pwa",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0b0e14",
-    theme_color: "#059669",
+    background_color: "#F7F7F2",
+    theme_color: "#0A1D42",
+    categories: ["finance", "news"],
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "التوصيات", url: "/signals" },
-      { name: "حسابي", url: "/account" },
+      { name: "التوصيات", url: "/signals", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "الأسواق", url: "/markets", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "رقمي وإشعاراتي", url: "/account", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

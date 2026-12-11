@@ -14,7 +14,12 @@ export function useRealtimeTable<T extends Row>(table: "signals" | "news", initi
   const [rows, setRows] = useState<T[]>(initial);
   const [live, setLive] = useState(false);
 
-  useEffect(() => setRows(initial), [initial]);
+  // بيانات جديدة من الخادم (بعد تحديث الصفحة) تستبدل الحالية — أثناء الرسم بدل effect
+  const [prevInitial, setPrevInitial] = useState(initial);
+  if (prevInitial !== initial) {
+    setPrevInitial(initial);
+    setRows(initial);
+  }
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | null = null;

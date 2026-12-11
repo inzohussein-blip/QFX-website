@@ -25,6 +25,7 @@ export function readMe(): Me | null {
 /** العميل الحالي في المتصفح (null = زائر، undefined = قبل القراءة) */
 export function useUser(): Me | null | undefined {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- الكوكي يُقرأ بعد التحميل حتى يطابق الرسم الأول رسم الخادم
   useEffect(() => setMe(readMe()), []);
   return me;
 }

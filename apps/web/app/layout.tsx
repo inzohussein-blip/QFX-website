@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { siteConfig } from "@/config/site";
 import { getAppearance } from "@/lib/site-settings";
+import { CONSENT_INIT_SCRIPT } from "@/lib/consent";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import "./fonts.css";
 import "./globals.css";
@@ -20,11 +21,18 @@ export const metadata: Metadata = {
   title: { default: siteConfig.title, template: `%s | ${siteConfig.name}` },
   description: siteConfig.description,
   openGraph: { title: siteConfig.title, description: siteConfig.description, locale: "ar_AR", type: "website" },
-  appleWebApp: { capable: true, title: "QFX", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icon.svg", apple: "/icons/icon-192.png" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: siteConfig.name, statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { viewportFit: "cover", themeColor: "#059669" };
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F7F7F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A1428" },
+  ],
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { theme } = await getAppearance();
@@ -32,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="ar" dir="rtl" data-theme={theme} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: CONSENT_INIT_SCRIPT }} />
         {(PRELOAD[theme] ?? []).map((f) => (
           <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
         ))}

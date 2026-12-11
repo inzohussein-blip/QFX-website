@@ -76,6 +76,7 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
       }
     }
     const c = effective(stored);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- مزامنة مع الكوكي بعد التحميل عمداً (انظر التعليق أعلاه)
     setConsent(c);
     setAnswered(stored !== null);
     setReady(true);

@@ -124,7 +124,7 @@ export function CommentThread({ target, targetId }: { target: "news" | "signal";
                   rows={1}
                   maxLength={2000}
                   placeholder="اكتب تعليقاً..."
-                  className="min-h-10 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-10 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <button
                   type="submit"

@@ -44,7 +44,8 @@ export function AgendaBoard({ events }: { events: AgendaEvent[] }) {
     () => events.filter((e) => (impact === "all" || e.impact === "high") && (cur === "all" || e.currency === cur)),
     [events, impact, cur],
   );
-  const next = events.find((e) => new Date(e.event_time).getTime() > Date.now() && e.impact === "high");
+  const [now] = useState(() => Date.now());
+  const next = events.find((e) => new Date(e.event_time).getTime() > now && e.impact === "high");
   const days = [...new Set(list.map((e) => e.dayLabel))];
 
   return (

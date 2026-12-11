@@ -1,5 +1,5 @@
 import "server-only";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { getDb } from "@/lib/db";
 
 /** إشعار متصفح لكل أجهزة الفريق (من الموقع: طلب انضمام جديد...) */

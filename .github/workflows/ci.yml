@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
           cache: npm
       - run: npm ci
       - name: Typecheck
@@ -31,6 +31,18 @@ jobs:
       - name: Build
         # الخطوط مستضافة ذاتياً — البناء لا يحتاج الوصول لخطوط Google
         run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: E2E tests (web, demo mode)
+        run: npm run e2e -w @qfx/web
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
 
   database:
     runs-on: ubuntu-latest
@@ -46,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
           cache: npm
       - run: npm ci
       - name: Migrations + data layer tests (real Postgres)

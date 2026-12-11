@@ -46,8 +46,9 @@ export default async function PerformancePage() {
   const myfxbook = process.env.NEXT_PUBLIC_MYFXBOOK_URL;
 
   return (
-    <div className="container space-y-12 py-8 md:py-12">
+    <>
       <JsonLd data={breadcrumbLd([["الرئيسية", "/"], ["التوصيات", "/signals"], ["سجل الأداء", "/performance"]])} />
+      <div className="container space-y-12 pb-8 pt-20 md:pb-12 md:pt-24">
       <PageTitle
         title="سجل الأداء"
         text={`كل توصية منشورة منذ ${dateAr(p.first)} — الرابحة والخاسرة — بلا حذف أو انتقاء. النتائج بالنقاط وقبل العمولات والسبريد.`}
@@ -205,6 +206,7 @@ export default async function PerformancePage() {
           </div>
         </div>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

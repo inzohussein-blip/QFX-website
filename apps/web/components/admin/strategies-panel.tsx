@@ -55,7 +55,7 @@ function Backtest({ id, symbols, canEdit }: { id: StrategyId; symbols: string[];
       </div>
       {res && (
         <div className="mt-4 space-y-4">
-          {res.demo && <p className="text-xs text-gold">بيانات توضيحية — أضف TWELVEDATA_API_KEY في الموقع لاختبار حقيقي.</p>}
+          {res.demo && <p className="text-xs text-gold">بيانات توضيحية — تعذّر جلب التاريخ الحقيقي لهذا الرمز من المصادر المجانية.</p>}
           <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
             {[
               ["الصفقات", res.trades],
@@ -173,7 +173,7 @@ export function StrategiesPanel({ initial, live, canEdit }: { initial: BotSettin
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-card p-5 md:grid-cols-[1fr_1fr_auto]">
-        <Switch checked={v.enabled} disabled={!canEdit} onChange={(enabled) => set({ ...v, enabled })} label="تشغيل بوتات التحليل" description="الفحص بعد إغلاق كل شمعة، والمتابعة كل بضع دقائق (يحتاج TWELVEDATA_API_KEY في البوت)" />
+        <Switch checked={v.enabled} disabled={!canEdit} onChange={(enabled) => set({ ...v, enabled })} label="تشغيل بوتات التحليل" description="الفحص بعد إغلاق كل شمعة، والمتابعة كل بضع دقائق (أسعار مجانية بلا مفاتيح)" />
         <Field label="الرموز (حتى 6)" hint="كل رمز وإطار = طلب واحد عند كل شمعة من حد 800/يوم المجاني">
           <ListInput value={v.symbols} onChange={(symbols) => set({ ...v, symbols })} rows={3} placeholder={"XAUUSD\nEURUSD"} />
         </Field>

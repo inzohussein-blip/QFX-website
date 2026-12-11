@@ -40,6 +40,8 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
     createdLabel: fmtDateTime(l.created_at, tz),
     paidLabel: l.paid_until ? new Intl.DateTimeFormat("ar-u-nu-latn", { dateStyle: "medium", timeZone: tz }).format(new Date(l.paid_until)) : null,
     devices: devCount.get(l.id) ?? 0,
+    paidActive: l.plan === "paid" && (!l.paid_until || new Date(l.paid_until).getTime() > now),
+    paidSoon: l.plan === "paid" && !!l.paid_until && new Date(l.paid_until).getTime() > now && new Date(l.paid_until).getTime() - now < 7 * 86400_000,
   }));
   const qs = (p: Record<string, string>) => {
     const u = new URLSearchParams({ ...(status && { status }), ...(plan && { plan }), ...(f && { f }), ...(q && { q }), ...p });

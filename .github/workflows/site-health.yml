@@ -1,0 +1,35 @@
+# مراقبة الموقع كل 3 ساعات: مصادر الأسعار وجاهزية السيو.
+# عند الفشل يرسل GitHub بريداً لصاحب المستودع تلقائياً (إعدادات Notifications ← Actions).
+# أضف في Settings → Secrets and variables → Actions → Variables:
+#   SITE_URL (رابط الموقع على Railway أو نطاقك)
+name: Site health
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Prices are real (not demo)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then echo "SITE_URL variable not set — skipping."; exit 0; fi
+          body=$(curl -sS --max-time 60 -w '\n%{http_code}' "$SITE_URL/api/health/prices")
+          code=$(echo "$body" | tail -1)
+          echo "$body" | head -1
+          if [ "$code" != "200" ]; then
+            echo "::error::Price sources are down: some markets show demo data (HTTP $code)"
+            exit 1
+          fi
+      - name: Site is up
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then exit 0; fi
+          curl -fsS --max-time 60 -o /dev/null "$SITE_URL/"
+          curl -fsS --max-time 60 -o /dev/null "$SITE_URL/sitemap.xml"

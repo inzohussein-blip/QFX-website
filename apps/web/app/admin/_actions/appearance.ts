@@ -18,7 +18,7 @@ export async function saveAppearanceAction(theme: string): Promise<ActionResult>
     : await ctx.db.from("settings").insert({ key: APPEARANCE_KEY, value, updated_by: ctx.demo ? null : ctx.user.id });
   if (error) return { ok: false, message: error.message };
   await audit(ctx, "appearance.save", theme);
-  revalidateTag(TAGS.site);
+  revalidateTag(TAGS.site, { expire: 0 });
   revalidatePath("/", "layout");
   const name = SITE_THEMES.find((t) => t.id === theme)?.name;
   return { ok: true, message: `تم تطبيق ثيم «${name}» على الموقع ✅` };

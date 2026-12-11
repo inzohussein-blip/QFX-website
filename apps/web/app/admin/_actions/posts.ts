@@ -10,7 +10,7 @@ import { audit, requireRole, type AdminContext } from "@/lib/admin/session";
 import { loadAdminSettings } from "@/lib/admin/settings";
 
 const refresh = () => {
-  revalidateTag(TAGS.news);
+  revalidateTag(TAGS.news, { expire: 0 });
   for (const p of ["/admin", "/admin/flow", "/admin/review", "/admin/calendar", "/admin/compose"]) revalidatePath(p);
 };
 

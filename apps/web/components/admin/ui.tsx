@@ -89,7 +89,7 @@ export function Switch({
         onClick={() => onChange(!checked)}
         className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors", checked ? "bg-primary" : "bg-secondary")}
       >
-        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all", checked ? "end-0.5" : "start-0.5")} />
+        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all", checked ? "inset-e-0.5" : "inset-s-0.5")} />
       </button>
     </label>
   );
@@ -134,7 +134,7 @@ export function ListInput({ value, onChange, placeholder, rows = 4 }: { value: s
         setText(e.target.value);
         onChange(e.target.value.split("\n").map((s) => s.trim()).filter(Boolean));
       }}
-      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     />
   );
 }

@@ -20,8 +20,9 @@ export default async function BlogPage() {
   const cats = [...new Set(all.map((a) => a.category))];
   const featured = all.find((a) => a.featured) ?? all[0];
   return (
-    <div className="container space-y-10 py-8 md:py-12">
+    <>
       <JsonLd data={breadcrumbLd([["الرئيسية", "/"], ["المقالات", "/blog"]])} />
+      <div className="container space-y-10 pb-8 pt-[4.5rem] md:pb-12 md:pt-[5.5rem]">
       <PageTitle title="المقالات" text="تعلّم التداول خطوة بخطوة: أساسيات، استراتيجيات، إدارة مخاطر، وقراءة للأسواق." />
       {all.length === 0 ? (
         <p className="py-16 text-center text-muted-foreground">لا توجد مقالات منشورة بعد.</p>
@@ -29,18 +30,19 @@ export default async function BlogPage() {
         <BlogFilter cats={cats}>
           {featured && (
             <div className="blog-featured border-b border-border pb-10">
-              <ArticleCard a={featured} big />
+              <ArticleCard a={featured} big level={2} />
             </div>
           )}
           <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {all.map((a) => (
               <div key={a.id} data-cat={a.category} data-featured={a === featured ? "1" : undefined}>
-                <ArticleCard a={a} />
+                <ArticleCard a={a} level={2} />
               </div>
             ))}
           </div>
         </BlogFilter>
       )}
-    </div>
+      </div>
+    </>
   );
 }

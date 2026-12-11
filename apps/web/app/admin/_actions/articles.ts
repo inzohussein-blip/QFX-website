@@ -80,7 +80,7 @@ export async function saveArticleAction(input: ArticleInput): Promise<ActionResu
     id = data.id;
   }
   await audit(ctx, input.id ? "article.update" : "article.create", title, { status });
-  revalidateTag(TAGS.articles);
+  revalidateTag(TAGS.articles, { expire: 0 });
   revalidatePath("/blog");
   revalidatePath(`/blog/${slug}`);
   // (لا revalidatePath للتخطيط كاملاً: الوسم articles يحدّث كل صفحة تعرض المقالات فقط)
@@ -115,7 +115,7 @@ export async function deleteArticleAction(id: string): Promise<ActionResult> {
   const { error } = await db.from("articles").delete().eq("id", id);
   if (error) return { ok: false, message: error.message };
   await audit(ctx, "article.delete", id);
-  revalidateTag(TAGS.articles);
+  revalidateTag(TAGS.articles, { expire: 0 });
   revalidatePath("/blog");
   return { ok: true, message: "تم حذف المقال" };
 }

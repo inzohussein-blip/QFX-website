@@ -90,7 +90,7 @@ export async function restoreBackupAction(json: string): Promise<ActionResult> {
     if (!error) links++;
   }
   await audit(ctx, "backup.restore", `${restored.length} أقسام، ${alerts} تنبيه، ${articles} مقال، ${links} رابط`);
-  for (const t of Object.values(TAGS)) revalidateTag(t);
+  for (const t of Object.values(TAGS)) revalidateTag(t, { expire: 0 });
   revalidatePath("/", "layout");
   return { ok: true, message: `تم استرجاع ${restored.length} قسم إعدادات، ${alerts} تنبيه سعر، ${articles} مقال، ${links} رابط ✅` };
 }

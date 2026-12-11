@@ -38,7 +38,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="الإعدادات" description="مظهر الموقع، وكل ما يتحكم بالبوت: أين ينشر، ماذا ينشر، ومتى. تغييرات البوت تُطبّق خلال دقيقة بدون إعادة تشغيل." />
-      <nav className="sticky top-14 z-30 -mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-border bg-background/90 px-4 py-2 backdrop-blur md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+      <nav className="sticky top-14 z-30 -mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-border bg-background/90 px-4 py-2 backdrop-blur-sm md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
         {NAV.map(([id, label]) => (
           <a key={id} href={`#${id}`} className="shrink-0 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground">
             {label}

@@ -140,7 +140,7 @@ function seed(db: FakeDb) {
     t("news", 4, true, undefined, { processed: 3, sources: { inv_fx: { ok: true, count: 20 }, inv_eco: { ok: true, count: 20 }, tv_news: { ok: true, count: 40 } } }),
     t("calendar_sync", 30, true, undefined, { stored: 24 }),
     t("event_alerts", 2, true),
-    t("price_alerts", 3, false, "أضف TWELVEDATA_API_KEY لتفعيل الأسعار"),
+    t("price_alerts", 3, true),
     t("greetings", 2, true),
     t("agenda", 2, true),
     t("weekly", 2, true),
