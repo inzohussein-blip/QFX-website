@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import { getSiteLinks } from "@/lib/site-settings";
 import Link from "next/link";
 import { pageMeta } from "@/lib/seo";
 import { PageTitle } from "@/components/page-title";
 import { SignalsBoard } from "@/components/signals/signals-board";
 import { StatsCards } from "@/components/signals/stats-cards";
 import { buttonVariants } from "@/components/ui/button";
-import { siteConfig } from "@/config/site";
 import { getSignalStats, getSignals } from "@/lib/data";
 import { PaidSignals } from "@/components/signals/paid-signals";
 
@@ -19,6 +19,7 @@ export const metadata: Metadata = pageMeta({
 export const revalidate = 900;
 
 export default async function SignalsPage() {
+  const links = await getSiteLinks();
   const [{ data: stats }, { data: signals, demo }] = await Promise.all([getSignalStats(), getSignals(100)]);
 
   return (
@@ -42,7 +43,7 @@ export default async function SignalsPage() {
             يمكن لعملاء الوكالة ربط حساباتهم بخدمة نسخ التداول عبر منصة الوسيط. الأداء السابق لا يضمن النتائج المستقبلية.
           </p>
         </div>
-        <a href={siteConfig.referralUrl} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
+        <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
           افتح حساباً للنسخ
         </a>
       </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getSiteLinks } from "@/lib/site-settings";
 import { faqLd, JsonLd } from "@/lib/jsonld";
 import { pageMeta } from "@/lib/seo";
 import { getSiteContent } from "@/lib/site-settings";
@@ -7,7 +8,6 @@ import { FaqList } from "@/components/landing/faq-list";
 import { Steps } from "@/components/landing/steps";
 import { PageTitle } from "@/components/page-title";
 import { buttonVariants } from "@/components/ui/button";
-import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = pageMeta({
   title: "كيف نعمل",
@@ -17,6 +17,7 @@ export const metadata: Metadata = pageMeta({
 });
 
 export default async function HowItWorksPage() {
+  const links = await getSiteLinks();
   const content = await getSiteContent();
   return (
     <div className="container py-8 md:py-12">
@@ -42,7 +43,7 @@ export default async function HowItWorksPage() {
       </div>
 
       <div className="mt-16 flex flex-wrap justify-center gap-3">
-        <a href={siteConfig.referralUrl} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
+        <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
           ابدأ الآن عبر رابط الوكالة
         </a>
         <Link href="/#join" className={buttonVariants({ size: "pill", variant: "outline" })}>

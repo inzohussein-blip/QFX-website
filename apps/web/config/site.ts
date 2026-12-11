@@ -19,11 +19,7 @@ export const siteConfig = {
   description:
     "انضم إلى مجتمع QFX للتداول: حساب لدى وسيط مرخّص عبر وكالتنا، توصيات يومية بسجل أداء شفاف، تحليلات فنية، وأخبار المفكرة الاقتصادية بالعربية.",
   url: siteUrl(),
-  // بدون رابط إحالة: الأزرار تنزل لنموذج الانضمام في الصفحة الرئيسية
-  referralUrl: process.env.NEXT_PUBLIC_IB_REFERRAL_URL || "/#join",
-  brokerName: process.env.NEXT_PUBLIC_BROKER_NAME || "شركة الوساطة الشريكة",
-  // فارغ = تُخفى روابط القناة بدل رابط t.me ناقص
-  telegramUrl: process.env.NEXT_PUBLIC_TELEGRAM_CHANNEL_URL || "",
+  // رابط الإحالة واسم الوسيط وقنوات التواصل: من لوحة التحكم عبر getSiteLinks() / useSiteLinks()
   nav: [
     { href: "/", label: "الرئيسية" },
     { href: "/markets", label: "الأسواق" },

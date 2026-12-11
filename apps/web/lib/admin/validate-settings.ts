@@ -25,10 +25,14 @@ export function cleanSection<K extends SettingsKey>(key: K, raw: unknown): BotSe
     }
     case "destinations": {
       const list = (Array.isArray(raw) ? raw : []) as BotSettings["destinations"];
-      if (list.length > 1) throw new Error("المنصة تعمل بقناة نشر واحدة");
+      if (list.length > 20) throw new Error("الحد الأقصى 20 قناة نشر");
       const kinds = Object.keys(POST_KIND_LABEL);
+      const seen = new Set<string>();
       return list.map((d, i) => {
         const chat = str(d.chat_id, 64).trim();
+        const key = `${chat.toLowerCase()}#${d.thread_id ?? ""}`;
+        if (seen.has(key)) throw new Error(`القناة ${chat} مكررة`);
+        seen.add(key);
         if (!/^(@[A-Za-z0-9_]{5,32}|-?\d{5,20})$/.test(chat)) throw new Error(`معرّف المكان رقم ${i + 1} غير صحيح (اكتب @اسم_القناة أو الآيدي الرقمي)`);
         const thread = d.thread_id ? clampInt(d.thread_id, 1, 2 ** 31, 0) : null;
         return {

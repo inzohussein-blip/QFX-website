@@ -9,14 +9,16 @@ import { SiteHeader } from "@/components/site-header";
 import { ThemePreviewBar } from "@/components/theme-preview-bar";
 import { TickerTape } from "@/components/ticker-tape";
 import { JsonLd, organizationLd, websiteLd } from "@/lib/jsonld";
-import { getSiteContent } from "@/lib/site-settings";
+import { getSiteContent, getSiteLinks } from "@/lib/site-settings";
+import { SiteLinksProvider } from "@/components/site-links-provider";
 import { LiveQuotesProvider } from "@/components/market/live-quotes";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const content = await getSiteContent();
+  const [content, links] = await Promise.all([getSiteContent(), getSiteLinks()]);
   return (
     <ConsentProvider>
     <LiveQuotesProvider>
+    <SiteLinksProvider links={links}>
     <SiteEditorProvider initial={content}>
       <div className="pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0">
         <JsonLd data={[organizationLd(), websiteLd()]} />
@@ -24,7 +26,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <TickerTape />
         <SiteHeader />
         <main>{children}</main>
-        <SiteFooter />
+        <SiteFooter links={links} />
         <BottomNav />
         <ThemePreviewBar />
         <ConsentBanner />
@@ -32,6 +34,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <PwaRegister />
       </div>
     </SiteEditorProvider>
+    </SiteLinksProvider>
     </LiveQuotesProvider>
     </ConsentProvider>
   );

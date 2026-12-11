@@ -30,7 +30,7 @@ export async function registerWebhook(opts: {
   const url = `${opts.publicUrl.replace(/\/$/, "")}/telegram/webhook`;
   await bot.api.setWebhook(url, {
     secret_token: opts.secret,
-    allowed_updates: ["message", "callback_query"],
+    allowed_updates: ["message", "channel_post", "callback_query"],
     drop_pending_updates: opts.dropPending ?? false,
   });
   await bot.api.setMyCommands(COMMANDS);

@@ -73,7 +73,7 @@ export default async function OverviewPage() {
   const byKind = new Map<PostKind, number>();
   rows.filter(isPub).forEach((r) => byKind.set(r.kind, (byKind.get(r.kind) ?? 0) + 1));
   const failing = (tasks ?? []).filter((t) => t.ok === false);
-  const missingConfig = configChecks().filter((c) => c.required && c.ok === false);
+  const missingConfig = (await configChecks()).filter((c) => c.required && c.ok === false);
   const prices = await priceHealth();
   const viewed = rows.filter((r) => r.views).sort((a, b) => Number(b.views) - Number(a.views));
   const avgByKind = [...new Set(viewed.map((r) => r.kind))]
@@ -100,7 +100,7 @@ export default async function OverviewPage() {
             </Warn>
           )}
           {s.general.paused && <Warn href="/admin/settings#general">النشر التلقائي متوقف مؤقتاً — المحتوى الجديد ينتظر موافقتك.</Warn>}
-          {!s.destinations.length && <Warn href="/admin/settings#destinations">لم تحدد أماكن النشر بعد؛ البوت يستخدم TELEGRAM_CHANNEL_ID لكل الأنواع.</Warn>}
+          {!s.destinations.length && <Warn href="/admin/settings#destinations">لم تُضف قنوات نشر بعد — أضفها من الإعدادات ← قنوات النشر.</Warn>}
           {failing.map((t) => (
             <Warn key={t.task} href="/admin/system" bad>
               المهمة «{t.task}» متوقفة: {t.error}

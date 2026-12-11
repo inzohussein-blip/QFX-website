@@ -1,5 +1,7 @@
 import "server-only";
 import { siteConfig } from "@/config/site";
+import { DEFAULT_BROKER_NAME } from "@/config/site-links";
+import { getSiteLinks } from "@/lib/site-settings";
 import { getMarkets } from "@/lib/market-data";
 import { SENTRY_DSN } from "@/lib/sentry-options";
 import { isDbConfigured } from "@/lib/db";
@@ -17,7 +19,8 @@ export interface HealthCheck {
 }
 
 /** إعدادات الموقع التي تُضبط في متغيرات البيئة (Railway) */
-export function configChecks(): HealthCheck[] {
+export async function configChecks(): Promise<HealthCheck[]> {
+  const links = await getSiteLinks();
   const explicitUrl = Boolean(process.env.NEXT_PUBLIC_SITE_URL);
   const httpsUrl = /^https:\/\//.test(siteConfig.url) && !siteConfig.url.includes("localhost");
   return [
@@ -32,25 +35,25 @@ export function configChecks(): HealthCheck[] {
     {
       id: "referral_url",
       label: "رابط الإحالة لدى الوسيط",
-      ok: Boolean(process.env.NEXT_PUBLIC_IB_REFERRAL_URL),
-      detail: process.env.NEXT_PUBLIC_IB_REFERRAL_URL ? "مضبوط" : "أزرار «افتح حسابك» تنزل لنموذج الانضمام بدل صفحة التسجيل عند الوسيط",
-      fix: "اضبط NEXT_PUBLIC_IB_REFERRAL_URL برابط الإحالة الخاص بك",
+      ok: Boolean(links.referralUrl),
+      detail: links.referralUrl ? "مضبوط" : "أزرار «افتح حسابك» تنزل لنموذج الانضمام بدل صفحة التسجيل عند الوسيط",
+      fix: "أضفه من لوحة التحكم ← الروابط والتواصل",
       required: true,
     },
     {
       id: "broker_name",
       label: "اسم شركة الوساطة",
-      ok: Boolean(process.env.NEXT_PUBLIC_BROKER_NAME),
-      detail: siteConfig.brokerName,
-      fix: "اضبط NEXT_PUBLIC_BROKER_NAME",
+      ok: links.brokerName !== DEFAULT_BROKER_NAME,
+      detail: links.brokerName,
+      fix: "أضفه من لوحة التحكم ← الروابط والتواصل",
       required: true,
     },
     {
       id: "telegram_url",
       label: "قناة تيليجرام",
-      ok: Boolean(siteConfig.telegramUrl),
-      detail: siteConfig.telegramUrl || "روابط القناة مخفية من الموقع",
-      fix: "اضبط NEXT_PUBLIC_TELEGRAM_CHANNEL_URL (مثل https://t.me/your_channel)",
+      ok: Boolean(links.telegramUrl),
+      detail: links.telegramUrl || "روابط القناة مخفية من الموقع",
+      fix: "أضفه من لوحة التحكم ← الروابط والتواصل (مثل @your_channel)",
       required: true,
     },
     {

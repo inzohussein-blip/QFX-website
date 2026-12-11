@@ -7,7 +7,7 @@ import { Suspense, useState, useSyncExternalStore } from "react";
 import { LAST_SYMBOL_KEY } from "@/components/market/remember-symbol";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { marketHref } from "@/config/markets";
-import { siteConfig } from "@/config/site";
+import { useSiteLinks } from "@/components/site-links-provider";
 import { useUser } from "@/lib/use-user";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +30,7 @@ function Tabs() {
   const view = params.get("view");
   const [menu, setMenu] = useState(false);
   const user = useUser();
+  const site = useSiteLinks();
   // إغلاق القائمة عند الانتقال لصفحة أخرى (تعديل الحالة أثناء الرسم بدل useEffect)
   const navKey = `${pathname}?${view}`;
   const [prevNav, setPrevNav] = useState(navKey);
@@ -54,7 +55,7 @@ function Tabs() {
     ["/blog", "المقالات", BookOpen],
     ["/how-it-works", "كيف نعمل", CircleHelp],
     ["/account", user ? `رقمي ${user.id}` : "احصل على رقمك", UserRound],
-    ...(siteConfig.telegramUrl ? [[siteConfig.telegramUrl, "قناة تيليجرام", Send] as [string, string, LucideIcon]] : []),
+    ...(site.telegramUrl ? [[site.telegramUrl, "قناة تيليجرام", Send] as [string, string, LucideIcon]] : []),
   ];
 
   return (

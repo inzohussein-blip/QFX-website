@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { getSiteLinks } from "@/lib/site-settings";
 import { pageMeta } from "@/lib/seo";
 import { CommunityFeed } from "@/components/feed/community-feed";
 import { PageTitle } from "@/components/page-title";
 import { buttonVariants } from "@/components/ui/button";
-import { siteConfig } from "@/config/site";
 import { getNews } from "@/lib/data";
 
 export const metadata: Metadata = pageMeta({
@@ -16,6 +16,7 @@ export const metadata: Metadata = pageMeta({
 export const revalidate = 900;
 
 export default async function FeedPage() {
+  const links = await getSiteLinks();
   const { data, demo } = await getNews(100);
   return (
     <div className="container space-y-8 py-8 md:py-12">
@@ -28,8 +29,8 @@ export default async function FeedPage() {
             <p className="mt-2 text-sm leading-7 text-panel-muted">
               فعّل الإشعارات في قناة التيليجرام لتصلك التوصيات وتنبيهات الأخبار عالية التأثير قبل صدورها.
             </p>
-            {siteConfig.telegramUrl && (
-              <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ size: "pill", className: "mt-5 w-full" })}>
+            {links.telegramUrl && (
+              <a href={links.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ size: "pill", className: "mt-5 w-full" })}>
                 فتح تيليجرام
               </a>
             )}

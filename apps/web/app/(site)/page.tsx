@@ -3,6 +3,7 @@ import { BadgeCheck, ChevronLeft, Zap } from "lucide-react";
 import { EditableSections, EditableText } from "@/components/site-editor/editor";
 import { WhyGrid } from "@/components/landing/why-grid";
 import type { Metadata } from "next";
+import { getSiteLinks } from "@/lib/site-settings";
 import Link from "next/link";
 import { ArticleCard } from "@/components/blog/article-card";
 import { getPublishedArticles } from "@/lib/articles";
@@ -35,6 +36,7 @@ function SectionTitle({ href, k }: { href: string; k: string }) {
 }
 
 export default async function HomePage() {
+  const links = await getSiteLinks();
   const [{ series, demo }, { data: signals }, { data: stats }, { data: news }, articles] = await Promise.all([
     getMarkets(),
     getSignals(12),
@@ -79,7 +81,7 @@ export default async function HomePage() {
           <HeroSearch />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-6">
-          <a href={siteConfig.referralUrl} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
+          <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
             <EditableText k="hero.cta1" />
           </a>
           <Link href="/signals" className="inline-flex h-11 items-center rounded-pill px-6 text-[15px] font-semibold text-hero-foreground ring-1 ring-hero-foreground/30 hover:bg-hero-foreground/10">
@@ -156,8 +158,8 @@ export default async function HomePage() {
         <Zap className="h-8 w-8 text-panel-accent" />
         <EditableText as="p" k="telegram.title" multiline className="mt-4 block text-2xl font-bold leading-snug" />
         <EditableText as="p" k="telegram.text" multiline className="mt-3 block text-sm leading-7 text-panel-muted" />
-        {siteConfig.telegramUrl && (
-          <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={cn(buttonVariants({ size: "pill" }), "mt-6")}>
+        {links.telegramUrl && (
+          <a href={links.telegramUrl} target="_blank" rel="noopener" className={cn(buttonVariants({ size: "pill" }), "mt-6")}>
             <EditableText k="telegram.cta" />
           </a>
         )}
@@ -188,8 +190,8 @@ export default async function HomePage() {
       <div className="rounded-2xl border border-border p-6 md:p-8">
         <EditableText as="p" k="broker.kicker" className="kicker block text-sm font-semibold text-primary" />
         <div className="mt-2 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <p className="text-2xl font-bold">{siteConfig.brokerName}</p>
-          <a href={siteConfig.referralUrl} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill", variant: "gold" })}>
+          <p className="text-2xl font-bold">{links.brokerName}</p>
+          <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill", variant: "gold" })}>
             <EditableText k="broker.cta" />
           </a>
         </div>
@@ -212,7 +214,7 @@ export default async function HomePage() {
           <BadgeCheck className="h-9 w-9 text-panel-accent" />
           <EditableText as="h2" k="join.title" className="mt-5 block text-3xl font-bold leading-tight md:text-4xl" />
           <EditableText as="p" k="join.text" multiline className="mt-4 block leading-8 text-panel-muted" />
-          <a href={siteConfig.referralUrl} target="_blank" rel="noopener sponsored" className={cn(buttonVariants({ size: "pill" }), "mt-8")}>
+          <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={cn(buttonVariants({ size: "pill" }), "mt-8")}>
             <EditableText k="join.cta" />
           </a>
         </div>

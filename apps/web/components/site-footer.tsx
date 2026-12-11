@@ -1,26 +1,62 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Mail, MessageCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { CookieSettingsButton } from "@/components/consent/banner";
 import { EditableText } from "@/components/site-editor/editor";
 import { siteConfig } from "@/config/site";
+import { mailtoHref, whatsappHref, type ResolvedLinks } from "@/config/site-links";
 import { Logo } from "./site-header";
 
-const COLS = [
-  { title: "المنصة", links: [["/markets", "الأسواق والشارت"], ["/signals", "التوصيات الحية"], ["/performance", "سجل الأداء"], ["/feed", "الأفكار والأخبار"], ["/blog", "المقالات"]] },
-  {
-    title: "الوكالة",
-    links: [["/how-it-works", "كيف نعمل"], ["/#join", "افتح حسابك"], ["/how-it-works#faq", "الأسئلة الشائعة"], ...(siteConfig.telegramUrl ? [[siteConfig.telegramUrl, "قناة تيليجرام"] as const] : [])],
-  },
-  { title: "حسابك", links: [["/login", "تسجيل الدخول"], ["/account", "حسابي ورابط الإحالة"], ["/admin", "لوحة الإدارة"]] },
-] as const;
+type Col = { title: string; links: [string, string][] };
 
-export function SiteFooter() {
+function columns(links: ResolvedLinks): Col[] {
+  return [
+    { title: "المنصة", links: [["/markets", "الأسواق والشارت"], ["/signals", "التوصيات الحية"], ["/performance", "سجل الأداء"], ["/feed", "الأفكار والأخبار"], ["/blog", "المقالات"]] },
+    {
+      title: "الوكالة",
+      links: [["/how-it-works", "كيف نعمل"], [links.joinHref, "افتح حسابك"], ["/how-it-works#faq", "الأسئلة الشائعة"], ...(links.telegramUrl ? [[links.telegramUrl, "قناة تيليجرام"] as [string, string]] : [])],
+    },
+    { title: "حسابك", links: [["/login", "تسجيل الدخول"], ["/account", "حسابي ورابط الإحالة"], ["/admin", "لوحة الإدارة"]] },
+  ];
+}
+
+/** أزرار التواصل المضبوطة من لوحة التحكم (الروابط والتواصل) — لا يظهر شيء إذا كانت كلها فارغة */
+function ContactButtons({ links }: { links: ResolvedLinks }) {
+  const items = [
+    links.whatsapp && { href: whatsappHref(links.whatsapp), label: "واتساب", icon: MessageCircle, cls: "hover:border-[#25D366] hover:text-[#25D366]" },
+    links.telegramContact && { href: links.telegramContact, label: "تيليجرام", icon: Send, cls: "hover:border-[#229ED9] hover:text-[#229ED9]" },
+    links.email && { href: mailtoHref(links.email), label: links.email, icon: Mail, cls: "hover:border-primary hover:text-primary" },
+  ].filter(Boolean) as { href: string; label: string; icon: typeof Mail; cls: string }[];
+  if (!items.length) return null;
+  return (
+    <div className="mt-5">
+      <p className="mb-2.5 text-sm font-bold">تواصل معنا</p>
+      <div className="flex flex-wrap gap-2">
+        {items.map(({ href, label, icon: Icon, cls }) => (
+          <a
+            key={href}
+            href={href}
+            target={href.startsWith("mailto:") ? undefined : "_blank"}
+            rel="noopener"
+            className={`inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-sm text-foreground/80 transition-colors ${cls}`}
+          >
+            <Icon className="h-4 w-4" />
+            <span dir={href.startsWith("mailto:") ? "ltr" : undefined}>{label}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function SiteFooter({ links }: { links: ResolvedLinks }) {
+  const COLS = columns(links);
   return (
     <footer className="mt-16 border-t border-border md:mt-24">
       <div className="container grid grid-cols-1 gap-6 py-8 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-10 md:py-14">
         <div>
           <Logo />
           <EditableText as="p" k="footer.about" multiline className="mt-4 block max-w-sm text-sm leading-7 text-muted-foreground" />
+          <ContactButtons links={links} />
         </div>
         {/* الكمبيوتر: أعمدة ظاهرة */}
         {COLS.map((c) => (

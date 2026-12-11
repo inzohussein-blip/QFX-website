@@ -1,13 +1,13 @@
 import { DIRECTION_LABEL } from "@qfx/shared";
 import { ArrowLeft, ExternalLink, Info } from "lucide-react";
 import type { Metadata } from "next";
+import { getSiteLinks } from "@/lib/site-settings";
 import Link from "next/link";
 import { SymbolLogo } from "@/components/market/symbol-logo";
 import { PageTitle } from "@/components/page-title";
 import { EquityCurve } from "@/components/performance/equity-curve";
 import { buttonVariants } from "@/components/ui/button";
 import { marketHref, marketOf } from "@/config/markets";
-import { siteConfig } from "@/config/site";
 import { getSignals } from "@/lib/data";
 import { breadcrumbLd, JsonLd } from "@/lib/jsonld";
 import { computePerformance, demoHistory } from "@/lib/performance";
@@ -40,6 +40,7 @@ function Kpi({ label, value, tone, hint }: { label: string; value: string; tone?
 }
 
 export default async function PerformancePage() {
+  const links = await getSiteLinks();
   const { data, demo } = await getSignals(2000);
   const p = computePerformance(demo ? [...data, ...demoHistory()] : data);
   const maxMonth = Math.max(1, ...p.monthly.map((m) => Math.abs(m.pips)));
@@ -195,7 +196,7 @@ export default async function PerformancePage() {
             <p className="mt-1 text-sm text-panel-muted">افتح حسابك عبر الوكالة وانضم لقناة العملاء على تيليجرام.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={siteConfig.referralUrl} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
+            <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
               افتح حسابك
             </a>
             {myfxbook && /^https:\/\//.test(myfxbook) && (

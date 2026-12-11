@@ -38,7 +38,7 @@ export default async function SystemPage() {
     ctx.demo || !botConfigured() ? Promise.resolve(null) : callBot<Status>("/status", "GET", undefined, 45_000),
   ]);
   const st = status?.ok ? status.data : null;
-  const site = configChecks();
+  const site = (await configChecks());
   const prices = await priceHealth();
   const lastTick = (tasks ?? []).map((t) => t.last_run_at).filter(Boolean).sort().at(-1) as string | undefined;
   const tickAge = lastTick ? Math.round((Date.now() - new Date(lastTick).getTime()) / 60000) : null;

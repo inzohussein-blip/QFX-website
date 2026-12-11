@@ -1,11 +1,11 @@
 import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
+import { getSiteLinks } from "@/lib/site-settings";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleCard, ArticleCover, dateFmt } from "@/components/blog/article-card";
 import { ShareLinks } from "@/components/blog/share-links";
 import { buttonVariants } from "@/components/ui/button";
-import { siteConfig } from "@/config/site";
 import { getArticleBySlug, getPublishedArticles } from "@/lib/articles";
 import { articleLd, breadcrumbLd, JsonLd } from "@/lib/jsonld";
 import { sanitizeRichHtml } from "@/lib/sanitize";
@@ -38,6 +38,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 }
 
 export default async function ArticlePage({ params }: P) {
+  const links = await getSiteLinks();
   const slug = decodeURIComponent((await params).slug);
   const a = await getArticleBySlug(slug);
   if (!a) notFound();
@@ -85,7 +86,7 @@ export default async function ArticlePage({ params }: P) {
             <p className="text-lg font-bold">طبّق ما تعلمته مع توصيات QFX</p>
             <p className="mt-1 text-sm text-panel-muted">افتح حسابك عبر الوكالة وانضم لقناة العملاء.</p>
           </div>
-          <a href={siteConfig.referralUrl} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
+          <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
             ابدأ الآن
           </a>
         </div>

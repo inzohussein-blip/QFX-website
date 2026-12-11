@@ -41,7 +41,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (counts.failed) notifications.push({ href: "/admin/flow?status=failed", text: `${counts.failed} منشور فشل نشره خلال 24 ساعة`, tone: "bad" });
   if (counts.leads) notifications.push({ href: "/admin/crm", text: `${counts.leads} طلب انضمام جديد`, tone: "info" });
   for (const t of failingTasks) notifications.push({ href: "/admin/system", text: `المهمة «${t.task}» متوقفة: ${t.error ?? ""}`.slice(0, 120), tone: "bad" });
-  if (!settings.destinations.length) notifications.push({ href: "/admin/settings#destinations", text: "لم تُضف أماكن نشر بعد (يُستخدم TELEGRAM_CHANNEL_ID)", tone: "warn" });
+  if (!settings.destinations.length) notifications.push({ href: "/admin/settings#destinations", text: "لم تُضف قنوات نشر بعد", tone: "warn" });
   if (ctx.role === "admin" && (!backup.at || Date.now() - new Date(backup.at).getTime() > 7 * 86400_000)) {
     notifications.push({ href: "/admin/backup", text: "مرّ أكثر من 7 أيام بدون نسخة احتياطية", tone: "warn" });
   }

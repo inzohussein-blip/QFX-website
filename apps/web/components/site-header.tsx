@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
-import { siteConfig } from "@/config/site";
+import { useSiteLinks } from "@/components/site-links-provider";
 import { useUser } from "@/lib/use-user";
 import { cn } from "@/lib/utils";
 import { openSymbolSearch, SymbolSearch } from "./symbol-search";
@@ -34,6 +34,7 @@ const NAV = [
 ];
 
 export function SiteHeader() {
+  const links = useSiteLinks();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const user = useUser();
@@ -93,8 +94,8 @@ export function SiteHeader() {
               </Link>
             ))}
             <div className="mt-2 flex items-center justify-between px-3">
-              {siteConfig.telegramUrl ? (
-                <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className="text-sm font-semibold text-primary">قناة تيليجرام</a>
+              {links.telegramUrl ? (
+                <a href={links.telegramUrl} target="_blank" rel="noopener" className="text-sm font-semibold text-primary">قناة تيليجرام</a>
               ) : (
                 <span />
               )}

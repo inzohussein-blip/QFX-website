@@ -33,7 +33,7 @@
      `BOT_API_KEY`، `REVALIDATE_SECRET`، مفاتيح VAPID، و`RESEND_API_KEY` و`EMAIL_FROM` (مُستحسن لاستعادة رقم العميل).
 5. متغيرات **البوت** (انظر `apps/bot/.env.example`):
    - `DATABASE_URL=${{Postgres.DATABASE_URL}}`، و`S3_*` نفس الموقع.
-   - `TELEGRAM_BOT_TOKEN`، `TELEGRAM_CHANNEL_ID` (قناة واحدة)، `TELEGRAM_ADMIN_IDS`.
+   - `TELEGRAM_BOT_TOKEN`، `TELEGRAM_CHANNEL_ID` (اختياري — القنوات تُضاف من اللوحة)، `TELEGRAM_ADMIN_IDS`.
    - `BOT_INTERNAL_TICK_MIN=5`: البوت يجدول مهامه بنفسه، فلا حاجة إلى cron خارجي.
    - `SITE_URL`، `REVALIDATE_SECRET` (نفس الموقع)، `BOT_API_KEY` (نفس الموقع)، مفاتيح VAPID نفسها.
 6. اربط الدومين بخدمة الموقع (Settings ← Domains). Webhook تيليجرام يُسجَّل تلقائياً عند إقلاع البوت

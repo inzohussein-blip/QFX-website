@@ -1,12 +1,12 @@
 import { Crown, LogOut, Send } from "lucide-react";
 import type { Metadata } from "next";
+import { getSiteLinks } from "@/lib/site-settings";
 import Link from "next/link";
 import { DEFAULT_TOPICS } from "@qfx/shared";
 import { CopyButton } from "@/components/copy-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { siteConfig } from "@/config/site";
 import { getClient } from "@/lib/auth/client";
 import { getDb, isDbConfigured } from "@/lib/db";
 import { getMarkets } from "@/lib/market-data";
@@ -21,6 +21,7 @@ export const dynamic = "force-dynamic";
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("ar", { year: "numeric", month: "long", day: "numeric" });
 
 export default async function AccountPage() {
+  const links = await getSiteLinks();
   const client = await getClient();
 
   if (!client) {
@@ -83,17 +84,21 @@ export default async function AccountPage() {
         {client.paid && client.paid_until && new Date(client.paid_until).getTime() - Date.now() < 7 * 86400_000 && (
           <CardContent className="flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm">
             <span className="flex-1 text-destructive">⏳ اشتراكك ينتهي في {fmtDate(client.paid_until)} — جدّده حتى لا تتوقف التوصيات الخاصة.</span>
-            <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ size: "sm" })}>
-              <Send className="h-4 w-4" /> طلب التجديد
-            </a>
+            {links.supportHref && (
+              <a href={links.supportHref} target="_blank" rel="noopener" className={buttonVariants({ size: "sm" })}>
+                <Send className="h-4 w-4" /> طلب التجديد
+              </a>
+            )}
           </CardContent>
         )}
         {!client.paid && (
           <CardContent className="flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm">
             <span className="flex-1 text-muted-foreground">التوصيات الخاصة متاحة للخطة المميزة — تواصل مع الفريق برقمك لتفعيلها.</span>
-            <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ size: "sm" })}>
-              <Send className="h-4 w-4" /> طلب التفعيل
-            </a>
+            {links.supportHref && (
+              <a href={links.supportHref} target="_blank" rel="noopener" className={buttonVariants({ size: "sm" })}>
+                <Send className="h-4 w-4" /> طلب التفعيل
+              </a>
+            )}
           </CardContent>
         )}
       </Card>
@@ -147,15 +152,17 @@ export default async function AccountPage() {
       <Card>
         <CardHeader>
           <CardTitle>حساب التداول</CardTitle>
-          <CardDescription>افتح حسابك لدى {siteConfig.brokerName} عبر رابط الوكالة ثم أرسل رقم حسابك مع رقمك {client.public_id} للفريق.</CardDescription>
+          <CardDescription>افتح حسابك لدى {links.brokerName} عبر رابط الوكالة ثم أرسل رقم حسابك مع رقمك {client.public_id} للفريق.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
-          <a href={siteConfig.referralUrl} target="_blank" rel="noopener sponsored" className={buttonVariants()}>
+          <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={buttonVariants()}>
             فتح حساب تداول
           </a>
-          <a href={siteConfig.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
-            <Send className="h-4 w-4" /> قناة تيليجرام
-          </a>
+          {links.telegramUrl && (
+            <a href={links.telegramUrl} target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
+              <Send className="h-4 w-4" /> قناة تيليجرام
+            </a>
+          )}
           <Link href="/signals" className={buttonVariants({ variant: "ghost" })}>
             التوصيات
           </Link>

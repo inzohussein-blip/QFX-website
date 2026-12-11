@@ -37,14 +37,14 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
   }
 }
 
-export function leadConfirmation(name: string) {
+export function leadConfirmation(name: string, telegramUrl = "") {
   return layout(
     `أهلاً ${name}، استلمنا طلبك ✅`,
     [
       "شكراً لانضمامك إلى QFX. سيتواصل معك أحد أفراد الفريق قريباً لتأكيد ربط حسابك وإضافتك إلى قناة التوصيات.",
       "إلى ذلك الحين يمكنك متابعة التحليلات والأخبار على الموقع وقناة تيليجرام.",
     ],
-    { label: "قناة تيليجرام", url: siteConfig.telegramUrl },
+    telegramUrl ? { label: "قناة تيليجرام", url: telegramUrl } : undefined,
   );
 }
 

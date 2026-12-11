@@ -1,5 +1,6 @@
 import "server-only";
 import { normalizeContent, type SiteContent } from "@/config/site-content";
+import { normalizeLinks, resolveLinks, type ResolvedLinks, type SiteLinks } from "@/config/site-links";
 import { DEFAULT_THEME, isThemeId, type SiteThemeId } from "@/config/themes";
 import { unstable_cache } from "next/cache";
 import { demoDb } from "./admin/demo";
@@ -8,6 +9,7 @@ import { getDb, isDbConfigured } from "./db";
 
 export const APPEARANCE_KEY = "site.appearance";
 export const CONTENT_KEY = "site.content";
+export const LINKS_KEY = "site.links";
 
 /** يقرأ مفتاح site.* (عام القراءة). بدون قاعدة بيانات يقرأ من قاعدة المعاينة حتى تظهر التعديلات أثناء التجربة */
 const readFromDb = unstable_cache(
@@ -41,4 +43,18 @@ export async function getAppearance(): Promise<{ theme: SiteThemeId }> {
 
 export async function getSiteContent(): Promise<SiteContent> {
   return normalizeContent(await readSiteSetting(CONTENT_KEY));
+}
+
+/** المحفوظ من لوحة التحكم فقط (لصفحة التعديل) */
+export async function getSavedLinks(): Promise<SiteLinks> {
+  return normalizeLinks(await readSiteSetting(LINKS_KEY));
+}
+
+/** روابط الوكالة والتواصل كما تظهر في الموقع (اللوحة أولاً ثم متغيرات البيئة) */
+export async function getSiteLinks(): Promise<ResolvedLinks> {
+  return resolveLinks(await getSavedLinks(), {
+    referralUrl: process.env.NEXT_PUBLIC_IB_REFERRAL_URL,
+    brokerName: process.env.NEXT_PUBLIC_BROKER_NAME,
+    telegramUrl: process.env.NEXT_PUBLIC_TELEGRAM_CHANNEL_URL,
+  });
 }
