@@ -1,5 +1,6 @@
 import { getClient } from "@/lib/auth/client";
 import { getDb } from "@/lib/db";
+import { jsonWithEtag } from "@/lib/etag-response";
 
 /** نقاش العملاء تحت الأخبار والتوصيات (قراءة للجميع، كتابة لصاحب رقم QFX) */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,7 +19,8 @@ export async function GET(req: Request) {
   ]);
   // لا نكشف معرّفات العملاء: نُرجع فقط هل التعليق لك
   const comments = (data ?? []).map(({ author_id, ...c }) => ({ ...c, mine: author_id === me?.id }));
-  return Response.json({ comments }, { headers: NO_STORE });
+  // يختلف حسب العميل (حقل mine) — خاص بالمتصفح، و304 إذا لم تتغيّر التعليقات
+  return jsonWithEtag(req, { comments }, "private, max-age=20");
 }
 
 export async function POST(req: Request) {

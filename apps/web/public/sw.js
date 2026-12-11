@@ -1,6 +1,10 @@
-// عامل الخدمة: تطبيق QFX (PWA) + إشعارات لوحة الإدارة
-const OFFLINE_CACHE = "qfx-offline-v1";
+// عامل الخدمة: تطبيق QFX (PWA) + إشعارات + كاش على جهاز الزائر (أقل طلبات للخادم)
+const OFFLINE_CACHE = "qfx-offline-v2";
+const STATIC_CACHE = "qfx-static-v2";
+const PAGES_CACHE = "qfx-pages-v2";
 const OFFLINE_URL = "/offline.html";
+const KEEP = [OFFLINE_CACHE, STATIC_CACHE, PAGES_CACHE];
+const MAX_PAGES = 30;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -12,15 +16,57 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("qfx-offline-") && k !== OFFLINE_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("qfx-") && !KEEP.includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
-// الصفحات دائماً من الشبكة (أسعار وتوصيات حية)؛ صفحة «لا يوجد اتصال» فقط عند انقطاع الإنترنت
+// ملفات لا تتغيّر أبداً (أسماؤها فيها بصمة المحتوى): تُقرأ من الجهاز مباشرة بلا أي طلب للخادم
+const isImmutable = (url) =>
+  url.origin === self.location.origin &&
+  (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/fonts/") || /^\/(icon[\w-]*|apple-touch-icon)\.(png|svg)$/.test(url.pathname));
+
+// صفحات عامة نحفظ آخر نسخة منها لعرضها عند انقطاع الإنترنت (لا الحساب ولا اللوحة)
+const isPublicPage = (url) => url.origin === self.location.origin && !/^\/(admin|account|login|mfa|claim|staff|api|go|r|media)(\/|$)/.test(url.pathname);
+
+async function trimPages() {
+  const c = await caches.open(PAGES_CACHE);
+  const keys = await c.keys();
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_PAGES))) await c.delete(k);
+}
+
 self.addEventListener("fetch", (event) => {
-  if (event.request.mode !== "navigate") return;
-  event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE_URL)));
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+
+  if (isImmutable(url)) {
+    event.respondWith(
+      caches.open(STATIC_CACHE).then(async (c) => {
+        const hit = await c.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) c.put(req, res.clone());
+        return res;
+      }),
+    );
+    return;
+  }
+
+  // الصفحات من الشبكة دائماً (أسعار وتوصيات حية)؛ عند الانقطاع: آخر نسخة محفوظة ثم صفحة «لا يوجد اتصال»
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && isPublicPage(url)) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(PAGES_CACHE).then((c) => c.put(req, copy)).then(trimPages));
+          }
+          return res;
+        })
+        .catch(async () => (isPublicPage(url) && (await caches.match(req))) || caches.match(OFFLINE_URL)),
+    );
+  }
 });
 
 self.addEventListener("push", (event) => {

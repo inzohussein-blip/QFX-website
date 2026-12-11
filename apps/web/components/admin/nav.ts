@@ -1,5 +1,5 @@
 import {
-  Link2, Contact,
+  Link2, Contact, Filter,
   Activity, BarChart3, BookOpen, Bell, Bot, CandlestickChart, MessagesSquare, CalendarDays, DatabaseBackup, FileClock, GitBranch, Home, Image, Inbox, LineChart,
   Newspaper, PanelsTopLeft, PenSquare, Settings, ShieldCheck, Users, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
@@ -28,6 +28,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/newsroom", label: "غرفة الأخبار والأجندة", icon: Newspaper, group: "الأخبار", keywords: "news agenda calendar أجندة" },
   { href: "/admin/comments", label: "تعليقات المجتمع", icon: MessagesSquare, group: "العملاء", keywords: "comments moderation تعليقات إشراف" },
   { href: "/admin/crm", label: "العملاء والأعضاء", icon: UsersRound, group: "العملاء", badge: "leads", keywords: "crm leads members إحالة" },
+  { href: "/admin/funnel", label: "مسار التحويل", icon: Filter, group: "العملاء", keywords: "funnel conversion تحويل مسار إيداع مصادر" },
   { href: "/admin/links", label: "الروابط والنقرات", icon: Link2, group: "العملاء", keywords: "links clicks go ref روابط نقرات تتبع إحالة" },
   { href: "/admin/contact", label: "الروابط والتواصل", icon: Contact, group: "الإعدادات", keywords: "contact whatsapp telegram email broker referral واتساب بريد وسيط إحالة تواصل قناة" },
   { href: "/admin/site", label: "محتوى الموقع", icon: PanelsTopLeft, group: "الإعدادات", keywords: "content texts sections cms نصوص أقسام ترتيب" },

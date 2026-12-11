@@ -1,6 +1,6 @@
 // إشعارات المتصفح (Web Push — مجانية): تصل لجوال/كمبيوتر الفريق حتى لو اللوحة مغلقة
 import * as webpush from "web-push";
-import { isPaidActive, topicOfPostKind, wantsSignal } from "@qfx/shared";
+import { isPaidActive, topicOfPostKind, wantsSignal, type BotSettings } from "@qfx/shared";
 import { db } from "../db";
 
 let configured: boolean | null = null;
@@ -102,11 +102,46 @@ export async function pushToClients(
 }
 
 /** بعد نشر منشور في القناة: إشعار العملاء المهتمين بموضوعه */
-export async function notifyClientsForPost(post: { kind: string; title: string | null; body: string; id: string; external_id?: string | null }) {
+export async function notifyClientsForPost(
+  post: { kind: string; title: string | null; body: string; id: string; external_id?: string | null; score?: number | null },
+  news?: Pick<BotSettings["news"], "push_mode" | "push_min_score">,
+) {
   // إعلان المقالات له إشعاره الخاص (موضوع «المقالات») — لا نكرره كخبر
   if (post.external_id?.startsWith("article:")) return 0;
   const topic = topicOfPostKind(post.kind);
   if (!topic) return 0;
+  if (topic === "news" && !newsPushAllowed(post, news)) return 0;
   const text = stripTags(post.body).replace(/\s+/g, " ").trim();
   return pushToClients({ topic }, post.title?.trim() || text.slice(0, 80), text.slice(0, 200), topic === "event_alert" ? "/calendar" : "/feed");
+}
+
+/**
+ * هل يُرسل إشعار فوري لهذا المنشور من نوع الأخبار؟
+ * المنشورات اليدوية والتوقعات والملخص الأسبوعي تُرسل دائماً (إلا «بدون»)؛ الأخبار الآلية حسب الطريقة المختارة.
+ */
+export function newsPushAllowed(post: { kind: string; score?: number | null }, news?: Pick<BotSettings["news"], "push_mode" | "push_min_score">): boolean {
+  const mode = news?.push_mode ?? "important";
+  if (mode === "off") return false;
+  if (post.kind !== "news") return true;
+  if (mode === "each") return true;
+  if (mode === "digest") return false; // تُجمع في الملخص اليومي
+  return (post.score ?? 0) >= (news?.push_min_score ?? 75);
+}
+
+/** الملخص اليومي للأخبار (طريقة «ملخص يومي»): إشعار واحد بعدد الأخبار وأهم عناوينها */
+export async function pushNewsDigest(since: string) {
+  const { data } = await db()
+    .from("posts")
+    .select("title, body, score")
+    .eq("kind", "news")
+    .in("status", ["published", "partial"])
+    .gte("published_at", since)
+    .order("score", { ascending: false })
+    .limit(50);
+  const rows = (data ?? []) as { title: string | null; body: string; score: number | null }[];
+  if (!rows.length) return { sent: 0, news: 0 };
+  const titleOf = (r: (typeof rows)[number]) => (r.title?.trim() || stripTags(r.body).replace(/\s+/g, " ").trim()).slice(0, 70);
+  const top = rows.slice(0, 3).map(titleOf);
+  const sent = await pushToClients({ topic: "news" }, `📰 ملخص أخبار اليوم (${rows.length})`, top.join(" • "), "/feed");
+  return { sent, news: rows.length };
 }

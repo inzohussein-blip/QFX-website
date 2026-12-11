@@ -28,6 +28,9 @@ export interface Client {
   created_at: string;
 }
 
+/** كل كم ساعة يُحدَّث «آخر ظهور» للعميل — CLIENT_LAST_SEEN_HOURS (الافتراضي 24، بين 1 و 720) */
+const LAST_SEEN_MS = Math.min(720, Math.max(1, Number(process.env.CLIENT_LAST_SEEN_HOURS) || 24)) * 3600_000;
+
 const CLIENT_COLS = "id, public_id, full_name, email, phone, telegram_username, plan, paid_until, topics, watchlist, created_at";
 
 /** العميل الحالي من رمز الجهاز (مرة واحدة لكل طلب) */
@@ -39,8 +42,8 @@ export const getClient = cache(async (): Promise<Client | null> => {
   if (!dev) return null;
   const { data } = await db.from("leads").select(CLIENT_COLS).eq("id", dev.client_id).maybeSingle();
   if (!data) return null;
-  // تحديث «آخر ظهور» مرة كل 6 ساعات فقط (كتابة أقل)
-  if (Date.now() - new Date(dev.last_seen_at).getTime() > 6 * 3600_000) {
+  // تحديث «آخر ظهور» مرة كل LAST_SEEN_HOURS فقط (كتابة أقل)
+  if (Date.now() - new Date(dev.last_seen_at).getTime() > LAST_SEEN_MS) {
     const now = new Date().toISOString();
     await db.from("client_devices").update({ last_seen_at: now }).eq("id", dev.id);
     await db.from("leads").update({ last_seen_at: now }).eq("id", data.id);

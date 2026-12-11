@@ -2,7 +2,8 @@
 
 import { MessageCircle, SendHorizontal } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePoll } from "@/lib/use-poll";
 import { useUser } from "@/lib/use-user";
 import { cn, timeAgo } from "@/lib/utils";
 
@@ -27,21 +28,19 @@ export function CommentThread({ target, targetId }: { target: "news" | "signal";
   const listRef = useRef<HTMLUListElement>(null);
   const available = UUID.test(targetId);
 
-  useEffect(() => {
-    if (!open || !available) return;
-    let cancelled = false;
-    const load = () =>
-      fetch(`/api/comments?target=${target}&id=${targetId}`, { cache: "no-store" })
+  const loadComments = useCallback(
+    () =>
+      fetch(`/api/comments?target=${target}&id=${targetId}`, { cache: "no-cache" })
         .then((r) => r.json())
-        .then((d: { comments: Comment[] }) => !cancelled && setComments(d.comments))
-        .catch(() => !cancelled && setComments((p) => p ?? []));
-    void load();
-    const t = setInterval(() => document.visibilityState === "visible" && load(), 30_000);
-    return () => {
-      cancelled = true;
-      clearInterval(t);
-    };
-  }, [open, available, target, targetId]);
+        .then((d: { comments: Comment[] }) => setComments(d.comments))
+        .catch(() => setComments((p) => p ?? [])),
+    [target, targetId],
+  );
+  // تحميل فور فتح النقاش، ثم تحديث كل دقيقة (يتوقف عند غياب الزائر؛ 304 إن لم يتغيّر شيء)
+  useEffect(() => {
+    if (open && available) void loadComments();
+  }, [open, available, loadComments]);
+  usePoll(loadComments, 60_000, { enabled: open && available });
 
   useEffect(() => {
     listRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });

@@ -6,7 +6,9 @@ import { revalidatePath } from "next/cache";
 import { cleanTopics, DEFAULT_TOPICS } from "@qfx/shared";
 import { attachDevice, detachDevice, getClient, normalizeEmail, normalizePhone } from "@/lib/auth/client";
 import { randomToken, sha256 } from "@/lib/auth/crypto";
+import { siteConfig } from "@/config/site";
 import { pushToStaff } from "@/lib/admin/push";
+import { callBot } from "@/lib/admin/bot-api";
 import { getDb } from "@/lib/db";
 import { recoveryCodeEmail, sendEmail, welcomeEmail } from "@/lib/email";
 import { allow, hit } from "@/lib/rate-limit";
@@ -59,6 +61,7 @@ async function doRegister(form: FormData): Promise<ProfileState> {
     return { ok: false, message: "هذا الهاتف أو البريد مسجّل مسبقاً — استخدم «استعادة رقمي» بالأسفل لربط هذا الجهاز." };
   }
 
+  const source = sanitizeRef(clean(form.get("ref"), 64)) ?? sanitizeRef((await cookies()).get(REF_COOKIE)?.value) ?? "website";
   const { data, error } = await db
     .from("leads")
     .insert({
@@ -68,7 +71,7 @@ async function doRegister(form: FormData): Promise<ProfileState> {
       telegram_username: clean(form.get("telegram"), 64).replace(/^@/, "") || null,
       broker_account_id: clean(form.get("broker_account_id"), 64) || null,
       topics: picked.length ? picked : DEFAULT_TOPICS,
-      referral_source: sanitizeRef(clean(form.get("ref"), 64)) ?? sanitizeRef((await cookies()).get(REF_COOKIE)?.value) ?? "website",
+      referral_source: source,
     })
     .select("id, public_id, full_name")
     .single();
@@ -79,6 +82,18 @@ async function doRegister(form: FormData): Promise<ProfileState> {
   await attachDevice(data);
   after(async () => {
     await pushToStaff("👤 عميل جديد", `${full_name} — ${data.public_id}`, "/admin/crm").catch(() => 0);
+    // تنبيه فوري للمدراء على تيليجرام بالبيانات الأساسية (المصدر يساعد على معرفة القناة التسويقية)
+    const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const lines = [
+      `👤 <b>عميل جديد</b> — <code>${data.public_id}</code>`,
+      `الاسم: ${esc(full_name)}`,
+      phone ? `الهاتف: <code>${esc(phone)}</code>` : "",
+      email ? `البريد: ${esc(email)}` : "",
+      form.get("telegram") ? `تيليجرام: @${esc(clean(form.get("telegram"), 64).replace(/^@/, ""))}` : "",
+      `المصدر: ${esc(String(source))}`,
+      `${siteConfig.url}/admin/crm`,
+    ];
+    await callBot("/notify/admins", "POST", { html: lines.filter(Boolean).join("\n") }, 10_000).catch(() => undefined);
     await sendEmail(email, `رقمك في QFX: ${data.public_id}`, welcomeEmail(full_name, data.public_id));
   });
   revalidatePath("/account");

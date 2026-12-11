@@ -4,11 +4,19 @@ import type { Signal } from "@qfx/shared";
 import { Crown, Lock } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePoll } from "@/lib/use-poll";
 import { buttonVariants } from "@/components/ui/button";
 import { readMe } from "@/lib/use-user";
 import { SignalCard } from "./signal-card";
 
 type State = { status: "loading" | "guest" | "free" | "paid"; signals: Signal[] };
+
+/** «no-cache»: المتصفح يعيد الاستخدام إن ردّ الخادم 304 (ETag) فلا تُنقل البيانات من جديد */
+const loadPaid = (set: (s: State) => void) =>
+  fetch("/api/signals/paid", { cache: "no-cache" })
+    .then((r) => r.json())
+    .then((d: State) => set(d))
+    .catch(() => set({ status: "guest", signals: [] }));
 
 /** قسم التوصيات الخاصة: يظهر محتواه لعملاء الخطة المميزة فقط (التحقق على الخادم) */
 export function PaidSignals() {
@@ -16,15 +24,9 @@ export function PaidSignals() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- كوكي العميل يُقرأ في المتصفح فقط (الصفحة ثابتة ومخزّنة)
     if (!readMe()) return setS({ status: "guest", signals: [] });
-    const load = () =>
-      fetch("/api/signals/paid", { cache: "no-store" })
-        .then((r) => r.json())
-        .then((d: State) => setS(d))
-        .catch(() => setS({ status: "guest", signals: [] }));
-    void load();
-    const t = setInterval(() => document.visibilityState === "visible" && load(), 60_000);
-    return () => clearInterval(t);
+    void loadPaid(setS);
   }, []);
+  usePoll(() => loadPaid(setS), 120_000, { enabled: s.status === "paid" });
 
   if (s.status === "loading") return null;
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { MARKETS, NEWS_CATEGORIES, NEWS_SOURCE_META, type BotSettings } from "@qfx/shared";
+import { MARKETS, NEWS_CATEGORIES, NEWS_PUSH_MODE_LABEL, NEWS_SOURCE_META, type BotSettings, type NewsPushMode } from "@qfx/shared";
 import { CheckCircle2, Plus, RefreshCw, Trash2, XCircle } from "lucide-react";
 import { useState } from "react";
 import { checkSourcesAction, type SourceCheck } from "@/app/admin/_actions/settings";
@@ -36,6 +36,32 @@ export function NewsSection({ initial, canEdit }: { initial: BotSettings["news"]
         <Field label="أقصى عدد أخبار بالدورة">
           <input className={inputCls} type="number" min={1} max={20} value={v.max_per_run} disabled={!canEdit} onChange={(e) => set({ ...v, max_per_run: Number(e.target.value) })} dir="ltr" />
         </Field>
+      </div>
+
+      <div className="mt-6 rounded-lg border border-border p-4">
+        <p className="mb-1 font-semibold">🔔 إشعارات الأخبار على جوالات العملاء</p>
+        <p className="mb-3 text-xs text-muted-foreground">
+          تخص العملاء الذين اختاروا موضوع «الأخبار». كثرة الإشعارات تدفع العملاء لإيقافها — «المهمة فقط» أو «ملخص يومي» أفضل غالباً. المنشورات اليدوية والتوقعات والملخص الأسبوعي تُرسل دائماً (إلا في «بدون»).
+        </p>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Field label="طريقة الإشعار">
+            <select className={inputCls} value={v.push_mode} disabled={!canEdit} onChange={(e) => set({ ...v, push_mode: e.target.value as NewsPushMode })}>
+              {(Object.keys(NEWS_PUSH_MODE_LABEL) as NewsPushMode[]).map((m) => (
+                <option key={m} value={m}>{NEWS_PUSH_MODE_LABEL[m]}</option>
+              ))}
+            </select>
+          </Field>
+          {v.push_mode === "important" && (
+            <Field label="أقل تقييم للخبر" hint="0–100 (تقييم الأهمية الظاهر في سجل التدفق)">
+              <input className={inputCls} type="number" min={0} max={100} value={v.push_min_score} disabled={!canEdit} onChange={(e) => set({ ...v, push_min_score: Number(e.target.value) })} dir="ltr" />
+            </Field>
+          )}
+          {v.push_mode === "digest" && (
+            <Field label="وقت الملخص اليومي" hint="بتوقيت المنطقة الزمنية في «عام»">
+              <input className={inputCls} type="time" value={v.digest_time} disabled={!canEdit} onChange={(e) => set({ ...v, digest_time: e.target.value })} dir="ltr" />
+            </Field>
+          )}
+        </div>
       </div>
 
       <div className="mt-6">

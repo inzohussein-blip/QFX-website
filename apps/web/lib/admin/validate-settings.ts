@@ -82,6 +82,9 @@ export function cleanSection<K extends SettingsKey>(key: K, raw: unknown): BotSe
         focus: words(n.focus),
         show_tags: Boolean(n.show_tags),
         show_source: Boolean(n.show_source),
+        push_mode: (["each", "important", "digest", "off"] as const).includes(n.push_mode) ? n.push_mode : "important",
+        push_min_score: clampInt(n.push_min_score, 0, 100, 75),
+        digest_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(n.digest_time) ? n.digest_time : "20:00",
       } as BotSettings[K];
     }
     case "calendar": {

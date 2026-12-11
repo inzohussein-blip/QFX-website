@@ -72,6 +72,14 @@ export const POLICY_KINDS = {
 export type PolicyKind = keyof typeof POLICY_KINDS;
 export const POLICY_MODE_LABEL: Record<PolicyMode, string> = { auto: "تلقائي", approval: "بموافقتك", score: "حسب الأهمية" };
 
+export type NewsPushMode = "each" | "important" | "digest" | "off";
+export const NEWS_PUSH_MODE_LABEL: Record<NewsPushMode, string> = {
+  each: "كل خبر منشور",
+  important: "الأخبار المهمة فقط",
+  digest: "ملخص يومي واحد",
+  off: "بدون إشعارات أخبار",
+};
+
 export interface BotSettings {
   general: {
     timezone: string;
@@ -98,6 +106,10 @@ export interface BotSettings {
     focus: string[];
     show_tags: boolean;
     show_source: boolean;
+    /** إشعارات الجوال للعملاء عن الأخبار: كل خبر، المهم فقط، ملخص يومي واحد، أو بدون */
+    push_mode: NewsPushMode;
+    push_min_score: number; // «المهم فقط»: تقييم الخبر من 0 إلى 100
+    digest_time: string; // «ملخص يومي»: HH:MM
   };
   calendar: {
     currencies: string[];
@@ -188,6 +200,9 @@ export const DEFAULT_SETTINGS: BotSettings = {
     focus: ["gold", "usd", "forex"],
     show_tags: true,
     show_source: true,
+    push_mode: "important",
+    push_min_score: 75,
+    digest_time: "20:00",
   },
   calendar: {
     currencies: ["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"],

@@ -23,6 +23,7 @@ import { ValidationError, createSignal, updateSignal } from "./services/signals"
 import { intake } from "./engine/intake";
 import { validateSignalInput } from "@qfx/shared";
 import { getBot } from "./telegram";
+import { telegramAdmins } from "./engine/approvals";
 
 const toNum = (v: unknown): number | undefined => {
   if (v === null || v === undefined || v === "") return undefined;
@@ -255,6 +256,14 @@ export function createApp() {
     } catch (e) {
       return c.json({ ok: false, problems: [e instanceof Error ? e.message : String(e)] });
     }
+  });
+
+  // تنبيه فوري للمدراء على تيليجرام (مثل تسجيل عميل جديد في الموقع) — النص HTML مُهرَّب من الموقع
+  api.post("/notify/admins", async (c) => {
+    const { html } = (await c.req.json().catch(() => ({}))) as { html?: string };
+    if (!html || typeof html !== "string") return c.json({ ok: false, error: "html required" }, 400);
+    await telegramAdmins(html.slice(0, 3500));
+    return c.json({ ok: true });
   });
 
   api.get("/news/sources", async (c) => c.json({ ok: true, sources: await checkSources(await loadSettings()) }));

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { usePoll } from "@/lib/use-poll";
 import { Change, fmtPrice } from "./price";
 
 export interface LiveQuote {
@@ -14,37 +15,21 @@ export interface LiveQuote {
 const Ctx = createContext<Record<string, LiveQuote>>({});
 const POLL_MS = 30_000;
 
-/** يجلب آخر الأسعار من /api/quotes كل 30 ثانية ما دامت الصفحة ظاهرة */
+/** يجلب آخر الأسعار من /api/quotes كل 30 ثانية ما دامت الصفحة ظاهرة والزائر حاضر */
 export function LiveQuotesProvider({ children }: { children: ReactNode }) {
   const [quotes, setQuotes] = useState<Record<string, LiveQuote>>({});
 
-  useEffect(() => {
-    let stop = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const load = async () => {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const res = await fetch("/api/quotes", { cache: "no-store" });
-        if (!res.ok) return;
-        const { quotes: list } = (await res.json()) as { quotes: LiveQuote[] };
-        if (!stop && Array.isArray(list)) setQuotes(Object.fromEntries(list.map((q) => [q.symbol, q])));
-      } catch {
-        /* شبكة ضعيفة — نبقي آخر قيمة */
-      }
-    };
-    const loop = async () => {
-      await load();
-      if (!stop) timer = setTimeout(loop, POLL_MS);
-    };
-    timer = setTimeout(loop, POLL_MS); // أول تحديث بعد 30 ثانية: الصفحة تصل بأسعار حديثة من الخادم
-    const onVisible = () => document.visibilityState === "visible" && load();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      stop = true;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, []);
+  // أول تحديث بعد 30 ثانية: الصفحة تصل بأسعار حديثة من الخادم. الرد مخزّن في المتصفح 20 ثانية
+  usePoll(async () => {
+    try {
+      const res = await fetch("/api/quotes");
+      if (!res.ok) return;
+      const { quotes: list } = (await res.json()) as { quotes: LiveQuote[] };
+      if (Array.isArray(list)) setQuotes(Object.fromEntries(list.map((q) => [q.symbol, q])));
+    } catch {
+      /* شبكة ضعيفة — نبقي آخر قيمة */
+    }
+  }, POLL_MS);
 
   return <Ctx.Provider value={quotes}>{children}</Ctx.Provider>;
 }

@@ -118,7 +118,7 @@ export async function publishPost(id: string, opts: PublishOptions = {}): Promis
   if (upErr) throw upErr;
   // إشعار عملاء تطبيق الويب المهتمين بهذا النوع (مرة واحدة عند أول نشر ناجح)
   if (okCount && !opts.onlyFailed && !claimed.reply_to && claimed.status !== "failed") {
-    notifyClientsForPost(updated).catch((e) => console.error("[publish] client push", errText(e)));
+    notifyClientsForPost(updated, s.news).catch((e) => console.error("[publish] client push", errText(e)));
   }
   return updated;
 }

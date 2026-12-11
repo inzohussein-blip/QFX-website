@@ -9,6 +9,6 @@ export async function GET() {
   const quotes = await getQuotes();
   return NextResponse.json(
     { quotes, at: new Date().toISOString() },
-    { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } },
+    { headers: { "Cache-Control": "public, max-age=20, s-maxage=30, stale-while-revalidate=60" } },
   );
 }

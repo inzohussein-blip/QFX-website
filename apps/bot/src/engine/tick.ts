@@ -12,6 +12,7 @@ import { runStrategies, trackStrategySignals } from "./strategies";
 import { publishPost } from "./publish";
 import { runRetention } from "./retention";
 import { runDbBackup } from "./db-backup";
+import { pushNewsDigest } from "./push";
 import { runArticleNotify, runSubscriptions } from "./clients";
 import { flushRevalidate } from "../services/web-revalidate";
 import { runWeekly } from "./weekly";
@@ -96,8 +97,19 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "article_notify", everyMin: 0, enabled: true, run: (_s, now) => runArticleNotify(now) },
     { id: "subscriptions", everyMin: 60, enabled: true, run: (s, now) => runSubscriptions(s, now) },
     { id: "retention", everyMin: 24 * 60, enabled: true, run: (_s, now) => runRetention(now) },
+    { id: "news_digest", everyMin: 0, enabled: s.news.push_mode === "digest", run: runNewsDigestIfDue },
     { id: "db_backup", everyMin: 24 * 60, enabled: true, run: (_s, now) => runDbBackup(now) },
   ];
+}
+
+async function runNewsDigestIfDue(s: BotSettings, now: Date) {
+  const st = await getState<{ last_date?: string; last_at?: string }>("news_digest", {});
+  const { due, date } = isSlotDue({ now, timeZone: s.general.timezone, time: s.news.digest_time, lastRunDate: st.last_date });
+  if (!due) return { skipped: "not_due" };
+  const since = st.last_at ?? new Date(now.getTime() - 86_400_000).toISOString();
+  const r = await pushNewsDigest(since);
+  await setState("news_digest", { last_date: date, last_at: now.toISOString() });
+  return r;
 }
 
 async function runAgendaIfDue(s: BotSettings, now: Date) {

@@ -28,6 +28,11 @@ export async function notifyAdmins(post: PostRow, headline: string) {
 /** رسالة نصية للمدراء (تنبيهات الصحة) */
 export async function messageAdmins(html: string) {
   await pushToStaff("تنبيه من البوت", html, "/admin/system").catch(() => undefined);
+  await telegramAdmins(html);
+}
+
+/** رسالة تيليجرام خاصة لكل المدراء (TELEGRAM_ADMIN_IDS) — بدون إشعار متصفح */
+export async function telegramAdmins(html: string) {
   for (const id of getEnv().adminIds) {
     try {
       await getBot().api.sendMessage(id, html, { parse_mode: "HTML", link_preview_options: { is_disabled: true } });
