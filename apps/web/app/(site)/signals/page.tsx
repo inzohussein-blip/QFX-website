@@ -43,9 +43,14 @@ export default async function SignalsPage() {
             يمكن لعملاء الوكالة ربط حساباتهم بخدمة نسخ التداول عبر منصة الوسيط. الأداء السابق لا يضمن النتائج المستقبلية.
           </p>
         </div>
-        <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
-          افتح حساباً للنسخ
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/performance/copy" className={buttonVariants({ variant: "outline", size: "pill" })}>
+            سجل أداء النسخ
+          </Link>
+          <a href={links.joinHref} target="_blank" rel="noopener sponsored" className={buttonVariants({ size: "pill" })}>
+            افتح حساباً للنسخ
+          </a>
+        </div>
       </div>
     </div>
   );

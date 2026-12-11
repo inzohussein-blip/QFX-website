@@ -56,7 +56,7 @@ export function LivePrice({ symbol, value, digits, className }: { symbol: string
   const v = q?.last ?? value;
   const flash = useFlash(v);
   return (
-    <span className={cn("transition-colors duration-700", flash === "up" && "text-up", flash === "down" && "text-down", className)}>
+    <span className={cn("num transition-colors duration-700", flash === "up" && "text-up", flash === "down" && "text-down", className)}>
       {fmtPrice(v, digits)}
     </span>
   );
@@ -72,7 +72,7 @@ export function LiveChange({ symbol, pct, abs, digits, chip, className }: { symb
 export function TickerChange({ symbol, pct }: { symbol: string; pct: number }) {
   const v = useLiveQuote(symbol)?.changePct ?? pct;
   return (
-    <span className={cn("font-semibold", v >= 0 ? "text-up" : "text-down")}>
+    <span className={cn("num font-semibold", v >= 0 ? "text-up" : "text-down")}>
       {v >= 0 ? "▲" : "▼"} {Math.abs(v).toFixed(2)}%
     </span>
   );

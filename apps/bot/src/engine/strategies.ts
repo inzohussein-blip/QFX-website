@@ -1,6 +1,6 @@
 // بوتات التحليل (التشغيل الحي): بعد إغلاق كل شمعة تُفحص الاستراتيجيات المفعّلة، والإشارة تُتابع حتى الهدف أو الوقف
 import {
-  buildLevels, calcPips, computeRows, currenciesOf, escapeHtml, higherTrendSeries, inSession, signalStrength, localParts, STRATEGIES, TF_LABEL, TF_MS,
+  buildLevels, calcPips, computeRows, currenciesOf, escapeHtml, higherTrendSeries, inSession, isMarketOpen, signalStrength, localParts, STRATEGIES, TF_LABEL, TF_MS,
   type Bar, type BotSettings, type Signal, type StrategyConfig, type StrategyId, type Timeframe,
 } from "@qfx/shared";
 import { createExternalSignal, postSignalNote, updateSignal } from "../services/signals";
@@ -53,6 +53,8 @@ export async function runStrategies(s: BotSettings, now = new Date(), opts: { fo
   const errors: string[] = [];
 
   for (const symbol of s.strategies.symbols) {
+    // السوق مغلق (عطلة نهاية الأسبوع): لا شموع جديدة، فلا نطلبها كل 5 دقائق طوال العطلة
+    if (!opts.force && !opts.candles && !isMarketOpen(symbol, now)) continue;
     for (const tf of tfs) {
       const key = `${symbol}|${tf}`;
       const last = st.last[key] ?? 0;

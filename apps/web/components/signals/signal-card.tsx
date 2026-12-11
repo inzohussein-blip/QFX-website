@@ -1,4 +1,5 @@
 import { ASSET_LABEL, DIRECTION_LABEL, STATUS_LABEL, riskReward, type Signal } from "@qfx/shared";
+import { Ban, CircleCheck, CircleX, Hourglass, Lock, Radio, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { CommentThread } from "@/components/community/comment-thread";
 import { SymbolLogo } from "@/components/market/symbol-logo";
@@ -21,13 +22,26 @@ export function statusVariant(status: Signal["status"]) {
   }
 }
 
-const STATUS_TONE: Record<string, string> = {
-  success: "text-up",
-  danger: "text-down",
-  info: "text-primary",
-  gold: "text-amber-500",
-  outline: "text-muted-foreground",
+/** حالة التوصية من أول نظرة: لون + أيقونة + خط جانبي ملوّن على البطاقة */
+const STATUS_LOOK: Record<Signal["status"], { icon: LucideIcon; chip: string; edge: string }> = {
+  open: { icon: Radio, chip: "bg-primary/12 text-primary", edge: "border-s-primary" },
+  pending: { icon: Hourglass, chip: "bg-amber-500/15 text-amber-600 dark:text-amber-400", edge: "border-s-amber-500" },
+  tp_hit: { icon: CircleCheck, chip: "bg-success/15 text-up", edge: "border-s-success" },
+  sl_hit: { icon: CircleX, chip: "bg-destructive/15 text-down", edge: "border-s-destructive" },
+  closed: { icon: Lock, chip: "bg-secondary text-muted-foreground", edge: "border-s-border" },
+  cancelled: { icon: Ban, chip: "bg-secondary text-muted-foreground", edge: "border-s-border" },
 };
+
+export function StatusChip({ status, className }: { status: Signal["status"]; className?: string }) {
+  const look = STATUS_LOOK[status] ?? STATUS_LOOK.closed;
+  const Icon = look.icon;
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-pill px-2.5 py-1 text-xs font-bold", look.chip, className)}>
+      <Icon className={cn("h-3.5 w-3.5", status === "open" && "animate-pulse")} aria-hidden />
+      {STATUS_LABEL[status]}
+    </span>
+  );
+}
 
 function Level({ label, value, tone }: { label: string; value: number | null; tone?: string }) {
   if (value === null || value === undefined) return null;
@@ -56,7 +70,7 @@ export function SignalCard({ signal, withComments = false }: { signal: Signal; w
     ...tps.map((x, i) => `الهدف ${i + 2}: ${formatPrice(x as number)}`),
   ].join("\n");
   return (
-    <article className="animate-fade-in rounded-xl border border-border p-4 transition-colors hover:border-input">
+    <article className={cn("animate-fade-in rounded-xl border border-s-4 border-border p-4 transition-colors hover:border-input", (STATUS_LOOK[signal.status] ?? STATUS_LOOK.closed).edge)}>
       <div className="flex items-center gap-3">
         <SymbolLogo symbol={signal.symbol} size={36} />
         <div className="min-w-0 flex-1">
@@ -67,6 +81,7 @@ export function SignalCard({ signal, withComments = false }: { signal: Signal; w
             {ASSET_LABEL[signal.asset_class]} • {timeAgo(signal.created_at)}
           </p>
         </div>
+        <StatusChip status={signal.status} />
         <span className={cn("rounded px-2 py-0.5 text-xs font-bold", buy ? "bg-success text-on-success" : "bg-destructive text-on-destructive")}>
           {DIRECTION_LABEL[signal.direction]}
         </span>
@@ -79,7 +94,6 @@ export function SignalCard({ signal, withComments = false }: { signal: Signal; w
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
-        <span className={cn("font-semibold", STATUS_TONE[statusVariant(signal.status)])}>● {STATUS_LABEL[signal.status]}</span>
         {rr ? (
           <span className="text-muted-foreground">
             العائد/المخاطرة <span className="num text-foreground">1:{rr}</span>

@@ -1,5 +1,7 @@
 import { Analytics } from "@/components/analytics";
 import { PwaRegister } from "@/components/pwa-register";
+import { InstallNudge, IosInstallSheet } from "@/components/pwa/install";
+import { PushNudge } from "@/components/pwa/push-nudge";
 import { BottomNav } from "@/components/bottom-nav";
 import { ConsentBanner } from "@/components/consent/banner";
 import { ConsentProvider } from "@/components/consent/provider";
@@ -32,6 +34,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <ConsentBanner />
         <Analytics />
         <PwaRegister />
+        <InstallNudge />
+        <PushNudge />
+        <IosInstallSheet />
       </div>
     </SiteEditorProvider>
     </SiteLinksProvider>

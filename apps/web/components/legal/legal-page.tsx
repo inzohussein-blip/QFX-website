@@ -23,7 +23,7 @@ export async function LegalPage({ slug }: { slug: LegalDoc["slug"] }) {
       <div className="mx-auto max-w-[760px]">
         <nav className="mb-6 flex flex-wrap gap-2">
           {OTHERS.map(([s, l]) => (
-            <Link key={s} href={`/${s}`} className={s === slug ? "rounded-pill bg-foreground px-3 py-1 text-sm font-semibold text-background" : "rounded-pill bg-secondary px-3 py-1 text-sm"}>
+            <Link key={s} href={`/${s}`} className={s === slug ? "inline-flex min-h-11 items-center rounded-pill bg-foreground px-4 text-sm font-semibold text-background" : "inline-flex min-h-11 items-center rounded-pill bg-secondary px-4 text-sm"}>
               {l}
             </Link>
           ))}

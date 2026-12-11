@@ -6,6 +6,9 @@ import { TAGS } from "./cache-tags";
 import { getDb, isDbConfigured } from "./db";
 import { getMarkets } from "./market-data";
 
+/** بيانات داخلية (رصيد حساب MT5، حالة الاستراتيجية) لا تخرج للصفحات العامة ولا لواجهة /api/live */
+const publicSignal = ({ meta: _m, ...s }: Signal): Signal => s;
+
 export interface DataResult<T> {
   data: T;
   demo: boolean;
@@ -20,7 +23,7 @@ async function _getSignals(limit = 50): Promise<DataResult<Signal[]>> {
     console.error("[data] signals", error.message);
     return { data: [], demo: false };
   }
-  return { data: (data ?? []) as Signal[], demo: false };
+  return { data: ((data ?? []) as Signal[]).map(publicSignal), demo: false };
 }
 
 // الأسعار المرجعية التي كُتبت بها التوصيات التوضيحية (USOIL في الموقع = WTI)
@@ -106,8 +109,24 @@ async function _getPaidSignals(limit = 50): Promise<Signal[]> {
   const sb = getDb();
   if (!sb) return [];
   const { data } = await sb.from("signals").select("*").eq("access", "paid").order("created_at", { ascending: false }).limit(limit);
-  return (data ?? []) as Signal[];
+  return ((data ?? []) as Signal[]).map(publicSignal);
 }
+
+/** صفقات حساب خدمة النسخ (جسر MT5) المغلقة — تُحسب منها النسب في الخادم ولا يُرسل الرصيد للمتصفح */
+async function _getCopyTrades(): Promise<DataResult<Signal[]>> {
+  const sb = getDb();
+  if (!sb) return { data: [], demo: !isDbConfigured };
+  const { data, error } = await sb
+    .from("signals")
+    .select("id, symbol, direction, entry_price, stop_loss, take_profit_1, result_pips, status, source, asset_class, created_at, updated_at, closed_at, meta")
+    .eq("source", "mt5")
+    .in("status", ["tp_hit", "sl_hit", "closed"])
+    .order("closed_at", { ascending: true })
+    .limit(3000);
+  if (error) console.error("[data] copy trades", error.message);
+  return { data: (data ?? []) as Signal[], demo: false };
+}
+export const getCopyTrades = unstable_cache(_getCopyTrades, ["copy-trades"], { tags: [TAGS.signals], revalidate: 900 });
 
 /* كاش مشترك (5 دقائق كحد أقصى، ويُحدَّث فوراً عند النشر عبر revalidateTag) */
 export const getSignals = unstable_cache(_getSignals, ["signals"], { tags: [TAGS.signals], revalidate: 900 });

@@ -72,7 +72,7 @@ export default async function IndicatorPage({ params }: { params: Promise<{ slug
           <Block title="الأسواق الأكثر تأثراً">
             <div className="flex flex-wrap gap-2">
               {affects.map((m) => (
-                <Link key={m.symbol} href={marketHref(m.symbol)} className="flex items-center gap-2 rounded-pill border border-border py-1.5 pe-4 ps-1.5 text-sm font-semibold hover:border-primary">
+                <Link key={m.symbol} href={marketHref(m.symbol)} className="flex min-h-11 items-center gap-2 rounded-pill border border-border py-1.5 pe-4 ps-1.5 text-sm font-semibold hover:border-primary">
                   <SymbolLogo symbol={m.symbol} size={24} />
                   <span className="num">{m.symbol}</span>
                 </Link>

@@ -1,10 +1,11 @@
 "use client";
 
-import { BookOpen, CandlestickChart, ChevronLeft, CircleHelp, Compass, LineChart, Menu, Newspaper, Send, Signal, Star, UserRound, X, type LucideIcon } from "lucide-react";
+import { BookOpen, CandlestickChart, ChevronLeft, CircleHelp, Compass, Copy, LineChart, Menu, Newspaper, Send, Signal, Star, UserRound, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useState, useSyncExternalStore } from "react";
 import { LAST_SYMBOL_KEY } from "@/components/market/remember-symbol";
+import { InstallMenuButton } from "@/components/pwa/install";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { marketHref } from "@/config/markets";
 import { useSiteLinks } from "@/components/site-links-provider";
@@ -52,6 +53,7 @@ function Tabs() {
     ["/feed", "الأخبار والتحليلات", Newspaper],
     ["/markets", "الأسواق", Star],
     ["/performance", "سجل الأداء", LineChart],
+    ["/performance/copy", "أداء خدمة النسخ", Copy],
     ["/blog", "المقالات", BookOpen],
     ["/how-it-works", "كيف نعمل", CircleHelp],
     ["/account", user ? `رقمي ${user.id}` : "احصل على رقمك", UserRound],
@@ -66,14 +68,15 @@ function Tabs() {
           <div className="absolute inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-t-2xl bg-background p-4 shadow-2xl">
             <div className="mb-2 flex items-center justify-between">
               <p className="text-lg font-bold">القائمة</p>
-              <button onClick={() => setMenu(false)} aria-label="إغلاق" className="rounded-full p-2 hover:bg-secondary">
+              <button onClick={() => setMenu(false)} aria-label="إغلاق" className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <Link href="/#join" className="mb-2 flex items-center justify-between rounded-xl bg-primary px-4 py-3.5 text-[16px] font-bold text-primary-foreground">
+            <a href={site.joinHref} target="_blank" rel="noopener sponsored" className="mb-2 flex items-center justify-between rounded-xl bg-primary px-4 py-3.5 text-[16px] font-bold text-primary-foreground">
               افتح حسابك عبر الوكالة
               <ChevronLeft className="h-5 w-5" />
-            </Link>
+            </a>
+            <InstallMenuButton className="mb-2" onDone={() => setMenu(false)} />
             <ul className="grid grid-cols-2 gap-1">
               {links.map(([href, label, Icon]) => (
                 <li key={label}>

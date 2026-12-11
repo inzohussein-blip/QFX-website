@@ -5,21 +5,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>لا يوجد اتصال | QFX</title>
 <style>
-  :root { color-scheme: light dark; --bg: #F7F7F2; --fg: #0A1D42; --muted: #5b6475; --gold: #C9A13F; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0A1428; --fg: #E6EAF2; --muted: #9aa3b5; } }
-  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--fg); font-family: system-ui, "Segoe UI", Tahoma, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
-  img { width: 72px; height: 72px; }
-  h1 { font-size: 22px; margin: 20px 0 8px; }
-  p { color: var(--muted); line-height: 1.8; margin: 0 0 24px; }
-  button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 12px 28px; background: var(--fg); color: var(--bg); cursor: pointer; }
+  :root { color-scheme: light dark; --bg: #F7F7F2; --card: #fff; --fg: #0A1D42; --muted: #5b6475; --line: #e3e5ea; --up: #089981; --down: #f23645; --blue: #2962ff; --amber: #d97706; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0A1428; --card: #101c33; --fg: #E6EAF2; --muted: #9aa3b5; --line: #22304d; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--fg); font-family: system-ui, "Segoe UI", Tahoma, sans-serif; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); }
+  main { max-width: 560px; margin: 0 auto; }
+  header { text-align: center; }
+  header img { width: 64px; height: 64px; border-radius: 16px; }
+  h1 { font-size: 21px; margin: 14px 0 6px; }
+  .lead { color: var(--muted); line-height: 1.8; margin: 0 0 18px; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; min-height: 44px; padding: 0 28px; background: var(--fg); color: var(--bg); cursor: pointer; }
+  h2 { font-size: 16px; margin: 28px 0 4px; }
+  .saved { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-inline-start-width: 4px; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .sym { font-weight: 800; font-size: 16px; direction: ltr; }
+  .dir { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; color: #fff; }
+  .chip { margin-inline-start: auto; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--line); }
+  .lv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .lv b { display: block; color: var(--fg); font-size: 15px; direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
   <main>
-    <img src="/icon-192.png" alt="QFX">
-    <h1>لا يوجد اتصال بالإنترنت</h1>
-    <p>تحقق من اتصالك ثم أعد المحاولة.<br>الأسعار والتوصيات تحتاج اتصالاً لتظهر محدّثة.</p>
-    <button onclick="location.reload()">إعادة المحاولة</button>
+    <header>
+      <img src="/icon-192.png" alt="QFX">
+      <h1>لا يوجد اتصال بالإنترنت</h1>
+      <p class="lead">تحقق من اتصالك ثم أعد المحاولة. الأسعار تحتاج اتصالاً لتظهر محدّثة.</p>
+      <button onclick="location.reload()">إعادة المحاولة</button>
+    </header>
+    <section id="last" hidden>
+      <h2>آخر التوصيات المحفوظة على جهازك</h2>
+      <p class="saved" id="savedAt"></p>
+      <div id="list"></div>
+    </section>
   </main>
+<script>
+  // آخر نسخة من التوصيات حفظها التطبيق (من كاش عامل الخدمة) — قد لا تكون الأحدث
+  (async function () {
+    try {
+      var cache = await caches.open("qfx-data-v1");
+      var res = await cache.match("/api/live/signals");
+      if (!res) return;
+      var at = res.headers.get("date");
+      var rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length) return;
+      var LABEL = { open: "مفتوحة", pending: "معلّقة", tp_hit: "تحقق الهدف ✓", sl_hit: "ضرب الوقف ✕", closed: "مغلقة", cancelled: "ملغاة" };
+      var EDGE = { open: "var(--blue)", pending: "var(--amber)", tp_hit: "var(--up)", sl_hit: "var(--down)" };
+      var esc = function (v) { return String(v == null ? "—" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
+      var html = rows.slice(0, 12).map(function (s) {
+        var buy = s.direction === "BUY";
+        return '<div class="card" style="border-inline-start-color:' + (EDGE[s.status] || "var(--line)") + '">' +
+          '<div class="row"><span class="sym">' + esc(s.symbol) + '</span>' +
+          '<span class="dir" style="background:' + (buy ? "var(--up)" : "var(--down)") + '">' + (buy ? "شراء" : "بيع") + '</span>' +
+          '<span class="chip">' + esc(LABEL[s.status] || s.status) + '</span></div>' +
+          '<div class="lv"><span>الدخول<b>' + esc(s.entry_price) + '</b></span><span>الوقف<b>' + esc(s.stop_loss) + '</b></span><span>الهدف<b>' + esc(s.take_profit_1) + '</b></span></div></div>';
+      }).join("");
+      document.getElementById("list").innerHTML = html;
+      if (at) document.getElementById("savedAt").textContent = "محفوظة " + new Date(at).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" }) + " — تحقق من حالتها عند عودة الاتصال.";
+      document.getElementById("last").hidden = false;
+    } catch (e) {}
+  })();
+</script>
 </body>
 </html>

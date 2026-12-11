@@ -97,7 +97,8 @@ export async function handleMt5Event(e: Mt5Event, s: BotSettings): Promise<{ ok:
     return { ok: true };
   }
 
-  // close
+  // close — نحفظ الربح الصافي ورصيد الحساب قبله لسجل أداء خدمة النسخ (النمو بالنسبة المئوية)
+  await recordRealized(sig, e, st);
   const price = Number(e.price);
   const pips = calcPips(symbol, sig.direction, Number(sig.entry_price), price);
   if (e.partial) {
@@ -109,4 +110,23 @@ export async function handleMt5Event(e: Mt5Event, s: BotSettings): Promise<{ ok:
   const status: Exclude<SignalStatus, "pending"> = e.reason === "tp" ? "tp_hit" : e.reason === "sl" ? (pips >= 0 ? "closed" : "sl_hit") : "closed";
   await updateSignal(sig.id, { status, exit_price: price, result_pips: pips }, { publish: s.mt5.publish_close });
   return { ok: true };
+}
+
+/** ربح محقق (كامل أو جزئي) مع الرصيد قبله: النمو = الربح ÷ الرصيد، فلا تؤثر الإيداعات والسحوبات */
+export interface Realized {
+  at: string;
+  profit: number;
+  bal: number | null;
+}
+
+async function recordRealized(sig: Signal, e: Mt5Event, st: Mt5State) {
+  const profit = Number(e.profit);
+  if (!Number.isFinite(profit)) return;
+  const balNow = Number(st.account?.balance);
+  // آخر لقطة للحساب قد تكون قبل الإغلاق أو بعده — نقرّب لرصيد ما قبل الصفقة
+  const bal = balNow > 0 ? Math.max(1, balNow) : null;
+  const meta = (sig.meta ?? {}) as Record<string, unknown> & { realized?: Realized[] };
+  const realized = [...(meta.realized ?? []), { at: new Date().toISOString(), profit: Math.round(profit * 100) / 100, bal }].slice(-50);
+  await db().from("signals").update({ meta: { ...meta, realized } }).eq("id", sig.id);
+  sig.meta = { ...meta, realized };
 }

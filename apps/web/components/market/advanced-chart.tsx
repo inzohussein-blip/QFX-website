@@ -176,17 +176,17 @@ export function AdvancedChart({
         <span className="px-2 text-sm font-bold">{symbol}</span>
         <span className="mx-1 h-5 w-px bg-border" />
         {(Object.keys(TF_HOURS) as Tf[]).map((x) => (
-          <button key={x} onClick={() => setTf(x)} className={cn("h-8 rounded-md px-2.5 text-[13px] font-semibold transition-colors hover:bg-secondary", tf === x ? "text-primary" : "text-foreground")}>
+          <button key={x} onClick={() => setTf(x)} className={cn("h-8 rounded-md px-2.5 text-[13px] font-semibold transition-colors hover:bg-secondary pointer-coarse:h-11", tf === x ? "text-primary" : "text-foreground")}>
             {x}
           </button>
         ))}
         <span className="mx-1 h-5 w-px bg-border" />
         {KINDS.filter((k) => !compactToolbar || k.k === "candles" || k.k === "area").map(({ k, icon: Icon, label }) => (
-          <button key={k} onClick={() => setKind(k)} title={label} aria-label={label} className={cn("grid h-8 w-8 place-items-center rounded-md hover:bg-secondary", kind === k ? "text-primary" : "text-foreground")}>
+          <button key={k} onClick={() => setKind(k)} title={label} aria-label={label} className={cn("grid h-8 w-8 place-items-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-secondary", kind === k ? "text-primary" : "text-foreground")}>
             <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} />
           </button>
         ))}
-        <button onClick={() => setFull((v) => !v)} className="ml-auto grid h-8 w-8 place-items-center rounded-md hover:bg-secondary" aria-label="ملء الشاشة" title="ملء الشاشة">
+        <button onClick={() => setFull((v) => !v)} className="ml-auto grid h-8 w-8 place-items-center rounded-md hover:bg-secondary pointer-coarse:h-11 pointer-coarse:w-11" aria-label="ملء الشاشة" title="ملء الشاشة">
           {full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </button>
       </div>

@@ -3,7 +3,8 @@
 import { BellRing, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { createMemberAlertAction, deleteMemberAlertAction, saveMemberPushAction, syncWatchlistAction } from "@/app/(site)/account/actions";
+import { createMemberAlertAction, deleteMemberAlertAction, syncWatchlistAction } from "@/app/(site)/account/actions";
+import { enableMemberPush } from "@/lib/push-client";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { SymbolLogo } from "@/components/market/symbol-logo";
@@ -51,11 +52,6 @@ export function MyWatchlist({ server, names }: { server: string[]; names: Record
   );
 }
 
-const b64ToBytes = (b64: string) => {
-  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
-  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-};
 
 export function PushButton() {
   const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -80,11 +76,8 @@ export function PushButton() {
         onClick={async () => {
           setState("busy");
           try {
-            if ((await Notification.requestPermission()) !== "granted") return setState("denied");
-            const reg = await navigator.serviceWorker.register("/sw.js");
-            await navigator.serviceWorker.ready;
-            const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key!) });
-            const r = await saveMemberPushAction(sub.toJSON() as never, navigator.userAgent);
+            const r = await enableMemberPush();
+            if (r.denied) return setState("denied");
             setMsg(r.message);
             setState(r.ok ? "on" : "off");
           } catch {

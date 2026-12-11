@@ -1,9 +1,10 @@
 // عامل الخدمة: تطبيق QFX (PWA) + إشعارات + كاش على جهاز الزائر (أقل طلبات للخادم)
-const OFFLINE_CACHE = "qfx-offline-v2";
+const OFFLINE_CACHE = "qfx-offline-v3";
+const DATA_CACHE = "qfx-data-v1";
 const STATIC_CACHE = "qfx-static-v2";
 const PAGES_CACHE = "qfx-pages-v2";
 const OFFLINE_URL = "/offline.html";
-const KEEP = [OFFLINE_CACHE, STATIC_CACHE, PAGES_CACHE];
+const KEEP = [OFFLINE_CACHE, STATIC_CACHE, PAGES_CACHE, DATA_CACHE];
 const MAX_PAGES = 30;
 
 self.addEventListener("install", (event) => {
@@ -49,6 +50,22 @@ self.addEventListener("fetch", (event) => {
         if (res.ok) c.put(req, res.clone());
         return res;
       }),
+    );
+    return;
+  }
+
+  // آخر التوصيات: من الشبكة دائماً، ونحفظ آخر نسخة لصفحة «لا يوجد اتصال»
+  if (url.origin === self.location.origin && url.pathname === "/api/live/signals") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && res.status === 200) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(DATA_CACHE).then((c) => c.put("/api/live/signals", copy)));
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match("/api/live/signals")) || Response.error()),
     );
     return;
   }

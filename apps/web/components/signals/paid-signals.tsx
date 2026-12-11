@@ -4,6 +4,7 @@ import type { Signal } from "@qfx/shared";
 import { Crown, Lock } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePoll } from "@/lib/use-poll";
 import { buttonVariants } from "@/components/ui/button";
 import { readMe } from "@/lib/use-user";
@@ -28,7 +29,7 @@ export function PaidSignals() {
   }, []);
   usePoll(() => loadPaid(setS), 120_000, { enabled: s.status === "paid" });
 
-  if (s.status === "loading") return null;
+  if (s.status === "loading") return <Skeleton className="h-24 w-full rounded-2xl" />;
   return (
     <section className="space-y-4 rounded-2xl border border-gold/30 bg-gold/5 p-5 md:p-6">
       <h2 className="flex items-center gap-2 text-lg font-bold">

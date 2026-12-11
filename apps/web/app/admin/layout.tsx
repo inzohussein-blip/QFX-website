@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AdminShell, type ShellNotification } from "@/components/admin/admin-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { getAdminContext, ROLE_LABEL } from "@/lib/admin/session";
-import { prefsKey } from "@/lib/admin/dashboard-layout";
+import { isSimpleMode, prefsKey } from "@/lib/admin/dashboard-layout";
 import { loadAdminSettings, loadState } from "@/lib/admin/settings";
 
 export const metadata: Metadata = { title: { default: "لوحة الإدارة", template: "%s | لوحة الإدارة" }, robots: { index: false, follow: false } };
@@ -64,7 +64,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       counts={counts}
       notifications={notifications}
       paused={settings.general.paused}
-      simple={Boolean((prefs.data?.value as { simple?: boolean } | null)?.simple)}
+      simple={isSimpleMode(prefs.data?.value, ctx.role)}
     >
       {children}
     </AdminShell>

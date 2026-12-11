@@ -1,6 +1,7 @@
 import { isSlotDue, type BotSettings } from "@qfx/shared";
 import { runAgenda, runEventAlerts, runEventResults, syncCalendar } from "../services/calendar";
 import { db } from "../db";
+import { getEnv } from "../env";
 import { runMemberAlerts, runPriceAlerts } from "./alerts";
 import { memoryPressure, readUsage } from "@qfx/shared/sysmon";
 import { messageAdmins, telegramAdmins } from "./approvals";
@@ -115,7 +116,31 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "news_digest", everyMin: 0, enabled: s.news.push_mode === "digest", run: runNewsDigestIfDue },
     { id: "db_backup", everyMin: 24 * 60, enabled: true, run: (_s, now) => runDbBackup(now) },
     { id: "sysmon", everyMin: 0, enabled: true, run: (_s, now) => checkMemory(now) },
+    { id: "uptime_web", everyMin: 5, enabled: Boolean(getEnv().siteUrl), run: () => checkWebUp() },
   ];
+}
+
+/** مراقبة الموقع: فشلان متتاليان → تنبيه تيليجرام للمشرفين، ثم رسالة عودة */
+async function checkWebUp() {
+  const base = getEnv().siteUrl;
+  let ok = false;
+  try {
+    const r = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(10_000) });
+    ok = r.ok;
+  } catch {
+    ok = false;
+  }
+  const st = await getState<{ fails?: number; alerted?: boolean }>("uptime_web", {});
+  if (ok) {
+    if (st.alerted) await telegramAdmins("✅ <b>الموقع عاد للعمل</b>");
+    if (st.fails || st.alerted) await setState("uptime_web", { fails: 0, alerted: false });
+    return { ok: true };
+  }
+  const fails = (st.fails ?? 0) + 1;
+  const alert = fails >= 2 && !st.alerted;
+  if (alert) await telegramAdmins(`⚠️ <b>الموقع لا يستجيب</b>\n${base}\nفشل الفحص ${fails} مرات متتالية — راجع Railway.`);
+  await setState("uptime_web", { fails, alerted: Boolean(st.alerted || alert) });
+  return { ok: false, fails };
 }
 
 async function runNewsDigestIfDue(s: BotSettings, now: Date) {

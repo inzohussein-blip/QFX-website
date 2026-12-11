@@ -1,6 +1,7 @@
 /** إقلاع خادم Node: ترحيلات قاعدة البيانات ثم تحديث الكاش (يُستورد من instrumentation.ts فقط) */
 import { createSql } from "@qfx/shared/pg-db";
 import { findMigrationsDir, migrate } from "@qfx/shared/pg-migrate";
+import { startBotWatch } from "./lib/uptime-watch";
 
 export async function onNodeStart() {
   const url = process.env.DATABASE_URL;
@@ -25,4 +26,6 @@ export async function onNodeStart() {
       }).catch((e) => console.error("[qfx-web] startup revalidate", e instanceof Error ? e.message : e));
     }, 3000).unref?.();
   }
+
+  startBotWatch();
 }

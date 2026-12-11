@@ -50,8 +50,10 @@ export function useWatchlist(onChange?: (list: string[]) => void) {
   const toggle = useCallback(
     (symbol: string) => {
       const cur = read();
-      const next = cur.includes(symbol) ? cur.filter((s) => s !== symbol) : [symbol, ...cur];
+      const adding = !cur.includes(symbol);
+      const next = adding ? [symbol, ...cur] : cur.filter((s) => s !== symbol);
       writeWatchlist(next);
+      if (adding) window.dispatchEvent(new CustomEvent("qfx:value", { detail: "watchlist" }));
       onChange?.(next);
     },
     [onChange],

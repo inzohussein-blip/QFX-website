@@ -28,6 +28,7 @@ export interface Signal {
   updated_at: string;
   strategy?: string | null;
   external_ref?: string | null;
+  meta?: Record<string, unknown> | null;
   access?: "free" | "paid";
 }
 

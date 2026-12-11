@@ -15,8 +15,8 @@ export const buttonVariants = cva(
         ghost: "hover:bg-secondary",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 px-3",
+        default: "h-10 px-4 py-2 pointer-coarse:h-11",
+        sm: "h-9 px-3 pointer-coarse:h-11",
         lg: "h-12 px-6 text-base",
         pill: "h-11 rounded-pill px-6 text-[15px]",
       },

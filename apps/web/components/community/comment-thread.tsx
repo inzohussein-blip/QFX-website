@@ -73,7 +73,7 @@ export function CommentThread({ target, targetId }: { target: "news" | "signal";
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
         aria-expanded={open}
       >
         <MessageCircle className="h-4 w-4" />
@@ -95,7 +95,7 @@ export function CommentThread({ target, targetId }: { target: "news" | "signal";
                     <span className="flex items-center gap-2">
                       {timeAgo(c.created_at)}
                       {c.mine && (
-                        <button onClick={() => remove(c.id)} className="hover:text-destructive">
+                        <button onClick={() => remove(c.id)} className="inline-flex min-h-11 items-center px-2 hover:text-destructive">
                           حذف
                         </button>
                       )}
@@ -130,7 +130,7 @@ export function CommentThread({ target, targetId }: { target: "news" | "signal";
                   disabled={sending || !body.trim()}
                   aria-label="إرسال"
                   className={cn(
-                    "grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground transition-opacity",
+                    "grid h-11 w-11 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground transition-opacity",
                     (sending || !body.trim()) && "opacity-50",
                   )}
                 >

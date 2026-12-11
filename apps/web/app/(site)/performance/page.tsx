@@ -6,6 +6,7 @@ import Link from "next/link";
 import { SymbolLogo } from "@/components/market/symbol-logo";
 import { PageTitle } from "@/components/page-title";
 import { EquityCurve } from "@/components/performance/equity-curve";
+import { PerformanceTabs } from "@/components/performance/performance-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { marketHref, marketOf } from "@/config/markets";
 import { getSignals } from "@/lib/data";
@@ -58,6 +59,7 @@ export default async function PerformancePage() {
           التوصيات الحية <ArrowLeft className="h-4 w-4" />
         </Link>
       </PageTitle>
+      <PerformanceTabs active="signals" />
 
       {demo && (
         <p className="flex items-center gap-2 rounded-lg bg-gold/10 px-4 py-2.5 text-sm text-gold">

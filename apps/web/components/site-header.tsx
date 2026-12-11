@@ -1,9 +1,10 @@
 "use client";
 
-import { Menu, Search, UserRound, X } from "lucide-react";
+import { ChevronLeft, Menu, Search, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { InstallMenuButton } from "@/components/pwa/install";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { useSiteLinks } from "@/components/site-links-provider";
@@ -69,30 +70,41 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-1.5">
-            <button onClick={openSymbolSearch} className="rounded-full p-2.5 hover:bg-secondary md:hidden" aria-label="بحث">
+            <button onClick={openSymbolSearch} className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary md:hidden" aria-label="بحث">
               <Search className="h-5 w-5" />
             </button>
             <ThemeToggle className="hidden sm:grid" />
             {user !== undefined && (
-              <Link href={account.href} className="hidden h-10 w-10 place-items-center rounded-full hover:bg-secondary sm:grid" aria-label={account.label} title={account.label}>
+              <Link href={account.href} className="hidden h-11 w-11 place-items-center rounded-full hover:bg-secondary sm:grid" aria-label={account.label} title={account.label}>
                 <UserRound className="h-5 w-5" />
               </Link>
             )}
             <Link href="/#join" className={cn(buttonVariants({ size: "pill" }), "hidden h-10 sm:inline-flex")}>
               ابدأ الآن
             </Link>
-            <button className="rounded-full p-2.5 hover:bg-secondary lg:hidden" aria-label="القائمة" onClick={() => setOpen((v) => !v)}>
+            <button className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary lg:hidden" aria-label="القائمة" onClick={() => setOpen((v) => !v)}>
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
         {open && (
           <nav className="container border-t border-border py-3 lg:hidden">
+            <a
+              href={links.joinHref}
+              target="_blank"
+              rel="noopener sponsored"
+              onClick={() => setOpen(false)}
+              className="mb-2 flex min-h-12 items-center justify-between rounded-xl bg-primary px-4 py-3 text-[16px] font-bold text-primary-foreground"
+            >
+              افتح حسابك عبر الوكالة
+              <ChevronLeft className="h-5 w-5" />
+            </a>
             {[...NAV, account].map((n) => (
               <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-[17px] font-semibold hover:bg-secondary">
                 {n.label}
               </Link>
             ))}
+            <InstallMenuButton className="mt-2" onDone={() => setOpen(false)} />
             <div className="mt-2 flex items-center justify-between px-3">
               {links.telegramUrl ? (
                 <a href={links.telegramUrl} target="_blank" rel="noopener" className="text-sm font-semibold text-primary">قناة تيليجرام</a>

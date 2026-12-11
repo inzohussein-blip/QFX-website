@@ -1,14 +1,13 @@
 "use client";
 
-import { CLOSED_STATUSES, DIRECTION_LABEL, STATUS_LABEL, type Signal } from "@qfx/shared";
+import { CLOSED_STATUSES, DIRECTION_LABEL, type Signal } from "@qfx/shared";
 import { useMemo, useState } from "react";
 import { LiveIndicator } from "@/components/live-indicator";
 import { SymbolLogo } from "@/components/market/symbol-logo";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useRealtimeTable } from "@/lib/use-realtime";
 import { cn, formatDateTime, formatPrice } from "@/lib/utils";
-import { SignalCard, statusVariant } from "./signal-card";
+import { SignalCard, StatusChip } from "./signal-card";
 import { marketHref } from "@/config/markets";
 
 type Tab = "open" | "history";
@@ -34,7 +33,7 @@ export function SignalsBoard({ initial, demo }: { initial: Signal[]; demo: boole
               key={key}
               onClick={() => setTab(key)}
               className={cn(
-                "h-9 rounded-pill px-4 text-sm font-semibold transition-colors",
+                "min-h-11 rounded-pill px-4 text-sm font-semibold transition-colors",
                 tab === key ? "bg-foreground text-background" : "bg-secondary text-foreground hover:bg-input/60",
               )}
             >
@@ -87,7 +86,7 @@ export function SignalsBoard({ initial, demo }: { initial: Signal[]; demo: boole
                   <td className="num">{formatPrice(s.stop_loss)}</td>
                   <td className="num">{formatPrice(s.take_profit_1)}</td>
                   <td>
-                    <Badge variant={statusVariant(s.status)}>{STATUS_LABEL[s.status]}</Badge>
+                    <StatusChip status={s.status} />
                   </td>
                   <td
                     className={cn(
