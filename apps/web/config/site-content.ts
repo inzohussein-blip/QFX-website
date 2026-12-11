@@ -134,7 +134,7 @@ export const TEXT_FIELDS: Record<string, [string, string, number]> = {
   "join.formTitle": ["الانضمام — عنوان النموذج", "2. أرسل بيانات التفعيل", 60],
   "legal.operator": ["القانوني — اسم المشغّل (الجهة المسؤولة عن الموقع)", "QFX", 120],
   "legal.location": ["القانوني — البلد/العنوان", "—", 160],
-  "legal.email": ["القانوني — بريد التواصل للخصوصية", "privacy@example.com", 120],
+  "legal.email": ["القانوني — بريد التواصل للخصوصية", "privacy@qfx-group.com", 120],
   "legal.updated": ["القانوني — تاريخ آخر تحديث للسياسات", "2026-11-12", 20],
   "footer.about": [
     "التذييل — نبذة",
