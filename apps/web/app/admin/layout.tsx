@@ -29,7 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ctx.db.from("posts").select("id", { count: "exact", head: true }).eq("status", "pending"),
     ctx.db.from("posts").select("id", { count: "exact", head: true }).in("status", ["failed", "partial"]).gte("created_at", since24),
     ctx.db.from("leads").select("id", { count: "exact", head: true }).eq("status", "new"),
-    ctx.db.from("task_runs").select("task, ok, error").neq("task", "_tick_lock"),
+    ctx.db.from("task_runs").select("task, ok, error, last_run_at").neq("task", "_tick_lock"),
     loadAdminSettings(ctx),
     loadState<{ at?: string }>(ctx, "backup", {}),
   ]);
@@ -42,7 +42,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (counts.leads) notifications.push({ href: "/admin/crm", text: `${counts.leads} طلب انضمام جديد`, tone: "info" });
   for (const t of failingTasks) notifications.push({ href: "/admin/system", text: `المهمة «${t.task}» متوقفة: ${t.error ?? ""}`.slice(0, 120), tone: "bad" });
   if (!settings.destinations.length) notifications.push({ href: "/admin/settings#destinations", text: "لم تُضف قنوات نشر بعد", tone: "warn" });
-  if (ctx.role === "admin" && (!backup.at || Date.now() - new Date(backup.at).getTime() > 7 * 86400_000)) {
+  // النسخ اليومية التلقائية (مهمة db_backup في البوت) تغني عن التنزيل اليدوي ما دامت ناجحة
+  const auto = (tasks.data ?? []).find((t) => t.task === "db_backup");
+  const autoOk = auto?.ok === true && auto.last_run_at && Date.now() - new Date(auto.last_run_at).getTime() < 3 * 86400_000;
+  if (ctx.role === "admin" && !autoOk && (!backup.at || Date.now() - new Date(backup.at).getTime() > 7 * 86400_000)) {
     notifications.push({ href: "/admin/backup", text: "مرّ أكثر من 7 أيام بدون نسخة احتياطية", tone: "warn" });
   }
 

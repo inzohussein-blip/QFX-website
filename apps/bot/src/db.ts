@@ -27,6 +27,12 @@ export async function migrateOnBoot(): Promise<void> {
   if (applied.length) console.log(`[qfx-bot] migrations applied: ${applied.join(", ")}`);
 }
 
+/** اتصال SQL الخام (للنسخ الاحتياطي) — null في الاختبارات */
+export function rawSql() {
+  db();
+  return pg?.sql ?? null;
+}
+
 /** للاختبارات فقط: استبدال العميل بقاعدة وهمية */
 export function setDbForTests(fake: unknown) {
   client = fake as Db;

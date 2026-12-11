@@ -11,6 +11,7 @@ import { runViews } from "./views";
 import { runStrategies, trackStrategySignals } from "./strategies";
 import { publishPost } from "./publish";
 import { runRetention } from "./retention";
+import { runDbBackup } from "./db-backup";
 import { runArticleNotify, runSubscriptions } from "./clients";
 import { flushRevalidate } from "../services/web-revalidate";
 import { runWeekly } from "./weekly";
@@ -95,6 +96,7 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "article_notify", everyMin: 0, enabled: true, run: (_s, now) => runArticleNotify(now) },
     { id: "subscriptions", everyMin: 60, enabled: true, run: (s, now) => runSubscriptions(s, now) },
     { id: "retention", everyMin: 24 * 60, enabled: true, run: (_s, now) => runRetention(now) },
+    { id: "db_backup", everyMin: 24 * 60, enabled: true, run: (_s, now) => runDbBackup(now) },
   ];
 }
 
