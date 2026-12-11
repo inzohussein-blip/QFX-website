@@ -60,8 +60,29 @@ export function fillTemplate(body: string, values: Record<string, string> = {}):
  */
 export function sanitizeTelegramHtml(html: string): string {
   const escaped = String(html).replace(/&(?!(?:amp|lt|gt|quot|#39);)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return escaped
+  const restored = escaped
     .replace(/&lt;(\/?)(b|strong|i|em|u|s|code|pre|blockquote)&gt;/g, "<$1$2>")
     .replace(/&lt;a href="(https?:\/\/[^"<>\s]+)"&gt;/g, '<a href="$1">')
     .replace(/&lt;\/a&gt;/g, "</a>");
+  return balanceTags(restored);
+}
+
+/**
+ * تيليجرام يرفض الرسالة كلها إذا كان فيها وسم إغلاق بلا فتح أو وسم مفتوح بلا إغلاق.
+ * الإغلاق اليتيم يُهرَّب نصاً، والمفتوح يُغلق في النهاية.
+ */
+function balanceTags(html: string): string {
+  const stack: string[] = [];
+  const out = html.replace(/<(\/?)([a-z]+)(?: [^>]*)?>/g, (tag, close: string, name: string) => {
+    if (!close) {
+      stack.push(name);
+      return tag;
+    }
+    const at = stack.lastIndexOf(name);
+    if (at === -1) return tag.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    // أغلق ما فُتح بعده أولاً حتى يبقى التداخل صحيحاً
+    const inner = stack.splice(at).slice(1).reverse().map((n) => `</${n}>`).join("");
+    return inner + tag;
+  });
+  return out + stack.reverse().map((n) => `</${n}>`).join("");
 }

@@ -1,6 +1,6 @@
 // بوتات التحليل (التشغيل الحي): بعد إغلاق كل شمعة تُفحص الاستراتيجيات المفعّلة، والإشارة تُتابع حتى الهدف أو الوقف
 import {
-  buildLevels, calcPips, computeRows, currenciesOf, escapeHtml, inSession, localParts, STRATEGIES, TF_LABEL, TF_MS,
+  buildLevels, calcPips, computeRows, currenciesOf, escapeHtml, higherTrendSeries, inSession, signalStrength, localParts, STRATEGIES, TF_LABEL, TF_MS,
   type Bar, type BotSettings, type Signal, type StrategyConfig, type StrategyId, type Timeframe,
 } from "@qfx/shared";
 import { createExternalSignal, postSignalNote, updateSignal } from "../services/signals";
@@ -73,6 +73,7 @@ export async function runStrategies(s: BotSettings, now = new Date(), opts: { fo
       const c = rows.at(-1)!;
       const p = rows.at(-2)!;
       if (!opts.force && c.time <= last) continue;
+      const higher = higherTrendSeries(bars, tf).at(-1) ?? null;
       st.last[key] = c.time;
 
       for (const cfg of enabled.filter((x) => x.tf === tf)) {
@@ -82,6 +83,9 @@ export async function runStrategies(s: BotSettings, now = new Date(), opts: { fo
         const skip = (reason: string) => skipped.push({ at: now.toISOString(), strategy: cfg.id, symbol, dir, reason });
         if (!inSession(cfg.session, c.time * 1000)) { skip("خارج الجلسة"); continue; }
         if (cfg.confirm && STRATEGIES[cfg.confirm as StrategyId]?.rule(c, p) !== dir) { skip(`لم تؤكدها ${STRATEGIES[cfg.confirm as StrategyId]?.name ?? cfg.confirm}`); continue; }
+        if (cfg.higher_tf && higher && higher !== dir) { skip("الفريم الأعلى عكس الاتجاه"); continue; }
+        const strength = signalStrength(c, dir);
+        if (cfg.strong_only && strength !== "strong") { skip("الإشارة ليست قوية"); continue; }
         const near = await newsNear(symbol, now.getTime(), cfg.avoid_news_min);
         if (near) { skip(`قرب خبر قوي: ${near.title}`); continue; }
         const { data: openSame } = await db().from("signals").select("id").eq("strategy", cfg.id).eq("symbol", symbol).in("status", ["open", "pending"]).limit(1);
@@ -117,11 +121,11 @@ export async function runStrategies(s: BotSettings, now = new Date(), opts: { fo
             stop_loss: lv.sl,
             take_profit_1: lv.tp1,
             take_profit_2: lv.tp2,
-            notes: `${strat.desc} • إطار ${TF_LABEL[tf]} • المخاطرة ${lv.risk_pips} نقطة`,
+            notes: `${strat.desc} • إطار ${TF_LABEL[tf]} • قوة ${strength === "strong" ? "قوية 💪" : "متوسطة"} • المخاطرة ${lv.risk_pips} نقطة`,
             source: "strategy",
             external_ref: `strat:${cfg.id}:${symbol}:${c.time}`,
             strategy: strat.name,
-            meta: { strategy_id: cfg.id, tf, tp1_hit: false, bar_time: c.time },
+            meta: { strategy_id: cfg.id, tf, tp1_hit: false, bar_time: c.time, strength },
           },
           cfg.publish,
           photo,

@@ -81,3 +81,11 @@ test("toBuckets folds 15-minute points into 4-hour candles", async () => {
   assert.equal(out[0].high, 16);
   assert.equal(out[1].low, 15);
 });
+
+test("sanitizeTelegramHtml يوازن الوسوم حتى لا يرفضها تيليجرام", async () => {
+  const { sanitizeTelegramHtml } = await import("./markup");
+  assert.equal(sanitizeTelegramHtml('<b onclick="x">b</b>'), '&lt;b onclick="x"&gt;b&lt;/b&gt;');
+  assert.equal(sanitizeTelegramHtml("<b>x"), "<b>x</b>");
+  assert.equal(sanitizeTelegramHtml("<b><i>x</b>"), "<b><i>x</i></b>");
+  assert.equal(sanitizeTelegramHtml('<a href="https://a.com">l</a> <b>ok</b>'), '<a href="https://a.com">l</a> <b>ok</b>');
+});

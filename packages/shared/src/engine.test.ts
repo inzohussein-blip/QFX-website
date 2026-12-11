@@ -94,7 +94,7 @@ test("sanitizeTelegramHtml keeps telegram tags only", async () => {
   const { sanitizeTelegramHtml } = await import("./index");
   assert.equal(
     sanitizeTelegramHtml('<b>ok</b> <img src=x onerror=alert(1)> <a href="https://a.com">l</a> <a href="javascript:x">j</a> a &amp; b'),
-    '<b>ok</b> &lt;img src=x onerror=alert(1)&gt; <a href="https://a.com">l</a> &lt;a href="javascript:x"&gt;j</a> a &amp; b',
+    '<b>ok</b> &lt;img src=x onerror=alert(1)&gt; <a href="https://a.com">l</a> &lt;a href="javascript:x"&gt;j&lt;/a&gt; a &amp; b',
   );
 });
 

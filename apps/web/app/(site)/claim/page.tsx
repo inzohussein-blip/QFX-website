@@ -16,7 +16,9 @@ async function claim(form: FormData) {
   if (!db || !/^[\w-]{20,64}$/.test(t)) redirect("/claim?e=invalid");
   const { data } = await db.from("leads").select("id, public_id, full_name, recovery_expires").eq("recovery_hash", sha256(`link:${t}`)).maybeSingle();
   if (!data || !data.recovery_expires || new Date(data.recovery_expires).getTime() < Date.now()) redirect("/claim?e=expired");
-  await db.from("leads").update({ recovery_hash: null, recovery_expires: null }).eq("id", data.id);
+  // الرابط لمرة واحدة: التحديث المشروط يمنع استعماله من جهازين بنفس اللحظة
+  const { data: used } = await db.from("leads").update({ recovery_hash: null, recovery_expires: null }).eq("id", data.id).eq("recovery_hash", sha256(`link:${t}`)).select("id");
+  if (!used?.length) redirect("/claim?e=expired");
   await attachDevice(data);
   redirect("/account");
 }

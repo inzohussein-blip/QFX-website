@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildLevels, computeRows, demoBars, inSession, simulate, STRATEGIES, STRATEGY_IDS, type Bar } from "./strategies";
+import { buildLevels, computeRows, demoBars, higherTrendSeries, inSession, signalStrength, simulate, STRATEGIES, STRATEGY_IDS, type Bar, type Row } from "./strategies";
 
 test("indicators: EMA20 seed equals SMA20, RSI within 0..100, ATR positive", () => {
   const bars: Bar[] = Array.from({ length: 60 }, (_, i) => [i * 3600, 100 + i, 101 + i, 99 + i, 100 + i]);
@@ -43,4 +43,21 @@ test("inSession uses UTC hours", () => {
   assert.equal(inSession("london", Date.UTC(2026, 0, 5, 8)), true);
   assert.equal(inSession("london", Date.UTC(2026, 0, 5, 17)), false);
   assert.equal(inSession("all", Date.UTC(2026, 0, 5, 23)), true);
+});
+
+test("اتجاه الفريم الأعلى يُبنى من الشموع نفسها ولا يسبق الإغلاق", () => {
+  const up: Bar[] = Array.from({ length: 300 * 4 }, (_, i) => [i * 3600, 1 + i * 0.001, 1 + i * 0.001, 1 + i * 0.001, 1 + i * 0.001]);
+  const s = higherTrendSeries(up, "1h");
+  assert.equal(s.length, up.length);
+  assert.equal(s[10], null); // قبل اكتمال 50 شمعة أعلى
+  assert.equal(s.at(-1), "buy");
+  const down: Bar[] = up.map(([t, , , , c]) => [t, 3 - c, 3 - c, 3 - c, 3 - c]);
+  assert.equal(higherTrendSeries(down, "1h").at(-1), "sell");
+});
+
+test("قوة الإشارة", () => {
+  const row = { time: 0, open: 1, high: 1, low: 1, close: 2, ADX: 30, EMA200: 1 } as unknown as Row;
+  assert.equal(signalStrength(row, "buy"), "strong");
+  assert.equal(signalStrength(row, "sell"), "normal");
+  assert.equal(signalStrength({ ...row, ADX: 10 } as Row, "buy"), "normal");
 });

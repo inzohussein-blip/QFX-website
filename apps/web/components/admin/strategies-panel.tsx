@@ -161,6 +161,10 @@ function StrategyCard({
           <div className="mt-3">
             <Switch checked={cfg.publish} disabled={!canEdit} onChange={(publish) => set({ publish })} label="نشر الإشارات في القناة" description="عند الإطفاء تُسجّل وتُتابع بصمت (لتقييم الاستراتيجية قبل نشرها)" />
           </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Switch checked={Boolean(cfg.higher_tf)} disabled={!canEdit} onChange={(higher_tf) => set({ higher_tf })} label="تأكيد الفريم الأعلى" description="لا تنزل الإشارة إلا إذا كان اتجاه الفريم الأعلى (المتوسط 50) بنفس اتجاهها" />
+            <Switch checked={Boolean(cfg.strong_only)} disabled={!canEdit} onChange={(strong_only) => set({ strong_only })} label="الإشارات القوية فقط" description="ADX فوق 25 والسعر بنفس جهة المتوسط 200" />
+          </div>
           <Backtest id={cfg.id as StrategyId} symbols={symbols} canEdit={canEdit} />
         </div>
       )}

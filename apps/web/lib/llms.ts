@@ -11,7 +11,7 @@ import { htmlToText } from "./sanitize";
  */
 export async function buildLlms(full: boolean): Promise<string> {
   const base = siteUrl();
-  const [articles, content] = await Promise.all([getPublishedArticles({ limit: full ? 100 : 20 }), getSiteContent()]);
+  const [articles, content] = await Promise.all([getPublishedArticles({ limit: full ? 100 : 20, withBody: full }), getSiteContent()]);
   const L: string[] = [];
   L.push(`# ${SITE.name} (${SITE.alternateName})`, "", `> ${SITE.tagline}`, "", SITE.description, "");
   L.push("مهم: QFX وكيل معرّف (IB) وليست شركة وساطة؛ الحسابات والأموال لدى الوسيط المرخّص، ولا تُرسل أموال إلى QFX. التوصيات تعليمية ولا تضمن الربح.", "");

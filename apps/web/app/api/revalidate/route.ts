@@ -1,5 +1,8 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { createHash, timingSafeEqual } from "node:crypto";
+
+const digest = (v: string) => createHash("sha256").update(v).digest();
 import { ALL_TAGS } from "@/lib/cache-tags";
 
 /**
@@ -9,7 +12,7 @@ import { ALL_TAGS } from "@/lib/cache-tags";
  */
 export async function POST(req: Request) {
   const secret = process.env.REVALIDATE_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ ok: false }, { status: 401 });
+  if (!secret || !timingSafeEqual(digest(req.headers.get("authorization") ?? ""), digest(`Bearer ${secret}`))) return NextResponse.json({ ok: false }, { status: 401 });
   let body: { tags?: unknown; all?: unknown } = {};
   try {
     body = await req.json();

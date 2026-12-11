@@ -175,6 +175,8 @@ export interface StrategyConfig {
   avoid_news_min: number; // تجنّب الإشارات قرب الأخبار القوية لعملات الرمز (0 = بدون)
   session: "all" | "asia" | "london" | "ny" | "overlap";
   confirm: string | null; // تأكيد من استراتيجية ثانية بنفس الاتجاه
+  higher_tf?: boolean; // لا تنزل إلا مع اتجاه الفريم الأعلى
+  strong_only?: boolean; // الإشارات القوية فقط (ADX ≥ 25 وبجهة المتوسط 200)
 }
 
 export const DEFAULT_SETTINGS: BotSettings = {
@@ -277,6 +279,8 @@ export const DEFAULT_SETTINGS: BotSettings = {
       avoid_news_min: 30,
       session: "all" as const,
       confirm: null,
+      higher_tf: false,
+      strong_only: false,
     })),
   },
   templates: DEFAULT_POST_TEMPLATES,

@@ -35,7 +35,11 @@ export async function POST(req: Request) {
     .insert({ author_id: me.id, author_name: me.full_name.split(" ")[0]!.slice(0, 40), [column]: b!.id, body: text })
     .select("id, author_name, body, created_at")
     .single();
-  if (error) return Response.json({ error: /rate_limited/.test(error.message) ? "rate" : "failed" }, { status: 429 });
+  if (error) {
+    const rate = /rate_limited/.test(error.message);
+    if (!rate) console.error("[comments]", error.message);
+    return Response.json({ error: rate ? "rate" : "failed" }, { status: rate ? 429 : 500 });
+  }
   return Response.json({ comment: { ...data, mine: true } }, { headers: NO_STORE });
 }
 

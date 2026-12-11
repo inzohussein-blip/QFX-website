@@ -201,6 +201,8 @@ export function cleanSection<K extends SettingsKey>(key: K, raw: unknown): BotSe
             avoid_news_min: clampInt(c.avoid_news_min, 0, 240, 30),
             session: (["all", "asia", "london", "ny", "overlap"] as const).includes(c.session) ? c.session : "all",
             confirm: c.confirm && c.confirm !== d.id && defaults.some((x) => x.id === c.confirm) ? c.confirm : null,
+            higher_tf: Boolean(c.higher_tf),
+            strong_only: Boolean(c.strong_only),
           };
         }),
       } as BotSettings[K];

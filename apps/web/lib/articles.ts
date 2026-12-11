@@ -103,13 +103,16 @@ export function demoArticlesDb(): any {
 
 const isLive = (a: Article) => a.status === "published" && !!a.published_at && a.published_at <= new Date().toISOString();
 
-async function _getPublishedArticles(opts: { category?: string; limit?: number } = {}): Promise<Article[]> {
+/** أعمدة القوائم: بدون نص المقال (أكبر عمود) — يُجلب فقط عند الحاجة (صفحة المقال وllms-full) */
+const LIST_COLS = "id, slug, title, excerpt, cover_url, category, tags, status, featured, seo_title, seo_description, reading_minutes, author_name, published_at, created_at, updated_at";
+
+async function _getPublishedArticles(opts: { category?: string; limit?: number; withBody?: boolean } = {}): Promise<Article[]> {
   const sb = reader();
   if (!sb) return [];
-  let q = sb.from("articles").select("*").eq("status", "published");
+  let q = sb.from("articles").select(opts.withBody ? "*" : LIST_COLS).eq("status", "published");
   if (opts.category) q = q.eq("category", opts.category);
   const { data } = await q.order("published_at", { ascending: false }).limit(opts.limit ?? 50);
-  return ((data ?? []) as Article[]).filter(isLive);
+  return ((data ?? []) as Article[]).map((a) => ({ ...a, body_html: a.body_html ?? "" })).filter(isLive);
 }
 
 async function _getArticleBySlug(slug: string): Promise<Article | null> {
@@ -124,7 +127,7 @@ async function _getArticleBySlug(slug: string): Promise<Article | null> {
 const cachedList = unstable_cache(_getPublishedArticles, ["articles-list"], { tags: [TAGS.articles], revalidate: 3600 });
 const cachedOne = unstable_cache(_getArticleBySlug, ["article"], { tags: [TAGS.articles], revalidate: 3600 });
 
-export function getPublishedArticles(opts: { category?: string; limit?: number } = {}): Promise<Article[]> {
+export function getPublishedArticles(opts: { category?: string; limit?: number; withBody?: boolean } = {}): Promise<Article[]> {
   return isDbConfigured ? cachedList(opts) : _getPublishedArticles(opts);
 }
 

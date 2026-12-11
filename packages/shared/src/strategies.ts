@@ -288,6 +288,46 @@ export function buildLevels(symbol: string, dir: Dir, c: Row, cfg: StrategyRisk)
 
 export const EXPIRE_BARS = 48;
 
+/** الفريم الأعلى لكل إطار (يُبنى من نفس الشموع بدون طلب إضافي من مزوّد الأسعار) */
+export const HIGHER_TF_SEC: Record<Timeframe, number> = { "15min": 3600, "1h": 4 * 3600, "4h": 86400 };
+
+/**
+ * اتجاه الفريم الأعلى لكل شمعة: نجمع الشموع إلى إطار أعلى ونقارن إغلاق آخر شمعة أعلى مكتملة بمتوسطها 50.
+ * null = بيانات غير كافية (الفلتر لا يمنع حينها).
+ */
+export function higherTrendSeries(bars: Bar[], tf: Timeframe): (Dir | null)[] {
+  const span = HIGHER_TF_SEC[tf];
+  const k = 2 / 51;
+  const out: (Dir | null)[] = [];
+  const closes: number[] = [];
+  let emaV: number | null = null;
+  let group: number | null = null;
+  let groupClose = 0;
+  let trend: Dir | null = null;
+  for (const b of bars) {
+    const g = Math.floor(b[0] / span);
+    if (group !== null && g !== group) {
+      // اكتملت شمعة الفريم الأعلى السابقة
+      closes.push(groupClose);
+      if (closes.length === 50) emaV = closes.reduce((a, x) => a + x, 0) / 50;
+      else if (emaV !== null) emaV = groupClose * k + emaV * (1 - k);
+      trend = emaV === null ? null : groupClose > emaV ? "buy" : groupClose < emaV ? "sell" : null;
+    }
+    group = g;
+    groupClose = b[4];
+    out.push(trend);
+  }
+  return out;
+}
+
+/** قوة الإشارة: «قوية» إذا الاتجاه قوي (ADX ≥ 25) والسعر بنفس جهة المتوسط 200 */
+export function signalStrength(c: Row, dir: Dir): "strong" | "normal" {
+  const adx = c.ADX as number | null;
+  const e200 = c.EMA200 as number | null;
+  if (adx === null || e200 === null || adx < 25) return "normal";
+  return (dir === "buy" ? c.close > e200 : c.close < e200) ? "strong" : "normal";
+}
+
 export interface BacktestTrade {
   dir: Dir;
   entry: number;
@@ -323,12 +363,13 @@ export interface BacktestResult {
 export function simulate(
   id: StrategyId,
   bars: Bar[],
-  cfg: StrategyRisk & { session: string; confirm?: string | null; tf: Timeframe },
+  cfg: StrategyRisk & { session: string; confirm?: string | null; tf: Timeframe; higher_tf?: boolean; strong_only?: boolean },
   symbol: string,
 ): BacktestResult {
   const strat = STRATEGIES[id];
   if (!strat) throw new Error("الاستراتيجية غير موجودة");
   const rows = computeRows(bars);
+  const higher = cfg.higher_tf ? higherTrendSeries(bars, cfg.tf) : null;
   const trades: (BacktestTrade & { tp1: number; sl: number; tp1Hit?: boolean; i: number; tp2: number })[] = [];
   let open: (typeof trades)[number] | null = null;
   const ps = pipSize(symbol);
@@ -360,6 +401,8 @@ export function simulate(
     const dir = strat.rule(c, rows[i - 1]);
     if (!dir) continue;
     if (cfg.confirm && STRATEGIES[cfg.confirm as StrategyId]?.rule(c, rows[i - 1]) !== dir) continue;
+    if (higher && higher[i] && higher[i] !== dir) continue;
+    if (cfg.strong_only && signalStrength(c, dir) !== "strong") continue;
     const lv = buildLevels(symbol, dir, c, cfg);
     open = { dir, entry: lv.entry, sl: lv.sl, tp1: lv.tp1, tp2: lv.tp2, at: c.time, i, exit: 0, result: "expired", pips: 0, closedAt: 0 };
   }
