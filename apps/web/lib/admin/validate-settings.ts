@@ -1,5 +1,5 @@
 import "server-only";
-import { DEFAULT_SETTINGS, deepMerge, DESTINATION_LANGS, isValidTime, POLICY_KINDS, POST_KIND_LABEL, type BotSettings, type SettingsKey } from "@qfx/shared";
+import { DEFAULT_SETTINGS, deepMerge, DESTINATION_LANGS, EMOJI_THEMES, NEWS_STYLES, PAIRS, isValidTime, POLICY_KINDS, POST_KIND_LABEL, type BotSettings, type SettingsKey } from "@qfx/shared";
 
 const clampInt = (v: unknown, min: number, max: number, d: number) => {
   const n = Math.round(Number(v));
@@ -160,6 +160,22 @@ export function cleanSection<K extends SettingsKey>(key: K, raw: unknown): BotSe
         symbols: words(m.symbols).map((x) => x.toUpperCase().replace(/[^A-Z0-9.]/g, "")).filter(Boolean).slice(0, 30),
       } as BotSettings[K];
     }
+    case "news_style": {
+      const n = v as BotSettings["news_style"];
+      const pairs = [...new Set(Array.isArray(n.pairs) ? n.pairs.filter((p) => typeof p === "string" && p in PAIRS) : [])].slice(0, 12);
+      return {
+        style: n.style in NEWS_STYLES ? n.style : "classic",
+        theme: n.theme in EMOJI_THEMES ? n.theme : "classic",
+        header: str(n.header, 200).trim(),
+        footer: str(n.footer, 200).trim(),
+        openers: Boolean(n.openers),
+        auto_breaking: Boolean(n.auto_breaking),
+        pairs,
+        pairs_only: Boolean(n.pairs_only) && pairs.length > 0,
+      } as BotSettings[K];
+    }
+    case "scenarios":
+      throw new Error("السيناريوهات تُحفظ من صفحتها");
     case "strategies": {
       const st = v as BotSettings["strategies"];
       const defaults = DEFAULT_SETTINGS.strategies.list;

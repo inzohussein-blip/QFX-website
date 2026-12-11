@@ -1,3 +1,5 @@
+import type { Scenario } from "./scenarios";
+import { DEFAULT_NEWS_STYLE, type NewsStyleSettings } from "./news-style";
 // إعدادات البوت المحفوظة في جدول settings (مفتاح لكل قسم). اللوحة تعدّلها والبوت يقرأها كل دورة.
 import { DEFAULT_POST_TEMPLATES, type PostTemplate } from "./markup";
 
@@ -153,6 +155,10 @@ export interface BotSettings {
   };
   templates: PostTemplate[];
   holidays: { date: string; name: string }[]; // MM-DD
+  /** أتمتة: حدث ← شروط ← أفعال (صفحة «السيناريوهات») */
+  scenarios: Scenario[];
+  /** شكل الخبر في القناة وهويتها و«يؤثر على» */
+  news_style: NewsStyleSettings;
 }
 
 export interface StrategyConfig {
@@ -274,6 +280,8 @@ export const DEFAULT_SETTINGS: BotSettings = {
     })),
   },
   templates: DEFAULT_POST_TEMPLATES,
+  scenarios: [],
+  news_style: DEFAULT_NEWS_STYLE,
   holidays: [
     { date: "12-25", name: "عيد الميلاد" },
     { date: "01-01", name: "رأس السنة" },

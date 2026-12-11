@@ -1,5 +1,5 @@
 import {
-  Link2, Contact, Filter,
+  Link2, Contact, Filter, Zap, Network,
   Activity, BarChart3, BookOpen, Bell, Bot, CandlestickChart, MessagesSquare, CalendarDays, DatabaseBackup, FileClock, GitBranch, Home, Image, Inbox, LineChart,
   Newspaper, PanelsTopLeft, PenSquare, Settings, ShieldCheck, Users, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
@@ -17,6 +17,7 @@ export interface NavItem {
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "نظرة عامة", icon: Home, group: "اللوحة", keywords: "overview dashboard" },
   { href: "/admin/flow", label: "التدفق والسجل", icon: Workflow, group: "اللوحة", badge: "failed", keywords: "flow log سجل" },
+  { href: "/admin/flow-map", label: "خريطة المسار", icon: Network, group: "اللوحة", keywords: "map flow pipeline خريطة مسار مصادر قنوات" },
   { href: "/admin/review", label: "المراجعة والموافقة", icon: Inbox, group: "اللوحة", badge: "pending", keywords: "review approval موافقة" },
   { href: "/admin/compose", label: "منشور جديد", icon: PenSquare, group: "النشر", keywords: "post new compose كتابة" },
   { href: "/admin/articles", label: "المقالات", icon: BookOpen, group: "النشر", keywords: "blog articles مدونة مقالات" },
@@ -33,6 +34,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/contact", label: "الروابط والتواصل", icon: Contact, group: "الإعدادات", keywords: "contact whatsapp telegram email broker referral واتساب بريد وسيط إحالة تواصل قناة" },
   { href: "/admin/site", label: "محتوى الموقع", icon: PanelsTopLeft, group: "الإعدادات", keywords: "content texts sections cms نصوص أقسام ترتيب" },
   { href: "/admin/settings", label: "الإعدادات", icon: Settings, group: "الإعدادات", keywords: "settings destinations sources مصادر أماكن" },
+  { href: "/admin/scenarios", label: "السيناريوهات", icon: Zap, group: "الإعدادات", keywords: "scenarios automation n8n webhook أتمتة سيناريو شروط" },
   { href: "/admin/rules", label: "القواعد والقوالب", icon: GitBranch, group: "الإعدادات", keywords: "rules policy templates سياسة كلمات" },
   { href: "/admin/media", label: "مكتبة الصور", icon: Image, group: "الإعدادات", keywords: "media images صور" },
   { href: "/admin/system", label: "صحة النظام", icon: Activity, group: "النظام", keywords: "system health status حالة" },
@@ -44,6 +46,7 @@ export const ADMIN_NAV: NavItem[] = [
 export const QUICK_ACTIONS = [
   { href: "/admin/compose", label: "اكتب منشوراً جديداً", icon: PenSquare },
   { href: "/admin/signals#new", label: "أرسل توصية", icon: BarChart3 },
+  { href: "/admin/flow-map", label: "خريطة المسار", icon: Network, group: "اللوحة", keywords: "map flow pipeline خريطة مسار مصادر قنوات" },
   { href: "/admin/review", label: "راجع المنشورات المعلّقة", icon: Inbox },
   { href: "/admin/system", label: "شغّل المهام الآن", icon: ShieldCheck },
 ];

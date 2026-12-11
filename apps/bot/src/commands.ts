@@ -250,7 +250,7 @@ export function registerCommands(bot: Bot) {
       .insert({
         kind: "manual",
         status: "scheduled",
-        body: parsed.body,
+        body: parsed.body || "\u200c", // صورة بلا نص (العمود لا يقبل نصاً فارغاً)
         photo_url,
         disclaimer: parsed.analysis,
         scheduled_at: (parsed.at ?? new Date()).toISOString(),

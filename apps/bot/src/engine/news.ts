@@ -1,4 +1,4 @@
-import { NEWS_CATEGORIES, categorize, categoryTags, scoreNews, type BotSettings } from "@qfx/shared";
+import { NEWS_CATEGORIES, PAIRS, categorize, categoryTags, formatNews, impactFor, scoreNews, type BotSettings } from "@qfx/shared";
 import { db } from "../db";
 import { getState, setState } from "./config";
 import { isArabic, translate } from "./fetch";
@@ -34,14 +34,22 @@ export async function checkSources(s: BotSettings): Promise<SourceReport[]> {
 const categoryOn = (s: BotSettings, id: string) =>
   s.news.categories[id] ?? NEWS_CATEGORIES.find((c) => c.id === id)?.on ?? false;
 
-function buildBody(item: NewsItem, title: string, summary: string, src: NewsSource, cats: string[], s: BotSettings) {
-  const lines = [`📰 **${title}**`];
-  if (summary && summary !== title) lines.push("", summary.length > 400 ? `${summary.slice(0, 400)}…` : summary);
-  const meta: string[] = [];
-  if (s.news.show_tags) meta.push(...categoryTags(cats));
-  if (meta.length) lines.push("", meta.join(" "));
-  if (s.news.show_source) lines.push(item.link ? `المصدر: [${src.label}](${item.link})` : `المصدر: ${src.label}`);
-  return lines.join("\n");
+function buildBody(item: NewsItem, title: string, summary: string, src: NewsSource, cats: string[], s: BotSettings, score: number, breaking: boolean) {
+  return formatNews(
+    {
+      title,
+      summary: summary || "",
+      tags: categoryTags(cats),
+      source: src.label,
+      link: item.link || null,
+      raw: `${item.title} ${item.summary ?? ""}`,
+      score,
+      breaking,
+      key: item.key,
+    },
+    s.news_style,
+    { showTags: s.news.show_tags, showSource: s.news.show_source },
+  );
 }
 
 /**
@@ -117,7 +125,7 @@ export async function runNews(s: BotSettings, now = new Date()) {
     const base = {
       kind: "news" as const,
       title,
-      body: buildBody(c.item, title, summary, c.src, enabled.length ? enabled : cats, s),
+      body: buildBody(c.item, title, summary, c.src, enabled.length ? enabled : cats, s, sc.score, sc.drivers.includes("breaking")),
       photo_url: c.item.image,
       source: c.src.label,
       source_url: c.item.link,
@@ -127,11 +135,24 @@ export async function runNews(s: BotSettings, now = new Date()) {
       policy: "news" as const,
       dedupe: true,
       breaking: sc.drivers.includes("breaking"),
+      scenario: {
+        trigger: "news" as const,
+        fields: {
+          score: sc.score,
+          category: cats,
+          pairs: impactFor({ raw, title }, Object.keys(PAIRS)).map((x) => x.pair),
+          source: c.src.label,
+          title: `${title} ${c.item.title}`,
+          breaking: sc.drivers.includes("breaking") ? "yes" : "no",
+        },
+      },
     };
-    if (!enabled.length) {
+    // «أزواجك فقط»: الخبر الذي لا يؤثر على أي زوج من أزواجك يبقى مفلتراً (يمكن نشره يدوياً)
+    const offPairs = s.news_style.pairs_only && s.news_style.pairs.length > 0 && !impactFor({ raw, title }, s.news_style.pairs).length;
+    if (!enabled.length || offPairs) {
       // خارج الأنواع المختارة: يُحفظ كمفلتر (يظهر بسجل التدفق ويمكن نشره يدوياً)
-      const { policy: _p, dedupe: _d, breaking: _b, ...row } = base;
-      await db().from("posts").insert({ ...row, status: "filtered", reason: cats.length ? "النوع مطفي" : "خارج الأنواع المختارة" });
+      const { policy: _p, dedupe: _d, breaking: _b, scenario: _s, ...row } = base;
+      await db().from("posts").insert({ ...row, status: "filtered", reason: offPairs && enabled.length ? "لا يؤثر على أزواجك" : cats.length ? "النوع مطفي" : "خارج الأنواع المختارة" });
       outcomes.filtered = (outcomes.filtered ?? 0) + 1;
       continue;
     }

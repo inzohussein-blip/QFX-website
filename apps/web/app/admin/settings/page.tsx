@@ -1,6 +1,7 @@
 import {
   CalendarSection, DestinationsSection, ExtrasSection, GeneralSection, GreetingsSection, HolidaysSection, NewsSection, TradingViewSection, WeeklySection,
 } from "@/components/admin/settings/sections";
+import { NewsStyleSection } from "@/components/admin/settings/news-style-section";
 import { AppearanceSection } from "@/components/admin/settings/appearance-section";
 import { PageHeader } from "@/components/admin/ui";
 import { DEFAULT_THEME, isThemeId } from "@/config/themes";
@@ -16,6 +17,7 @@ const NAV = [
   ["general", "عام"],
   ["destinations", "قنوات النشر"],
   ["news", "الأخبار والمصادر"],
+  ["news_style", "شكل الخبر"],
   ["calendar", "الأجندة"],
   ["greetings", "التحيات"],
   ["weekly", "ملخص الأسبوع"],
@@ -50,6 +52,7 @@ export default async function SettingsPage() {
         <GeneralSection initial={s.general} canEdit={edit} />
         <DestinationsSection initial={s.destinations} canEdit={edit} />
         <NewsSection initial={s.news} canEdit={edit} />
+        <NewsStyleSection initial={s.news_style} news={s.news} canEdit={edit} />
         <CalendarSection initial={s.calendar} canEdit={edit} />
         <GreetingsSection initial={s.greetings} media={media} canEdit={edit} timezone={s.general.timezone} />
         <WeeklySection initial={s.weekly} canEdit={edit} />

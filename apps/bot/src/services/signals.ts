@@ -1,3 +1,5 @@
+import { runScenarios } from "../engine/scenarios";
+import { loadSettings } from "../engine/config";
 import { markDirty } from "./web-revalidate";
 import {
   CLOSED_STATUSES,
@@ -94,6 +96,16 @@ export async function createSignal(input: SignalInput): Promise<Signal> {
   if (error) throw error;
   markDirty("signals");
   notifySignalClients(data, "new");
+  // سيناريوهات «توصية جديدة» (تنبيه/Webhook) — لا تؤخر التوصية
+  loadSettings()
+    .then((s) =>
+      runScenarios(s, {
+        trigger: "signal",
+        title: `${row.direction === "BUY" ? "شراء" : "بيع"} ${symbol} @ ${row.entry_price}`,
+        fields: { symbol, direction: row.direction.toLowerCase(), origin: row.source },
+      }),
+    )
+    .catch((e) => console.error("[signals] scenarios", e));
 
   // التوصية المدفوعة لا تُنشر في القناة العامة — تصل لعملاء الخطة المدفوعة فقط (إشعار + التطبيق)
   if (row.access === "paid") return data;

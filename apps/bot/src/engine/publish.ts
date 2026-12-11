@@ -76,7 +76,10 @@ export async function publishPost(id: string, opts: PublishOptions = {}): Promis
 
   const s = await loadSettings();
   const html = composeHtml(claimed, s);
-  const dests = destinationsOf(s).filter((d) => destinationAccepts(d, claimed.kind));
+  // منشور سيناريو: الأماكن المختارة فقط (حتى لو لا تقبل نوعه عادةً)
+  const dests = claimed.targets?.length
+    ? destinationsOf(s).filter((d) => d.enabled !== false && claimed.targets!.includes(d.id))
+    : destinationsOf(s).filter((d) => destinationAccepts(d, claimed.kind));
   const previous = claimed.results ?? [];
   const keep = opts.onlyFailed ? previous.filter((r) => r.ok) : [];
   const targets = opts.onlyFailed ? dests.filter((d) => !keep.some((r) => r.dest === d.id)) : dests;

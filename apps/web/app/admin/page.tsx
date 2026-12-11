@@ -1,10 +1,12 @@
-import { POST_KIND_LABEL, type PostKind, type PostStatus } from "@qfx/shared";
+import { POST_KIND_LABEL, type PostKind, type PostStatus, type ScenarioLogEntry } from "@qfx/shared";
 import { AlertTriangle, CheckCircle2, Clock, Filter, Inbox, Send, UserPlus, XCircle } from "lucide-react";
 import Link from "next/link";
+import { DashboardGrid } from "@/components/admin/dashboard-grid";
 import { PageHeader, StatusBadge } from "@/components/admin/ui";
+import { layoutKey, normalizeLayout } from "@/lib/admin/dashboard-layout";
 import { fmtDateTime } from "@/lib/admin/format";
 import { getAdminContext } from "@/lib/admin/session";
-import { loadAdminSettings } from "@/lib/admin/settings";
+import { loadAdminSettings, loadState } from "@/lib/admin/settings";
 import { configChecks, priceHealth } from "@/lib/site-health";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +22,7 @@ interface Row {
   published_at: string | null;
   scheduled_at: string | null;
   views?: number | null;
+  source?: string | null;
 }
 
 const dayKey = (iso: string, tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
@@ -29,12 +32,15 @@ export default async function OverviewPage() {
   const s = await loadAdminSettings(ctx);
   const tz = s.general.timezone;
   const since7 = new Date(Date.now() - 7 * 86400_000).toISOString();
-  const [{ data: posts }, { data: audit }, { data: tasks }, leadsRes] = await Promise.all([
-    ctx.db.from("posts").select("id, kind, status, title, body, created_at, published_at, scheduled_at, views").gte("created_at", since7).order("created_at", { ascending: false }).limit(2000),
+  const [{ data: posts }, { data: audit }, { data: tasks }, leadsRes, savedLayout, scenarioLog] = await Promise.all([
+    ctx.db.from("posts").select("id, kind, status, title, body, created_at, published_at, scheduled_at, views, source").gte("created_at", since7).order("created_at", { ascending: false }).limit(2000),
     ctx.db.from("audit_log").select("action, target, actor_email, created_at").order("created_at", { ascending: false }).limit(8),
     ctx.db.from("task_runs").select("task, ok, error, last_run_at").neq("task", "_tick_lock"),
     ctx.db.from("leads").select("id", { count: "exact", head: true }).gte("created_at", since7),
+    ctx.db.from("settings").select("value").eq("key", layoutKey(ctx.user.id)).maybeSingle(),
+    loadState<ScenarioLogEntry[]>(ctx, "scenario_log", []),
   ]);
+  const layout = normalizeLayout(savedLayout.data?.value);
   const rows = (posts ?? []) as Row[];
   const today = dayKey(new Date().toISOString(), tz);
   const todayRows = rows.filter((r) => dayKey(r.created_at, tz) === today);
@@ -68,6 +74,14 @@ export default async function OverviewPage() {
       other: rows.filter((r) => !isPub(r) && dayKey(r.created_at, tz) === key).length,
     };
   });
+  const srcMap = new Map<string, { all: number; pub: number }>();
+  for (const r of todayRows) {
+    const c = srcMap.get(r.source || "يدوي") ?? { all: 0, pub: 0 };
+    c.all++;
+    if (isPub(r)) c.pub++;
+    srcMap.set(r.source || "يدوي", c);
+  }
+  const bySource = [...srcMap.entries()].sort((a, b) => b[1].all - a[1].all);
   const max = Math.max(1, ...days.map((d) => d.published + d.other));
 
   const byKind = new Map<PostKind, number>();
@@ -109,138 +123,175 @@ export default async function OverviewPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-        {kpis.map((k) => (
-          <Link key={k.label} href={k.href} className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-zinc-400 dark:hover:border-zinc-600">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              {k.label}
-              <k.icon className={cn("h-4 w-4", k.tone)} />
+      <DashboardGrid
+        initial={layout}
+        widgets={{
+          kpis: (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+              {kpis.map((k) => (
+                <Link key={k.label} href={k.href} className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-zinc-400 dark:hover:border-zinc-600">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    {k.label}
+                    <k.icon className={cn("h-4 w-4", k.tone)} />
+                  </div>
+                  <p className={cn("num mt-2 text-end text-2xl font-bold", k.tone)}>{k.value}</p>
+                </Link>
+              ))}
             </div>
-            <p className={cn("num mt-2 text-end text-2xl font-bold", k.tone)}>{k.value}</p>
-          </Link>
-        ))}
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="rounded-lg border border-border bg-card p-5 xl:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-bold">آخر 7 أيام</h2>
-            <div className="flex gap-4 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-primary" /> نُشر</span>
-              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-zinc-300 dark:bg-zinc-600" /> لم يُنشر</span>
-            </div>
-          </div>
-          <div className="flex h-44 items-end gap-3" dir="ltr">
-            {days.map((d) => (
-              <div key={d.key} className="flex flex-1 flex-col items-center gap-1.5">
-                <span className="num text-[11px] text-muted-foreground">{d.published}</span>
-                <div className="flex w-full max-w-10 flex-col-reverse overflow-hidden rounded-t" style={{ height: `${((d.published + d.other) / max) * 130 + 2}px` }}>
-                  <div className="bg-primary" style={{ flexGrow: d.published }} />
-                  <div className="bg-zinc-300 dark:bg-zinc-600" style={{ flexGrow: d.other }} />
+          ),
+          chart: (
+            <div className="h-full rounded-lg border border-border bg-card p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="font-bold">آخر 7 أيام</h2>
+                <div className="flex gap-4 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-primary" /> نُشر</span>
+                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-zinc-300 dark:bg-zinc-600" /> لم يُنشر</span>
                 </div>
-                <span className="text-[11px] text-muted-foreground">{d.label}</span>
               </div>
-            ))}
-          </div>
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
-            {[...byKind.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => (
-              <span key={k} className="rounded-full bg-secondary px-3 py-1 text-xs">
-                {POST_KIND_LABEL[k]} <b className="num ms-1">{n}</b>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-border bg-card">
-          <h2 className="border-b border-border px-5 py-3 font-bold">المواعيد القادمة</h2>
-          <ul>
-            {(upcoming ?? []).map((p) => (
-              <li key={p.id} className="flex items-start gap-3 border-b border-border/60 px-5 py-3 text-sm last:border-0">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-                <div className="min-w-0">
-                  <p className="truncate">{p.title || p.body.replace(/[*_`]/g, "").slice(0, 70)}</p>
-                  <p className="num text-xs text-muted-foreground">{fmtDateTime(p.scheduled_at, tz)}</p>
-                </div>
-              </li>
-            ))}
-            {!upcoming?.length && <li className="px-5 py-6 text-center text-sm text-muted-foreground">لا منشورات مجدولة</li>}
-          </ul>
-        </div>
-      </div>
-
-      <ViewsCard top={viewed} avg={avgByKind} />
-
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-5 py-3">
-            <h2 className="font-bold">آخر ما حدث بالبوت</h2>
-            <Link href="/admin/flow" className="text-xs text-primary hover:underline">السجل الكامل</Link>
-          </div>
-          <ul>
-            {rows.slice(0, 8).map((p) => (
-              <li key={p.id} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
-                <StatusBadge status={p.status} />
-                <span className="min-w-0 flex-1 truncate">{p.title || p.body.slice(0, 80)}</span>
-                <span className="num shrink-0 text-xs text-muted-foreground">{fmtDateTime(p.created_at, tz)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-5 py-3">
-            <h2 className="font-bold">آخر نشاط الفريق</h2>
-            <Link href="/admin/activity" className="text-xs text-primary hover:underline">سجل النشاط</Link>
-          </div>
-          <ul>
-            {(audit ?? []).map((a, i) => (
-              <li key={i} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
-                <span className="font-semibold">{a.actor_email}</span>
-                <span className="num rounded bg-secondary px-1.5 text-[11px] text-muted-foreground">{a.action}</span>
-                <span className="min-w-0 flex-1 truncate text-muted-foreground">{a.target}</span>
-                <span className="num shrink-0 text-xs text-muted-foreground">{fmtDateTime(a.created_at, tz)}</span>
-              </li>
-            ))}
-            {!audit?.length && <li className="px-5 py-6 text-center text-sm text-muted-foreground">لا نشاط بعد</li>}
-          </ul>
-        </div>
-      </div>
+              <div className="flex h-44 items-end gap-3" dir="ltr">
+                {days.map((d) => (
+                  <div key={d.key} className="flex flex-1 flex-col items-center gap-1.5">
+                    <span className="num text-[11px] text-muted-foreground">{d.published}</span>
+                    <div className="flex w-full max-w-10 flex-col-reverse overflow-hidden rounded-t" style={{ height: `${((d.published + d.other) / max) * 130 + 2}px` }}>
+                      <div className="bg-primary" style={{ flexGrow: d.published }} />
+                      <div className="bg-zinc-300 dark:bg-zinc-600" style={{ flexGrow: d.other }} />
+                    </div>
+                    <span className="text-[11px] text-muted-foreground">{d.label}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
+                {[...byKind.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => (
+                  <span key={k} className="rounded-full bg-secondary px-3 py-1 text-xs">
+                    {POST_KIND_LABEL[k]} <b className="num ms-1">{n}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ),
+          upcoming: (
+            <Card title="المواعيد القادمة" href="/admin/calendar" link="التقويم">
+              <ul>
+                {(upcoming ?? []).map((p) => (
+                  <li key={p.id} className="flex items-start gap-3 border-b border-border/60 px-5 py-3 text-sm last:border-0">
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                    <div className="min-w-0">
+                      <p className="truncate">{p.title || p.body.replace(/[*_`]/g, "").slice(0, 70)}</p>
+                      <p className="num text-xs text-muted-foreground">{fmtDateTime(p.scheduled_at, tz)}</p>
+                    </div>
+                  </li>
+                ))}
+                {!upcoming?.length && <Empty>لا منشورات مجدولة</Empty>}
+              </ul>
+            </Card>
+          ),
+          top_views: (
+            <Card title="👁 الأكثر مشاهدة (7 أيام)">
+              <ul>
+                {viewed.slice(0, 6).map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
+                    <span className="num w-14 shrink-0 font-bold text-primary">{p.views}</span>
+                    <span className="min-w-0 flex-1 truncate">{p.title || p.body.replace(/[*_`<>]/g, "").slice(0, 80)}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{POST_KIND_LABEL[p.kind]}</span>
+                  </li>
+                ))}
+                {!viewed.length && <Empty>لا مشاهدات مسجلة بعد</Empty>}
+              </ul>
+            </Card>
+          ),
+          avg_views: (
+            <Card title="متوسط المشاهدات لكل نوع">
+              <ul className="space-y-2 p-5">
+                {avgByKind.map(({ k, avg: n }) => (
+                  <li key={k} className="flex items-center gap-3 text-sm">
+                    <span className="w-32 shrink-0">{POST_KIND_LABEL[k]}</span>
+                    <span className="h-2 flex-1 overflow-hidden rounded bg-secondary">
+                      <span className="block h-full bg-primary" style={{ width: `${(n / Math.max(...avgByKind.map((x) => x.avg))) * 100}%` }} />
+                    </span>
+                    <span className="num w-12 text-end">{n}</span>
+                  </li>
+                ))}
+                {!avgByKind.length && <li className="py-1 text-center text-sm text-muted-foreground">لا مشاهدات مسجلة بعد</li>}
+              </ul>
+            </Card>
+          ),
+          recent: (
+            <Card title="آخر ما حدث بالبوت" href="/admin/flow" link="السجل الكامل">
+              <ul>
+                {rows.slice(0, 8).map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
+                    <StatusBadge status={p.status} />
+                    <span className="min-w-0 flex-1 truncate">{p.title || p.body.slice(0, 80)}</span>
+                    <span className="num shrink-0 text-xs text-muted-foreground">{fmtDateTime(p.created_at, tz)}</span>
+                  </li>
+                ))}
+                {!rows.length && <Empty>لا شيء بعد</Empty>}
+              </ul>
+            </Card>
+          ),
+          activity: (
+            <Card title="آخر نشاط الفريق" href="/admin/activity" link="سجل النشاط">
+              <ul>
+                {(audit ?? []).map((a, i) => (
+                  <li key={i} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
+                    <span className="font-semibold">{a.actor_email}</span>
+                    <span className="num rounded bg-secondary px-1.5 text-[11px] text-muted-foreground">{a.action}</span>
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground">{a.target}</span>
+                    <span className="num shrink-0 text-xs text-muted-foreground">{fmtDateTime(a.created_at, tz)}</span>
+                  </li>
+                ))}
+                {!audit?.length && <Empty>لا نشاط بعد</Empty>}
+              </ul>
+            </Card>
+          ),
+          sources: (
+            <Card title="المصادر اليوم" href="/admin/flow-map" link="خريطة المسار">
+              <ul>
+                {bySource.slice(0, 8).map(([src, c]) => (
+                  <li key={src} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
+                    <span className="min-w-0 flex-1 truncate">{src}</span>
+                    <span className="num text-xs text-success">{c.pub} نُشر</span>
+                    <span className="num w-16 text-end text-xs text-muted-foreground">من {c.all}</span>
+                  </li>
+                ))}
+                {!bySource.length && <Empty>لا محتوى اليوم بعد</Empty>}
+              </ul>
+            </Card>
+          ),
+          scenarios: (
+            <Card title="⚡ آخر تشغيلات السيناريوهات" href="/admin/scenarios" link="السيناريوهات">
+              <ul>
+                {scenarioLog.slice(0, 8).map((e, i) => (
+                  <li key={i} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
+                    <span className={cn("h-2 w-2 shrink-0 rounded-full", e.error ? "bg-destructive" : "bg-success")} />
+                    <span className="shrink-0 font-semibold">{e.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground">{e.error || e.title}</span>
+                    <span className="num shrink-0 text-xs text-muted-foreground">{fmtDateTime(e.at, tz)}</span>
+                  </li>
+                ))}
+                {!scenarioLog.length && <Empty>لم يعمل أي سيناريو بعد</Empty>}
+              </ul>
+            </Card>
+          ),
+        }}
+      />
     </>
   );
 }
 
-function ViewsCard({ top, avg }: { top: Row[]; avg: { k: PostKind; avg: number }[] }) {
-  if (!top.length) return null;
+function Card({ title, href, link, children }: { title: string; href?: string; link?: string; children: React.ReactNode }) {
   return (
-    <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
-      <div className="rounded-lg border border-border bg-card">
-        <h2 className="border-b border-border px-5 py-3 font-bold">👁 الأكثر مشاهدة (7 أيام)</h2>
-        <ul>
-          {top.slice(0, 6).map((p) => (
-            <li key={p.id} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
-              <span className="num w-14 shrink-0 font-bold text-primary">{p.views}</span>
-              <span className="min-w-0 flex-1 truncate">{p.title || p.body.replace(/[*_`<>]/g, "").slice(0, 80)}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{POST_KIND_LABEL[p.kind]}</span>
-            </li>
-          ))}
-        </ul>
+    <div className="h-full rounded-lg border border-border bg-card">
+      <div className="flex items-center justify-between border-b border-border px-5 py-3">
+        <h2 className="font-bold">{title}</h2>
+        {href && <Link href={href} className="text-xs text-primary hover:underline">{link}</Link>}
       </div>
-      <div className="rounded-lg border border-border bg-card">
-        <h2 className="border-b border-border px-5 py-3 font-bold">متوسط المشاهدات لكل نوع</h2>
-        <ul className="space-y-2 p-5">
-          {avg.map(({ k, avg: n }) => (
-            <li key={k} className="flex items-center gap-3 text-sm">
-              <span className="w-32 shrink-0">{POST_KIND_LABEL[k]}</span>
-              <span className="h-2 flex-1 overflow-hidden rounded bg-secondary">
-                <span className="block h-full bg-primary" style={{ width: `${(n / Math.max(...avg.map((x) => x.avg))) * 100}%` }} />
-              </span>
-              <span className="num w-12 text-end">{n}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {children}
     </div>
   );
 }
+
+const Empty = ({ children }: { children: React.ReactNode }) => <li className="px-5 py-6 text-center text-sm text-muted-foreground">{children}</li>;
 
 function Warn({ children, href, bad }: { children: React.ReactNode; href: string; bad?: boolean }) {
   return (

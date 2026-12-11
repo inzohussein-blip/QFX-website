@@ -88,7 +88,7 @@ export function AdminShell({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`));
   const groups = [...new Set(items.map((i) => i.group))];
   const badgeOf = (b?: string) => (b === "pending" ? counts.pending : b === "failed" ? counts.failed : b === "leads" ? counts.leads : 0);
 

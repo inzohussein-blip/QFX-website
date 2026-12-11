@@ -5,7 +5,9 @@ import {
 import { db } from "../db";
 import { notifyAdmins } from "./approvals";
 import { publishPost } from "./publish";
+import { runScenarios } from "./scenarios";
 import type { PostRow } from "./types";
+import type { ScenarioFields, ScenarioTrigger } from "@qfx/shared";
 
 export interface Candidate {
   kind: PostKind;
@@ -24,6 +26,8 @@ export interface Candidate {
   disclaimer?: boolean;
   /** لا يطبّق قواعد الكلمات (للمحتوى المولّد داخلياً) */
   skipRules?: boolean;
+  /** حدث السيناريوهات وحقوله (خبر، تنبيه TradingView، خبر المفكرة) */
+  scenario?: { trigger: ScenarioTrigger; fields: ScenarioFields };
 }
 
 export type IntakeResult = { outcome: "exists" } | { outcome: PostRow["status"]; post: PostRow };
@@ -73,7 +77,29 @@ export async function intake(c: Candidate, s: BotSettings, now = new Date()): Pr
     }
   }
 
-  if (status === "pending") {
+  let forcedApproval: string | null = null;
+  if (status === "pending" && c.scenario) {
+    const sc = await runScenarios(
+      s,
+      {
+        trigger: c.scenario.trigger,
+        title: c.title ?? c.body.slice(0, 120),
+        fields: c.scenario.fields,
+        post: { kind: c.kind, body: c.body, format: c.format ?? "markup", photo_url: c.photo_url, disclaimer: c.disclaimer, external_id: c.external_id },
+      },
+      (id) => publishPost(id),
+    );
+    if (sc.stop) {
+      status = "filtered";
+      reason = `⚡ تولّاه سيناريو «${sc.stop}»`;
+    } else if (sc.approval) {
+      forcedApproval = sc.approval;
+    }
+  }
+
+  if (status === "pending" && forcedApproval) {
+    reason = `⚡ سيناريو «${forcedApproval}» طلب موافقتك`;
+  } else if (status === "pending") {
     const decision = c.policy ? decidePolicy(s.policy[c.policy], score) : "auto";
     if (decision === "blocked") {
       status = "filtered";

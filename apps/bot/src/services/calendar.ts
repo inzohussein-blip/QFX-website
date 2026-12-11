@@ -181,6 +181,7 @@ export async function runEventAlerts(s: BotSettings, now = new Date()) {
         policy: "agenda",
         breaking: v.impact === "high",
         skipRules: true,
+        scenario: { trigger: "event", fields: { score: impactScore(v.impact), currency: v.currency, impact: v.impact, title: `${v.title_ar} ${v.title_en}` } },
       },
       s,
       now,

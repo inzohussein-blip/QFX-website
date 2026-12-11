@@ -123,6 +123,7 @@ export function createApp() {
         score: 70,
         policy: "tradingview",
         disclaimer: true,
+        scenario: { trigger: "tradingview", fields: { title: `${title} ${text}`.slice(0, 500) } },
       },
       settings,
     );

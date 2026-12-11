@@ -30,5 +30,6 @@ export interface PostRow {
   scheduled_at: string | null;
   published_at: string | null;
   results: DestResult[];
+  targets?: string[] | null; // أماكن محددة (السيناريوهات)
   created_at: string;
 }

@@ -14,3 +14,6 @@ export * from "./sources-meta";
 export * from "./strategies";
 export * from "./market-hours";
 export * from "./topics";
+export * from "./scenarios";
+export * from "./pairs";
+export * from "./news-style";

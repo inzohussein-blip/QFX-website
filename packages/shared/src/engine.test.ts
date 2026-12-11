@@ -106,3 +106,38 @@ test("forexSessionIn follows New York daylight saving", async () => {
   assert.deepEqual(forexSessionIn("close", "Asia/Riyadh", new Date("2026-01-14T12:00:00Z")), { weekday: 6, time: "01:00" });
   assert.deepEqual(forexSessionIn("close", "America/New_York", new Date("2026-01-14T12:00:00Z")), { weekday: 5, time: "17:00" });
 });
+
+test("scenarios: validate and match", async () => {
+  const { validateScenario, scenarioMatches } = await import("./scenarios");
+  const sc = validateScenario(
+    { name: "ذهب", trigger: "news", match: "all", conditions: [{ field: "category", op: "has", value: "gold" }, { field: "score", op: "gte", value: "70" }], actions: [{ type: "post", targets: ["a", "zzz"], prefix: "🔥" }] },
+    ["a", "b"],
+  );
+  assert.deepEqual(sc.actions[0].targets, ["a"]);
+  assert.equal(sc.conditions[1].value, 70);
+  assert.equal(scenarioMatches(sc, { category: ["gold"], score: 80 }), true);
+  assert.equal(scenarioMatches(sc, { category: ["oil"], score: 80 }), false);
+  assert.equal(scenarioMatches({ ...sc, match: "any" }, { category: ["oil"], score: 80 }), true);
+  assert.throws(() => validateScenario({ trigger: "news", actions: [{ type: "webhook", url: "http://x.com" }] }), /https/);
+  assert.throws(() => validateScenario({ trigger: "news", actions: [{ type: "webhook", url: "https://localhost/x" }] }), /عام/);
+  assert.throws(() => validateScenario({ trigger: "signal", actions: [{ type: "stop" }] }), /غير متاح/);
+  assert.throws(() => validateScenario({ trigger: "news", actions: [] }), /فعلاً/);
+});
+
+test("news style: pair impact and formats", async () => {
+  const { newsImpact } = await import("./pairs");
+  const { formatNews, DEFAULT_NEWS_STYLE, SAMPLE_NEWS } = await import("./news-style");
+  const imp = newsImpact("Gold rises as dollar falls after cooler than expected inflation data", ["XAUUSD", "EURUSD"]);
+  const gold = imp.find((x) => x.pair === "XAUUSD");
+  assert.ok(gold && gold.dir > 0, "gold up");
+  const opts = { showTags: true, showSource: true };
+  const classic = formatNews(SAMPLE_NEWS, DEFAULT_NEWS_STYLE, opts);
+  assert.ok(classic.startsWith(`📰 **${SAMPLE_NEWS.title}**`));
+  assert.ok(classic.includes("المصدر: [Reuters](https://example.com/news)"));
+  const branded = formatNews({ ...SAMPLE_NEWS, breaking: true }, { ...DEFAULT_NEWS_STYLE, style: "modern", pairs: ["XAUUSD"], header: "QFX", footer: "@qfx" }, opts);
+  assert.ok(branded.startsWith("QFX\n🚨 **عاجل |"));
+  assert.ok(branded.includes("#XAUUSD"));
+  assert.ok(branded.endsWith("@qfx"));
+  // رموز التنسيق في العنوان لا تكسر الرسالة
+  assert.ok(!formatNews({ ...SAMPLE_NEWS, title: "a **b** [c]" }, DEFAULT_NEWS_STYLE, opts).includes("**b**"));
+});
