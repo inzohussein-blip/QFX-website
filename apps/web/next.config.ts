@@ -14,8 +14,18 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/api/og": ["./lib/og-fonts/**"] },
   // Railway/Docker: خادم مستقل صغير (لا يؤثر على Vercel)
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
+  // المتصفحات تطلب /favicon.ico تلقائياً
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/icon-192.png" }];
+  },
   async redirects() {
+    // عنوان واحد للموقع (أفضل للسيو): www ونطاق Railway → qfx-group.com — مسارات /api مستثناة (Webhooks و MT5)
+    const canonical = [
+      { type: "host" as const, value: "www.qfx-group.com" },
+      { type: "host" as const, value: "qfxweb-production.up.railway.app" },
+    ].map((has) => ({ source: "/:path((?!api/).*)", has: [has], destination: "https://qfx-group.com/:path", permanent: true }));
     return [
+      ...canonical,
       // الروابط القديمة /markets?s=XAUUSD → /markets/xauusd (تُعالج قبل الصفحة فتبقى /markets ثابتة)
       { source: "/markets", has: [{ type: "query", key: "s", value: "(?<sym>[A-Za-z0-9]{2,12})" }], destination: "/markets/:sym", permanent: true },
     ];
