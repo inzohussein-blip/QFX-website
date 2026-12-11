@@ -11,7 +11,8 @@
     "./pg-db": "./src/pg-db.ts",
     "./pg-migrate": "./src/pg-migrate.ts",
     "./storage": "./src/storage.ts",
-    "./prices": "./src/price-sources.ts"
+    "./prices": "./src/price-sources.ts",
+    "./sysmon": "./src/sysmon.ts"
   },
   "scripts": {
     "typecheck": "node ../../node_modules/typescript7/bin/tsc --noEmit",

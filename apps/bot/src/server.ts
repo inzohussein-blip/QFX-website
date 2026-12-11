@@ -1,3 +1,4 @@
+import { readUsage } from "@qfx/shared/sysmon";
 import type { Direction, NewsInput, SignalInput, SignalUpdateInput } from "@qfx/shared";
 import { parseSignalCommand } from "@qfx/shared";
 import { webhookCallback } from "grammy";
@@ -236,6 +237,7 @@ export function createApp() {
       tasks: tasks ?? [],
       env: { prices: Boolean(env.twelveDataKey), admins: env.adminIds.size, tradingview: Boolean(env.tradingViewSecret) },
       memory: { rss_mb: Math.round(process.memoryUsage().rss / 1048576), uptime_s: Math.round(process.uptime()) },
+      usage: readUsage(),
     });
   });
 

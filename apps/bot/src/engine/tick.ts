@@ -2,7 +2,8 @@ import { isSlotDue, type BotSettings } from "@qfx/shared";
 import { runAgenda, runEventAlerts, runEventResults, syncCalendar } from "../services/calendar";
 import { db } from "../db";
 import { runMemberAlerts, runPriceAlerts } from "./alerts";
-import { messageAdmins } from "./approvals";
+import { memoryPressure, readUsage } from "@qfx/shared/sysmon";
+import { messageAdmins, telegramAdmins } from "./approvals";
 import { getState, loadSettings, setState } from "./config";
 import { holidayOf, runGreetings } from "./greetings";
 import { runNews } from "./news";
@@ -78,6 +79,20 @@ export async function publishDue(now = new Date()) {
 type Runner = (s: BotSettings, now: Date) => Promise<unknown>;
 
 /** قائمة المهام: كل وحدة إلها شرط تشغيل */
+/** تنبيه المدير إذا اقتربت ذاكرة البوت من حد الحاوية (مرة كل 6 ساعات كحد أقصى) */
+async function checkMemory(now: Date) {
+  const u = readUsage();
+  const p = memoryPressure(u);
+  if (p !== null && p > 0.85) {
+    const st = await getState<{ at?: string }>("sysmon_alert", {});
+    if (!st.at || now.getTime() - new Date(st.at).getTime() > 6 * 3600_000) {
+      await telegramAdmins(`⚠️ ذاكرة خدمة البوت ${Math.round(p * 100)}% من الحد (${u.container_mb ?? u.rss_mb}/${u.limit_mb}MB). راجع «صحة النظام».`);
+      await setState("sysmon_alert", { at: now.toISOString() });
+    }
+  }
+  return { rss_mb: u.rss_mb, limit_mb: u.limit_mb, pressure: p === null ? null : Math.round(p * 100) };
+}
+
 function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean; run: Runner }[] {
   return [
     { id: "publish_due", everyMin: 0, enabled: true, run: (_s, now) => publishDue(now) },
@@ -99,6 +114,7 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "retention", everyMin: 24 * 60, enabled: true, run: (_s, now) => runRetention(now) },
     { id: "news_digest", everyMin: 0, enabled: s.news.push_mode === "digest", run: runNewsDigestIfDue },
     { id: "db_backup", everyMin: 24 * 60, enabled: true, run: (_s, now) => runDbBackup(now) },
+    { id: "sysmon", everyMin: 0, enabled: true, run: (_s, now) => checkMemory(now) },
   ];
 }
 

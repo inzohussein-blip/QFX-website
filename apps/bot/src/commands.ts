@@ -9,6 +9,8 @@ import { runTick } from "./engine/tick";
 import { db } from "./db";
 import { createNews } from "./services/news";
 import { ValidationError, createSignal, updateSignal } from "./services/signals";
+import { parseManual } from "./services/manual";
+import { uploadImage } from "./engine/media";
 
 const HELP = [
   "🤖 <b>أوامر المدير</b>",
@@ -27,6 +29,10 @@ const HELP = [
   "نص الخبر...</code>",
   "<code>/analysis عنوان التحليل",
   "نص التحليل...</code>",
+  "",
+  "<b>منشور سريع</b> (نص أو صورة مع تعليق، في الخاص):",
+  "<code>نشر</code> في أول سطر ← ينشر فوراً",
+  "<code>تحليل XAUUSD @18:30</code> ← تحليل مع تحذير المخاطر، مجدول لأقرب 18:30",
   "",
   "<code>/chart XAUUSD 1h</code> — صورة شارت (متاح للجميع)",
   "<code>/pause</code> و <code>/resume</code> — إيقاف/استئناف النشر التلقائي",
@@ -216,6 +222,52 @@ export function registerCommands(bot: Bot) {
       await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
     } catch (err) {
       await ctx.answerCallbackQuery({ text: err instanceof Error ? err.message.slice(0, 180) : "خطأ", show_alert: true });
+    }
+  });
+
+  // منشور سريع: المدير يرسل نصاً أو صورة يبدأ تعليقها بـ «نشر» أو «تحليل» (اختياري @الوقت)
+  admin.chatType("private").on(["message:text", "message:photo"], async (ctx, next) => {
+    const s = await loadSettings();
+    const parsed = parseManual(ctx.msg.caption ?? ctx.msg.text ?? "", s.general.timezone);
+    if (!parsed) return next();
+    if ("error" in parsed) return ctx.reply(`⚠️ ${parsed.error}`);
+    let photo_url: string | null = null;
+    const photos = ctx.msg.photo;
+    if (photos?.length) {
+      try {
+        const file = await ctx.api.getFile(photos[photos.length - 1].file_id);
+        const res = await fetch(`https://api.telegram.org/file/bot${getEnv().telegramToken}/${file.file_path}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        photo_url = await uploadImage(`tg-${Date.now()}-${file.file_unique_id}.jpg`, new Uint8Array(await res.arrayBuffer()), "image/jpeg");
+      } catch (e) {
+        console.error("[manual] photo", e);
+      }
+      if (!photo_url) return ctx.reply("❌ تعذّر حفظ الصورة (تأكد من إعداد Railway Bucket). أرسلها من «إنشاء منشور» في اللوحة.");
+    }
+    if (!parsed.body && !photo_url) return ctx.reply("اكتب نص المنشور بعد الكلمة في الأسطر التالية.");
+    const { data, error } = await db()
+      .from("posts")
+      .insert({
+        kind: "manual",
+        status: "scheduled",
+        body: parsed.body,
+        photo_url,
+        disclaimer: parsed.analysis,
+        scheduled_at: (parsed.at ?? new Date()).toISOString(),
+        source: `تيليجرام: ${ctx.from.first_name ?? ctx.from.id}`,
+      })
+      .select("id")
+      .single();
+    if (error || !data) return ctx.reply(`❌ ${error?.message ?? "تعذّر الحفظ"}`);
+    if (parsed.at) {
+      const when = new Intl.DateTimeFormat("ar", { timeZone: s.general.timezone, weekday: "long", hour: "2-digit", minute: "2-digit" }).format(parsed.at);
+      return ctx.reply(`🗓 تمت الجدولة: ${when}\nللإلغاء: «المنشورات» في اللوحة${siteUrl ? `\n${siteUrl}/admin/flow` : ""}`);
+    }
+    try {
+      const post = await publishPost(data.id, { force: true });
+      await ctx.reply(post.status === "published" ? "✅ تم النشر" : `⚠️ الحالة: ${post.status}${post.reason ? ` — ${post.reason}` : ""}`);
+    } catch (err) {
+      await ctx.reply(errorText(err));
     }
   });
 

@@ -6,6 +6,7 @@ import { fmtDateTime } from "@/lib/admin/format";
 import { canEdit, getAdminContext } from "@/lib/admin/session";
 import { loadAdminSettings } from "@/lib/admin/settings";
 import { cn } from "@/lib/utils";
+import { memoryPressure, readUsage, type Usage } from "@qfx/shared/sysmon";
 import { configChecks, priceHealth } from "@/lib/site-health";
 
 export const metadata = { title: "صحة النظام" };
@@ -19,6 +20,8 @@ const TASK_LABEL: Record<string, string> = {
   greetings: "التحيات",
   agenda: "أجندة اليوم",
   weekly: "ملخص الأسبوع",
+  sysmon: "مراقبة الذاكرة",
+  db_backup: "النسخ الاحتياطي اليومي",
 };
 
 interface Status {
@@ -27,6 +30,42 @@ interface Status {
   paused?: boolean;
   env?: { prices: boolean; admins: number; tradingview: boolean };
   memory?: { rss_mb: number; uptime_s: number };
+  usage?: Usage;
+}
+
+function UsageCard({ title, u }: { title: string; u: Usage | null | undefined }) {
+  if (!u) {
+    return (
+      <div className="rounded-lg border border-border bg-card p-4">
+        <p className="text-sm font-semibold">{title}</p>
+        <p className="mt-1 text-xs text-muted-foreground">لا توجد قراءة (الخدمة لا ترد أو إصدار قديم)</p>
+      </div>
+    );
+  }
+  const p = memoryPressure(u);
+  const pct = p === null ? null : Math.min(100, Math.round(p * 100));
+  const tone = pct === null ? "bg-primary" : pct > 85 ? "bg-destructive" : pct > 65 ? "bg-gold" : "bg-success";
+  const hours = Math.floor(u.uptime_s / 3600);
+  return (
+    <div className="rounded-lg border border-border bg-card p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold">{title}</p>
+        <p className="num text-[11px] text-muted-foreground" dir="ltr">{u.node}</p>
+      </div>
+      <div className="mt-3 flex items-baseline justify-between text-xs">
+        <span>الذاكرة</span>
+        <span className="num" dir="ltr">
+          {u.container_mb ?? u.rss_mb}MB{u.limit_mb ? ` / ${u.limit_mb >= 1024 ? `${(u.limit_mb / 1024).toFixed(1)}GB` : `${u.limit_mb}MB`}` : ""}
+        </span>
+      </div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+        <div className={cn("h-full rounded-full", tone)} style={{ width: `${pct ?? 0}%` }} />
+      </div>
+      <p className="num mt-2 text-[11px] text-muted-foreground">
+        {pct === null ? "لا يوجد حد معروف للحاوية" : `${pct}% من الحد`} • المعالج {u.cpu_pct}% • يعمل منذ {hours ? `${hours} ساعة` : `${Math.round(u.uptime_s / 60)} دقيقة`}
+      </p>
+    </div>
+  );
 }
 
 export default async function SystemPage() {
@@ -91,11 +130,14 @@ export default async function SystemPage() {
           </div>
         ))}
       </div>
-      {st?.memory && (
-        <p className="num mb-6 text-xs text-muted-foreground">
-          ذاكرة الخدمة: {st.memory.rss_mb}MB • تعمل منذ {Math.round(st.memory.uptime_s / 60)} دقيقة (على Vercel تبدأ نسخة جديدة عند الحاجة، فهذا الرقم يُصفَّر كثيراً وهو طبيعي)
-        </p>
-      )}
+      <h2 id="resources" className="mb-1 scroll-mt-20 text-base font-bold">موارد الخوادم</h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        قراءة لحظية من كل خدمة. إذا تجاوزت ذاكرة البوت 85% من الحد يصلك تنبيه على تيليجرام. المعالج: متوسط منذ آخر قراءة (من نواة واحدة).
+      </p>
+      <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <UsageCard title="الموقع ولوحة التحكم" u={readUsage()} />
+        <UsageCard title="البوت" u={st?.usage} />
+      </div>
       <Section title="المهام الآلية">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">

@@ -97,3 +97,12 @@ test("sanitizeTelegramHtml keeps telegram tags only", async () => {
     '<b>ok</b> &lt;img src=x onerror=alert(1)&gt; <a href="https://a.com">l</a> &lt;a href="javascript:x"&gt;j</a> a &amp; b',
   );
 });
+
+test("forexSessionIn follows New York daylight saving", async () => {
+  const { forexSessionIn } = await import("./schedule");
+  // صيفاً نيويورك UTC-4: الأحد 17:00 = الاثنين 00:00 بالرياض
+  assert.deepEqual(forexSessionIn("open", "Asia/Riyadh", new Date("2026-07-15T12:00:00Z")), { weekday: 1, time: "00:00" });
+  // شتاءً UTC-5: الجمعة 17:00 = السبت 01:00 بالرياض
+  assert.deepEqual(forexSessionIn("close", "Asia/Riyadh", new Date("2026-01-14T12:00:00Z")), { weekday: 6, time: "01:00" });
+  assert.deepEqual(forexSessionIn("close", "America/New_York", new Date("2026-01-14T12:00:00Z")), { weekday: 5, time: "17:00" });
+});

@@ -124,6 +124,8 @@ export interface BotSettings {
     morning: { enabled: boolean; time: string; weekdays_only: boolean };
     open: { enabled: boolean; day: number; time: string }; // 0 = الأحد
     close: { enabled: boolean; day: number; time: string };
+    /** الافتتاح والإغلاق حسب السوق الفعلي (17:00 نيويورك، يتبع الصيفي والشتوي) بدل اليوم والوقت الثابتين */
+    market_auto: boolean;
     captions: Record<"morning" | "open" | "close", string[]>;
     images: Record<"morning" | "open" | "close", string[]>;
   };
@@ -217,6 +219,7 @@ export const DEFAULT_SETTINGS: BotSettings = {
     morning: { enabled: true, time: "07:00", weekdays_only: true },
     open: { enabled: true, day: 0, time: "23:30" },
     close: { enabled: true, day: 5, time: "23:30" },
+    market_auto: true,
     captions: {
       morning: [
         "☀️ صباح الخير متداولينا الأعزاء\nنتمنى لكم يوماً موفقاً وصفقات رابحة 📈",

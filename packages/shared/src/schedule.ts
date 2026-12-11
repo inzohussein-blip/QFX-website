@@ -78,3 +78,19 @@ export function quietEndsAt(now: Date, timeZone: string, end: string): Date {
 }
 
 export const WEEKDAY_LABEL = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+/** سوق الفوركس يفتح الأحد ويغلق الجمعة الساعة 17:00 بتوقيت نيويورك (يتبع التوقيت الصيفي تلقائياً) */
+export const FOREX_TZ = "America/New_York";
+export const FOREX_TIME = "17:00";
+export const FOREX_DAY = { open: 0, close: 5 } as const;
+
+/** موعد الافتتاح/الإغلاق الفعلي بتوقيت منطقة أخرى، للأسبوع الذي يحوي اللحظة now */
+export function forexSessionIn(kind: "open" | "close", timeZone: string, now = new Date()): { weekday: number; time: string } {
+  const ny = localParts(now, FOREX_TZ);
+  const [y, m, d] = ny.date.split("-").map(Number);
+  const offsetMin = Math.round((Date.UTC(y, m - 1, d, Math.floor(ny.minutes / 60), ny.minutes % 60) - Math.floor(now.getTime() / 60000) * 60000) / 60000);
+  const dayDiff = FOREX_DAY[kind] - ny.weekday;
+  const instant = new Date(Date.UTC(y, m - 1, d + dayDiff, 17, 0) - offsetMin * 60000);
+  const p = localParts(instant, timeZone);
+  return { weekday: p.weekday, time: p.time };
+}

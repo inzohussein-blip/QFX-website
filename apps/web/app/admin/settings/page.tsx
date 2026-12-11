@@ -51,7 +51,7 @@ export default async function SettingsPage() {
         <DestinationsSection initial={s.destinations} canEdit={edit} />
         <NewsSection initial={s.news} canEdit={edit} />
         <CalendarSection initial={s.calendar} canEdit={edit} />
-        <GreetingsSection initial={s.greetings} media={media} canEdit={edit} />
+        <GreetingsSection initial={s.greetings} media={media} canEdit={edit} timezone={s.general.timezone} />
         <WeeklySection initial={s.weekly} canEdit={edit} />
         <ExtrasSection outlook={s.outlook} results={s.event_results} views={s.views} canEdit={edit} />
         <HolidaysSection initial={s.holidays} canEdit={edit} />

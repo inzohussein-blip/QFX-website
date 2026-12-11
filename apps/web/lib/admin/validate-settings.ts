@@ -110,6 +110,7 @@ export function cleanSection<K extends SettingsKey>(key: K, raw: unknown): BotSe
         morning: { enabled: Boolean(g.morning.enabled), time: time(g.morning.time, "07:00"), weekdays_only: Boolean(g.morning.weekdays_only) },
         open: { enabled: Boolean(g.open.enabled), day: day(g.open.day, 0), time: time(g.open.time, "23:30") },
         close: { enabled: Boolean(g.close.enabled), day: day(g.close.day, 5), time: time(g.close.time, "23:30") },
+        market_auto: g.market_auto !== false,
         captions: { morning: caps("morning"), open: caps("open"), close: caps("close") },
         images: { morning: imgs("morning"), open: imgs("open"), close: imgs("close") },
       } as BotSettings[K];

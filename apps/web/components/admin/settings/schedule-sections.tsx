@@ -1,6 +1,6 @@
 "use client";
 
-import { CURRENCY_LABEL, type BotSettings } from "@qfx/shared";
+import { CURRENCY_LABEL, forexSessionIn, type BotSettings } from "@qfx/shared";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Section, Switch } from "../ui";
@@ -51,7 +51,7 @@ export function CalendarSection({ initial, canEdit }: { initial: BotSettings["ca
 type GType = "morning" | "open" | "close";
 const G_LABEL: Record<GType, string> = { morning: "☀️ التحية الصباحية", open: "🔔 افتتاح الأسواق", close: "🔕 إغلاق الأسواق" };
 
-export function GreetingsSection({ initial, media, canEdit }: { initial: BotSettings["greetings"]; media: string[]; canEdit: boolean }) {
+export function GreetingsSection({ initial, media, canEdit, timezone }: { initial: BotSettings["greetings"]; media: string[]; canEdit: boolean; timezone: string }) {
   const { value: v, setValue: set, bar } = useSection("greetings", initial);
   const [captionText, setCaptionText] = useState<Record<GType, string>>({
     morning: initial.captions.morning.join("\n---\n"),
@@ -60,6 +60,15 @@ export function GreetingsSection({ initial, media, canEdit }: { initial: BotSett
   });
   return (
     <Section id="greetings" title="👋 التحيات بالصور" description="البوت يختار نصاً وصورة عشوائية ولا يكرر نفس النص مرتين متتاليتين. في العطل (من قائمة العطل) تتغير التحية تلقائياً.">
+      <div className="mb-4 rounded-lg border border-border p-4">
+        <Switch
+          checked={v.market_auto}
+          disabled={!canEdit}
+          onChange={(market_auto) => set({ ...v, market_auto })}
+          label="🕔 الافتتاح والإغلاق حسب السوق الفعلي"
+          description="الفوركس يفتح الأحد ويغلق الجمعة الساعة 5 مساءً بتوقيت نيويورك. يتبع التوقيت الصيفي والشتوي تلقائياً فلا تحتاج تعديل الوقت مرتين في السنة. أطفئه لتحدد يوماً ووقتاً ثابتين."
+        />
+      </div>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {(["morning", "open", "close"] as GType[]).map((t) => {
           const slot = v[t] as { enabled: boolean; time: string; day?: number; weekdays_only?: boolean };
@@ -70,6 +79,14 @@ export function GreetingsSection({ initial, media, canEdit }: { initial: BotSett
                 <p className="font-semibold">{G_LABEL[t]}</p>
                 <Switch checked={slot.enabled} disabled={!canEdit} onChange={(enabled) => setSlot({ enabled })} />
               </div>
+              {t !== "morning" && v.market_auto ? (
+                <p className="num rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+                  {(() => {
+                    const m = forexSessionIn(t, timezone);
+                    return `تلقائي: ${DAYS[m.weekday]} ${m.time} بتوقيت البوت (${timezone}) هذا الأسبوع`;
+                  })()}
+                </p>
+              ) : (
               <div className="grid grid-cols-2 gap-2">
                 {t === "morning" ? (
                   <Switch checked={Boolean(slot.weekdays_only)} disabled={!canEdit} onChange={(weekdays_only) => setSlot({ weekdays_only })} label="أيام العمل فقط" />
@@ -82,6 +99,7 @@ export function GreetingsSection({ initial, media, canEdit }: { initial: BotSett
                 )}
                 <input className={inputCls} type="time" value={slot.time} disabled={!canEdit} onChange={(e) => setSlot({ time: e.target.value })} dir="ltr" />
               </div>
+              )}
               <Field label="النصوص (افصل بينها بسطر فيه ---)">
                 <textarea
                   rows={6}
