@@ -31,6 +31,7 @@ const HELP = [
   "<code>/chart XAUUSD 1h</code> — صورة شارت (متاح للجميع)",
   "<code>/pause</code> و <code>/resume</code> — إيقاف/استئناف النشر التلقائي",
   "<code>/status</code> — حالة المهام الآلية",
+  "<code>/reset2fa admin@example.com</code> — طوارئ: يلغي التحقق بخطوتين لحساب في اللوحة (عند فقدان الهاتف)",
   "<code>/id</code> — يعرض معرّف حسابك والمحادثة (داخل موضوع مجموعة يعطيك id:topic)",
 ].join("\n");
 
@@ -166,6 +167,27 @@ export function registerCommands(bot: Bot) {
       lines.push(`${r.ok ? "✅" : "❌"} ${r.task} — ${r.last_run_at ? new Date(r.last_run_at).toISOString().slice(5, 16).replace("T", " ") : "لم تعمل"}`);
     }
     await ctx.reply(lines.join("\n"), { parse_mode: "HTML" });
+  });
+
+  // طوارئ: فقدان هاتف المصادقة. حساب تلكرام المدير موثوق أصلاً (ADMIN_TELEGRAM_IDS)
+  admin.command("reset2fa", async (ctx) => {
+    const email = ctx.match.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+$/.test(email)) return ctx.reply("الصيغة: /reset2fa البريد@المستخدم-في-اللوحة");
+    const { data: p } = await db().from("profiles").select("id, session_version, totp_enabled").eq("email", email).maybeSingle();
+    if (!p) return ctx.reply("⚠️ لا يوجد عضو فريق بهذا البريد.");
+    if (!p.totp_enabled) return ctx.reply("ℹ️ التحقق بخطوتين غير مفعّل لهذا الحساب أصلاً.");
+    await db()
+      .from("profiles")
+      .update({ totp_enabled: false, totp_secret: null, session_version: (p.session_version ?? 0) + 1 })
+      .eq("id", p.id);
+    await db().from("audit_log").insert({
+      actor_id: null,
+      actor_email: `telegram:${ctx.from?.id}`,
+      action: "staff.reset_mfa",
+      target: email,
+      details: { via: "bot" },
+    });
+    await ctx.reply("✅ أُلغي التحقق بخطوتين وسُجّل خروج كل الأجهزة. ادخل بكلمة المرور وفعّله من جديد فوراً من «أمان الحساب».");
   });
 
   admin.command("tick", async (ctx) => {

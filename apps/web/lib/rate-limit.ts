@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { realClientIp } from "./client-ip";
 
 /**
  * حد طلبات بسيط في الذاكرة (بلا Redis ولا خدمة مدفوعة).
@@ -10,7 +11,7 @@ const buckets = new Map<string, { n: number; reset: number }>();
 
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim();
+  return realClientIp(h) ?? "unknown";
 }
 
 export function hit(key: string, limit: number, windowMs: number, now = Date.now()): boolean {

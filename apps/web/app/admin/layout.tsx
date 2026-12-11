@@ -25,13 +25,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const since24 = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const [pending, failed, leads, tasks, settings, backup] = await Promise.all([
+  const [pending, failed, leads, tasks, settings, backup, me] = await Promise.all([
     ctx.db.from("posts").select("id", { count: "exact", head: true }).eq("status", "pending"),
     ctx.db.from("posts").select("id", { count: "exact", head: true }).in("status", ["failed", "partial"]).gte("created_at", since24),
     ctx.db.from("leads").select("id", { count: "exact", head: true }).eq("status", "new"),
     ctx.db.from("task_runs").select("task, ok, error, last_run_at").neq("task", "_tick_lock"),
     loadAdminSettings(ctx),
     loadState<{ at?: string }>(ctx, "backup", {}),
+    ctx.demo ? Promise.resolve({ data: { totp_enabled: true } }) : ctx.db.from("profiles").select("totp_enabled").eq("id", ctx.user.id).maybeSingle(),
   ]);
   const failingTasks = (tasks.data ?? []).filter((t) => t.ok === false);
   const counts = { pending: pending.count ?? 0, failed: failed.count ?? 0, leads: leads.count ?? 0, tasksFailing: failingTasks.length };
@@ -41,6 +42,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (counts.failed) notifications.push({ href: "/admin/flow?status=failed", text: `${counts.failed} منشور فشل نشره خلال 24 ساعة`, tone: "bad" });
   if (counts.leads) notifications.push({ href: "/admin/crm", text: `${counts.leads} طلب انضمام جديد`, tone: "info" });
   for (const t of failingTasks) notifications.push({ href: "/admin/system", text: `المهمة «${t.task}» متوقفة: ${t.error ?? ""}`.slice(0, 120), tone: "bad" });
+  if (me.data && !me.data.totp_enabled) {
+    notifications.push({ href: "/staff/security", text: "فعّل التحقق بخطوتين لحماية حسابك (دقيقة واحدة)", tone: "warn" });
+  }
   if (!settings.destinations.length) notifications.push({ href: "/admin/settings#destinations", text: "لم تُضف قنوات نشر بعد", tone: "warn" });
   // النسخ اليومية التلقائية (مهمة db_backup في البوت) تغني عن التنزيل اليدوي ما دامت ناجحة
   const auto = (tasks.data ?? []).find((t) => t.task === "db_backup");

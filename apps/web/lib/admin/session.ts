@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { realClientIp } from "@/lib/client-ip";
 import { redirect } from "next/navigation";
 import { getStaffSession, type StaffRole } from "@/lib/auth/staff";
 import { getDb, isDbConfigured, type Db } from "@/lib/db";
@@ -53,7 +54,7 @@ export function privilegedDb(ctx: AdminContext): Db | null {
 /** يسجّل الإجراء في سجل النشاط */
 export async function audit(ctx: AdminContext, action: string, target?: string | null, details?: unknown) {
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null;
+  const ip = realClientIp(h);
   const { error } = await ctx.db.from("audit_log").insert({
     actor_id: ctx.user.id,
     actor_email: ctx.user.name || ctx.user.email,
