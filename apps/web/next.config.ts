@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/api/og": ["./lib/og-fonts/**"] },
   // Railway/Docker: خادم مستقل صغير (لا يؤثر على Vercel)
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
+  // صفحات الفريق: لا فهرسة ولا أرشفة (بدل ذكرها في robots.txt العام)
+  async headers() {
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
+    return ["/admin/:path*", "/admin", "/login", "/mfa", "/staff/:path*"].map((source) => ({ source, headers: noindex }));
+  },
   // المتصفحات تطلب /favicon.ico تلقائياً
   async rewrites() {
     return [{ source: "/favicon.ico", destination: "/icon-192.png" }];

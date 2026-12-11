@@ -15,7 +15,7 @@ function columns(links: ResolvedLinks): Col[] {
       title: "الوكالة",
       links: [["/how-it-works", "كيف نعمل"], [links.joinHref, "افتح حسابك"], ["/how-it-works#faq", "الأسئلة الشائعة"], ...(links.telegramUrl ? [[links.telegramUrl, "قناة تيليجرام"] as [string, string]] : [])],
     },
-    { title: "حسابك", links: [["/login", "تسجيل الدخول"], ["/account", "حسابي ورابط الإحالة"], ["/admin", "لوحة الإدارة"]] },
+    { title: "حسابك", links: [["/account", "حسابي ورابط الإحالة"]] },
   ];
 }
 
