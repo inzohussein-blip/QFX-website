@@ -4,7 +4,7 @@ import { CornerDownLeft, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { ADMIN_NAV, QUICK_ACTIONS } from "./nav";
+import { ADMIN_NAV, NAV_GROUPS, QUICK_ACTIONS } from "./nav";
 
 /** بحث سريع Ctrl+K: يوديك لأي صفحة أو إجراء */
 export function CommandPalette({ open, onClose, isAdmin }: { open: boolean; onClose: () => void; isAdmin: boolean }) {
@@ -16,7 +16,7 @@ export function CommandPalette({ open, onClose, isAdmin }: { open: boolean; onCl
   const all = useMemo(
     () => [
       ...QUICK_ACTIONS.map((a) => ({ ...a, hint: "إجراء", keywords: "" })),
-      ...ADMIN_NAV.filter((n) => !n.adminOnly || isAdmin).map((n) => ({ href: n.href, label: n.label, icon: n.icon, hint: n.group, keywords: n.keywords ?? "" })),
+      ...ADMIN_NAV.filter((n) => !n.adminOnly || isAdmin).map((n) => ({ href: n.href, label: n.label, icon: n.icon, hint: NAV_GROUPS.find((g) => g.key === n.group)?.label ?? "", keywords: n.keywords ?? "" })),
     ],
     [isAdmin],
   );

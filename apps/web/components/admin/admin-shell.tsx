@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { CommandPalette } from "./command-palette";
 import { PushToggle } from "./push-toggle";
 import { Toaster } from "./toaster";
-import { ADMIN_NAV } from "./nav";
+import { ADMIN_NAV, NAV_GROUPS, QUICK_ACTIONS } from "./nav";
 
 export interface ShellCounts {
   pending: number;
@@ -77,6 +77,14 @@ export function AdminShell({
     };
   }, []);
 
+  // على الجوال: التبويب المختار يبقى ظاهراً في الشريط
+  useEffect(() => {
+    document.querySelectorAll<HTMLElement>("[data-tab-on]").forEach((el) => {
+      const bar = el.parentElement;
+      if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft += el.getBoundingClientRect().left + el.offsetWidth / 2 - (bar.getBoundingClientRect().left + bar.clientWidth / 2);
+    });
+  }, [pathname]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -89,8 +97,12 @@ export function AdminShell({
   }, []);
 
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`));
-  const groups = [...new Set(items.map((i) => i.group))];
   const badgeOf = (b?: string) => (b === "pending" ? counts.pending : b === "failed" ? counts.failed : b === "leads" ? counts.leads : 0);
+  // المجموعة الحالية: صاحبة أطول رابط يطابق الصفحة
+  const current = [...items].sort((x, y) => y.href.length - x.href.length).find((i) => isActive(i.href));
+  const group = current?.group ?? "publish";
+  const groupItems = (g: string) => items.filter((i) => i.group === g);
+  const groupBadge = (g: string) => groupItems(g).reduce((n, i) => n + badgeOf(i.badge), 0);
 
   const sidebar = (
     <nav className="flex h-full flex-col gap-4 overflow-y-auto p-3" aria-label="قائمة اللوحة">
@@ -106,43 +118,61 @@ export function AdminShell({
         بحث سريع
         <kbd className="num ms-auto rounded border border-border px-1.5 text-[10px]">Ctrl K</kbd>
       </button>
-      {groups.map((g) => (
-        <div key={g}>
-          <p className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">{g}</p>
-          <ul className="space-y-0.5">
-            {items
-              .filter((i) => i.group === g)
-              .map((i) => {
-                const n = badgeOf(i.badge);
-                return (
-                  <li key={i.href}>
-                    <Link
-                      href={i.href}
-                      aria-current={isActive(i.href) ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors",
-                        isActive(i.href) ? "bg-secondary font-semibold text-foreground" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                      )}
-                    >
-                      <i.icon className={cn("h-4 w-4", isActive(i.href) && "text-primary")} />
-                      {i.label}
-                      {n > 0 && (
-                        <span
-                          className={cn(
-                            "num ms-auto rounded-full px-1.5 text-[10px] font-bold",
-                            i.badge === "failed" ? "bg-destructive/20 text-destructive" : "bg-primary/20 text-primary",
-                          )}
+      <div>
+        <p className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">الأقسام</p>
+        <ul className="space-y-0.5">
+          {NAV_GROUPS.map((g) => {
+            const first = groupItems(g.key)[0];
+            if (!first) return null;
+            const n = groupBadge(g.key);
+            const on = g.key === group;
+            return (
+              <li key={g.key}>
+                <Link
+                  href={first.href}
+                  aria-current={on ? "true" : undefined}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors",
+                    on ? "bg-secondary font-semibold text-foreground" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                  )}
+                >
+                  <g.icon className={cn("h-4 w-4", on && "text-primary")} />
+                  {g.label}
+                  {n > 0 && <span className="num ms-auto rounded-full bg-primary/20 px-1.5 text-[10px] font-bold text-primary">{n}</span>}
+                </Link>
+                {on && (
+                  <ul className="my-1 ms-4 space-y-0.5 border-s border-border ps-2">
+                    {groupItems(g.key).map((i) => (
+                      <li key={i.href}>
+                        <Link
+                          href={i.href}
+                          aria-current={i === current ? "page" : undefined}
+                          className={cn("flex items-center gap-2 rounded px-2 py-1.5 text-[13px]", i === current ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground")}
                         >
-                          {n}
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-          </ul>
-        </div>
-      ))}
+                          {i.label}
+                          {badgeOf(i.badge) > 0 && <span className="num ms-auto text-[10px] font-bold">{badgeOf(i.badge)}</span>}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div>
+        <p className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">اختصارات</p>
+        <ul className="space-y-0.5">
+          {QUICK_ACTIONS.map((q) => (
+            <li key={q.href}>
+              <Link href={q.href} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground">
+                <q.icon className="h-3.5 w-3.5" /> {q.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="mt-auto space-y-2 border-t border-border pt-3 text-xs">
         <Link href="/" className="flex items-center gap-2 px-2 text-muted-foreground hover:text-foreground">
           <ExternalLink className="h-3.5 w-3.5" /> عرض الموقع
@@ -224,7 +254,57 @@ export function AdminShell({
             وضع المعاينة: بيانات توضيحية والتعديلات لا تُحفظ دائماً — اربط قاعدة البيانات (DATABASE_URL) وخدمة البوت لتفعيل اللوحة الحقيقية.
           </div>
         )}
-        <main className="p-4 md:p-6 lg:p-8">{children}</main>
+        <main className="p-4 md:p-6 lg:p-8">
+          <div className="mb-6 space-y-3">
+            <nav aria-label="أقسام اللوحة" className="flex max-w-full gap-1.5 overflow-x-auto rounded-xl bg-secondary p-1 [scrollbar-width:none] sm:w-max">
+              {NAV_GROUPS.map((g) => {
+                const first = groupItems(g.key)[0];
+                if (!first) return null;
+                const n = groupBadge(g.key);
+                return (
+                  <Link
+                    key={g.key}
+                    href={first.href}
+                    data-tab-on={g.key === group ? "" : undefined}
+                    className={cn(
+                      "flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
+                      g.key === group ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <g.icon className="h-4 w-4" />
+                    {g.label}
+                    {n > 0 && <span className="num rounded-full bg-primary/15 px-1.5 text-[10px] font-bold text-primary">{n}</span>}
+                  </Link>
+                );
+              })}
+            </nav>
+            <nav aria-label="صفحات القسم" className="flex gap-0.5 overflow-x-auto border-b border-border [scrollbar-width:none]">
+              {groupItems(group).map((i) => {
+                const n = badgeOf(i.badge);
+                const on = i === current;
+                return (
+                  <Link
+                    key={i.href}
+                    href={i.href}
+                    aria-current={on ? "page" : undefined}
+                    data-tab-on={on ? "" : undefined}
+                    className={cn(
+                      "-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-sm whitespace-nowrap transition-colors",
+                      on ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <i.icon className="h-4 w-4" />
+                    {i.label}
+                    {n > 0 && (
+                      <span className={cn("num rounded-full px-1.5 text-[10px] font-bold", i.badge === "failed" ? "bg-destructive/20 text-destructive" : "bg-primary/20 text-primary")}>{n}</span>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+          {children}
+        </main>
       </div>
 
       <Toaster />
