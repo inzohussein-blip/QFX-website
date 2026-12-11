@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { publishPostAction, rejectPostAction } from "@/app/admin/_actions/posts";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { StarButton } from "../star-button";
 import { TelegramPreview } from "../telegram-preview";
 import { ActionMessage, StatusBadge, useAction } from "../ui";
 
@@ -25,6 +26,7 @@ export interface LogPost {
   categories: string[];
   results: { dest: string; chat_id: string; ok: boolean; error?: string; message_id?: number }[];
   views?: number | null;
+  starred?: boolean;
   created_at: string;
   published_at: string | null;
   scheduled_at: string | null;
@@ -44,7 +46,9 @@ function Row({ p, canEdit, destLabels }: { p: LogPost; canEdit: boolean; destLab
 
   return (
     <li className="border-b border-border/60 last:border-0">
-      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-secondary/40" aria-expanded={open}>
+      <div className="flex items-center ps-2">
+      <StarButton id={p.id} starred={Boolean(p.starred)} disabled={!canEdit} />
+      <button onClick={() => setOpen((v) => !v)} className="flex min-w-0 flex-1 items-center gap-3 py-3 pe-4 ps-2 text-start hover:bg-secondary/40" aria-expanded={open}>
         <StatusBadge status={p.status} />
         <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{POST_KIND_LABEL[p.kind]}</span>
         <span className="min-w-0 flex-1">
@@ -56,6 +60,7 @@ function Row({ p, canEdit, destLabels }: { p: LogPost; canEdit: boolean; destLab
         <span className="num shrink-0 text-xs text-muted-foreground">{p.createdLabel}</span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
+      </div>
       {open && (
         <div className="grid grid-cols-1 gap-4 bg-background/40 px-4 pb-4 pt-1 lg:grid-cols-2">
           <TelegramPreview body={p.body} format={p.format} photo={p.photo_url} />

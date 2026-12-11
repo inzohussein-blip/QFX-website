@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AdminShell, type ShellNotification } from "@/components/admin/admin-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { getAdminContext, ROLE_LABEL } from "@/lib/admin/session";
+import { prefsKey } from "@/lib/admin/dashboard-layout";
 import { loadAdminSettings, loadState } from "@/lib/admin/settings";
 
 export const metadata: Metadata = { title: { default: "لوحة الإدارة", template: "%s | لوحة الإدارة" }, robots: { index: false, follow: false } };
@@ -25,7 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const since24 = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const [pending, failed, leads, tasks, settings, backup, me] = await Promise.all([
+  const [pending, failed, leads, tasks, settings, backup, me, prefs] = await Promise.all([
     ctx.db.from("posts").select("id", { count: "exact", head: true }).eq("status", "pending"),
     ctx.db.from("posts").select("id", { count: "exact", head: true }).in("status", ["failed", "partial"]).gte("created_at", since24),
     ctx.db.from("leads").select("id", { count: "exact", head: true }).eq("status", "new"),
@@ -33,6 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     loadAdminSettings(ctx),
     loadState<{ at?: string }>(ctx, "backup", {}),
     ctx.demo ? Promise.resolve({ data: { totp_enabled: true } }) : ctx.db.from("profiles").select("totp_enabled").eq("id", ctx.user.id).maybeSingle(),
+    ctx.db.from("settings").select("value").eq("key", prefsKey(ctx.user.id)).maybeSingle(),
   ]);
   const failingTasks = (tasks.data ?? []).filter((t) => t.ok === false);
   const counts = { pending: pending.count ?? 0, failed: failed.count ?? 0, leads: leads.count ?? 0, tasksFailing: failingTasks.length };
@@ -62,6 +64,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       counts={counts}
       notifications={notifications}
       paused={settings.general.paused}
+      simple={Boolean((prefs.data?.value as { simple?: boolean } | null)?.simple)}
     >
       {children}
     </AdminShell>

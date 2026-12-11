@@ -111,7 +111,7 @@ export function NewsStyleSection({ initial, news, canEdit }: { initial: BotSetti
           </div>
         </div>
 
-        <div className="lg:sticky lg:top-28 lg:self-start">
+        <div className="lg:sticky lg:top-32 lg:self-start">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-sm font-medium">معاينة حيّة</p>
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">

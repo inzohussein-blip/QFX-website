@@ -6,13 +6,10 @@ import type { ActionResult } from "@/components/admin/ui";
 import { callBot } from "@/lib/admin/bot-api";
 import { audit, requireRole, type AdminContext } from "@/lib/admin/session";
 import { loadAdminSettings } from "@/lib/admin/settings";
+import { writeSetting } from "@/lib/admin/settings-history";
 
 async function store(ctx: AdminContext, list: Scenario[]) {
-  const { data: existing } = await ctx.db.from("settings").select("key").eq("key", "scenarios").maybeSingle();
-  const { error } = existing
-    ? await ctx.db.from("settings").update({ value: list, updated_by: ctx.demo ? null : ctx.user.id }).eq("key", "scenarios")
-    : await ctx.db.from("settings").insert({ key: "scenarios", value: list, updated_by: ctx.demo ? null : ctx.user.id });
-  if (error) throw new Error(error.message);
+  await writeSetting(ctx, "scenarios", list);
   if (!ctx.demo) await callBot("/settings/invalidate", "POST", {}, 8000);
   revalidatePath("/admin/scenarios");
 }

@@ -55,7 +55,7 @@ export function RichEditor({ value, onChange, disabled }: { value: string; onCha
   };
   return (
     <div className="rounded-lg border border-input bg-background">
-      <div className="sticky top-14 z-10 flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-border bg-card/95 p-1.5 backdrop-blur-sm">
+      <div className="sticky top-16 z-10 flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-border bg-card/95 p-1.5 backdrop-blur-sm">
         <B disabled={disabled} on={() => c().toggleHeading({ level: 2 }).run()} active={s.h2} label="عنوان رئيسي"><Heading2 className="h-4 w-4" /></B>
         <B disabled={disabled} on={() => c().toggleHeading({ level: 3 }).run()} active={s.h3} label="عنوان فرعي"><Heading3 className="h-4 w-4" /></B>
         <span className="mx-1 h-5 w-px bg-border" />

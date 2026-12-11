@@ -1,5 +1,5 @@
 import { POST_KIND_LABEL, type PostKind, type PostStatus, type ScenarioLogEntry } from "@qfx/shared";
-import { AlertTriangle, CheckCircle2, Clock, Filter, Inbox, Send, UserPlus, XCircle } from "lucide-react";
+import { AlertTriangle, BarChart3, CheckCircle2, Clock, Eye, Filter, Inbox, Newspaper, Send, UserPlus, Users, Workflow, XCircle, Zap, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { DashboardGrid } from "@/components/admin/dashboard-grid";
 import { PageHeader, StatusBadge } from "@/components/admin/ui";
@@ -129,18 +129,20 @@ export default async function OverviewPage() {
           kpis: (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
               {kpis.map((k) => (
-                <Link key={k.label} href={k.href} className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-zinc-400 dark:hover:border-zinc-600">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <Link key={k.label} href={k.href} className="rounded-2xl border border-border bg-card p-4 shadow-xs transition-colors hover:border-primary/40">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10">
+                      <k.icon className={cn("h-4 w-4", k.tone)} />
+                    </span>
                     {k.label}
-                    <k.icon className={cn("h-4 w-4", k.tone)} />
                   </div>
-                  <p className={cn("num mt-2 text-end text-2xl font-bold", k.tone)}>{k.value}</p>
+                  <p className={cn("num mt-3 text-2xl font-bold", k.tone)}>{k.value}</p>
                 </Link>
               ))}
             </div>
           ),
           chart: (
-            <div className="h-full rounded-lg border border-border bg-card p-5">
+            <div className="h-full rounded-2xl border border-border bg-card p-5 shadow-xs">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-bold">آخر 7 أيام</h2>
                 <div className="flex gap-4 text-xs text-muted-foreground">
@@ -170,7 +172,7 @@ export default async function OverviewPage() {
             </div>
           ),
           upcoming: (
-            <Card title="المواعيد القادمة" href="/admin/calendar" link="التقويم">
+            <Card icon={Clock} title="المواعيد القادمة" href="/admin/calendar" link="التقويم">
               <ul>
                 {(upcoming ?? []).map((p) => (
                   <li key={p.id} className="flex items-start gap-3 border-b border-border/60 px-5 py-3 text-sm last:border-0">
@@ -186,7 +188,7 @@ export default async function OverviewPage() {
             </Card>
           ),
           top_views: (
-            <Card title="👁 الأكثر مشاهدة (7 أيام)">
+            <Card icon={Eye} title="الأكثر مشاهدة (7 أيام)">
               <ul>
                 {viewed.slice(0, 6).map((p) => (
                   <li key={p.id} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
@@ -200,7 +202,7 @@ export default async function OverviewPage() {
             </Card>
           ),
           avg_views: (
-            <Card title="متوسط المشاهدات لكل نوع">
+            <Card icon={BarChart3} title="متوسط المشاهدات لكل نوع">
               <ul className="space-y-2 p-5">
                 {avgByKind.map(({ k, avg: n }) => (
                   <li key={k} className="flex items-center gap-3 text-sm">
@@ -216,7 +218,7 @@ export default async function OverviewPage() {
             </Card>
           ),
           recent: (
-            <Card title="آخر ما حدث بالبوت" href="/admin/flow" link="السجل الكامل">
+            <Card icon={Workflow} title="آخر ما حدث بالبوت" href="/admin/flow" link="السجل الكامل">
               <ul>
                 {rows.slice(0, 8).map((p) => (
                   <li key={p.id} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
@@ -230,7 +232,7 @@ export default async function OverviewPage() {
             </Card>
           ),
           activity: (
-            <Card title="آخر نشاط الفريق" href="/admin/activity" link="سجل النشاط">
+            <Card icon={Users} title="آخر نشاط الفريق" href="/admin/activity" link="سجل النشاط">
               <ul>
                 {(audit ?? []).map((a, i) => (
                   <li key={i} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
@@ -245,7 +247,7 @@ export default async function OverviewPage() {
             </Card>
           ),
           sources: (
-            <Card title="المصادر اليوم" href="/admin/flow-map" link="خريطة المسار">
+            <Card icon={Newspaper} title="المصادر اليوم" href="/admin/flow-map" link="خريطة المسار">
               <ul>
                 {bySource.slice(0, 8).map(([src, c]) => (
                   <li key={src} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
@@ -259,7 +261,7 @@ export default async function OverviewPage() {
             </Card>
           ),
           scenarios: (
-            <Card title="⚡ آخر تشغيلات السيناريوهات" href="/admin/scenarios" link="السيناريوهات">
+            <Card icon={Zap} title="آخر تشغيلات السيناريوهات" href="/admin/scenarios" link="السيناريوهات">
               <ul>
                 {scenarioLog.slice(0, 8).map((e, i) => (
                   <li key={i} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
@@ -279,11 +281,18 @@ export default async function OverviewPage() {
   );
 }
 
-function Card({ title, href, link, children }: { title: string; href?: string; link?: string; children: React.ReactNode }) {
+function Card({ title, href, link, icon: Icon, children }: { title: string; href?: string; link?: string; icon?: LucideIcon; children: React.ReactNode }) {
   return (
-    <div className="h-full rounded-lg border border-border bg-card">
+    <div className="h-full rounded-2xl border border-border bg-card shadow-xs">
       <div className="flex items-center justify-between border-b border-border px-5 py-3">
-        <h2 className="font-bold">{title}</h2>
+        <h2 className="flex items-center gap-2.5 font-bold">
+          {Icon && (
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary">
+              <Icon className="h-4 w-4" />
+            </span>
+          )}
+          {title}
+        </h2>
         {href && <Link href={href} className="text-xs text-primary hover:underline">{link}</Link>}
       </div>
       {children}

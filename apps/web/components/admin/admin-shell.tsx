@@ -1,16 +1,18 @@
 "use client";
 
-import { Bell, ExternalLink, Menu, Search, X } from "lucide-react";
+import { Bell, BookOpen, ChevronDown, ExternalLink, Home, Inbox, LineChart, LogOut, Menu, PenSquare, Plus, Search, Settings, BellRing, Workflow, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { savePrefsAction } from "@/app/admin/_actions/layout";
+import { signOut } from "@/app/(site)/login/actions";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { THEME_KEY } from "@/lib/theme-script";
 import { cn } from "@/lib/utils";
 import { CommandPalette } from "./command-palette";
+import { ADMIN_NAV, NAV_GROUPS, type NavGroup } from "./nav";
 import { PushToggle } from "./push-toggle";
 import { Toaster } from "./toaster";
-import { ADMIN_NAV, NAV_GROUPS, QUICK_ACTIONS } from "./nav";
 
 export interface ShellCounts {
   pending: number;
@@ -25,6 +27,14 @@ export interface ShellNotification {
   tone: "info" | "warn" | "bad";
 }
 
+const CREATE = [
+  { href: "/admin/compose", label: "منشور جديد", icon: PenSquare },
+  { href: "/admin/signals#new", label: "توصية", icon: LineChart },
+  { href: "/admin/articles/new", label: "مقال", icon: BookOpen },
+  { href: "/admin/scenarios", label: "سيناريو", icon: Zap },
+  { href: "/admin/alerts", label: "تنبيه سعر", icon: BellRing },
+];
+
 export function AdminShell({
   children,
   user,
@@ -34,6 +44,7 @@ export function AdminShell({
   counts,
   notifications,
   paused,
+  simple,
 }: {
   children: React.ReactNode;
   user: string;
@@ -43,19 +54,32 @@ export function AdminShell({
   counts: ShellCounts;
   notifications: ShellNotification[];
   paused: boolean;
+  simple: boolean;
 }) {
   const pathname = usePathname();
   const [navOpen, setNavOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const items = ADMIN_NAV.filter((n) => !n.adminOnly || isAdmin);
+  const [simpleMode, setSimpleMode] = useState(simple);
+  const [, startPrefs] = useTransition();
+  const all = ADMIN_NAV.filter((n) => !n.adminOnly || isAdmin);
+  const items = all.filter((n) => !simpleMode || !n.tech);
 
-  // إغلاق القوائم عند الانتقال لصفحة أخرى
+  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`));
+  // الصفحة الحالية: صاحبة أطول رابط يطابق العنوان (حتى لو كانت مخفية بالوضع البسيط)
+  const current = [...all].sort((x, y) => y.href.length - x.href.length).find((i) => isActive(i.href));
+  const group: NavGroup = current?.group ?? "publish";
+  // القسم المعروض بالقائمة الجانبية: يتبدل بدون انتقال، ويرجع للحالي عند فتح صفحة
+  const [view, setView] = useState<NavGroup>(group);
+
   const [prevPath, setPrevPath] = useState(pathname);
   if (prevPath !== pathname) {
     setPrevPath(pathname);
     setNavOpen(false);
     setBellOpen(false);
+    setCreateOpen(false);
+    setView(group);
   }
 
   // اللوحة تبقى على الثيم المؤسسي (فاتح/داكن حسب اختيار المستخدم) مهما كان ثيم الموقع
@@ -77,14 +101,6 @@ export function AdminShell({
     };
   }, []);
 
-  // على الجوال: التبويب المختار يبقى ظاهراً في الشريط
-  useEffect(() => {
-    document.querySelectorAll<HTMLElement>("[data-tab-on]").forEach((el) => {
-      const bar = el.parentElement;
-      if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft += el.getBoundingClientRect().left + el.offsetWidth / 2 - (bar.getBoundingClientRect().left + bar.clientWidth / 2);
-    });
-  }, [pathname]);
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -96,118 +112,200 @@ export function AdminShell({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`));
+  const createRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!createOpen) return;
+    const close = (e: MouseEvent) => {
+      if (!createRef.current?.contains(e.target as Node)) setCreateOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [createOpen]);
+
   const badgeOf = (b?: string) => (b === "pending" ? counts.pending : b === "failed" ? counts.failed : b === "leads" ? counts.leads : 0);
-  // المجموعة الحالية: صاحبة أطول رابط يطابق الصفحة
-  const current = [...items].sort((x, y) => y.href.length - x.href.length).find((i) => isActive(i.href));
-  const group = current?.group ?? "publish";
-  const groupItems = (g: string) => items.filter((i) => i.group === g);
-  const groupBadge = (g: string) => groupItems(g).reduce((n, i) => n + badgeOf(i.badge), 0);
+  const groupItems = (g: NavGroup) => items.filter((i) => i.group === g);
+  const groupBadge = (g: NavGroup) => groupItems(g).reduce((n, i) => n + badgeOf(i.badge), 0);
+  const viewGroup = NAV_GROUPS.find((g) => g.key === view) ?? NAV_GROUPS[0];
+
+  const toggleSimple = () => {
+    const next = !simpleMode;
+    setSimpleMode(next);
+    startPrefs(async () => {
+      await savePrefsAction({ simple: next });
+    });
+  };
 
   const sidebar = (
-    <nav className="flex h-full flex-col gap-4 overflow-y-auto p-3" aria-label="قائمة اللوحة">
-      <Link href="/admin" className="flex items-center gap-2 px-2 py-1 text-lg font-black">
-        <span className="grid h-8 w-8 place-items-center rounded-md bg-primary text-xs text-primary-foreground">QFX</span>
-        لوحة الإدارة
+    <nav className="flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="قائمة اللوحة">
+      <Link href="/admin" className="flex items-center gap-2.5 px-1 text-lg font-black">
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-xs text-primary-foreground shadow-sm">QFX</span>
+        <span className="text-primary">لوحة النشر</span>
       </Link>
-      <button
-        onClick={() => setPaletteOpen(true)}
-        className="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <Search className="h-4 w-4" />
-        بحث سريع
-        <kbd className="num ms-auto rounded border border-border px-1.5 text-[10px]">Ctrl K</kbd>
-      </button>
+
+      {/* الأقسام الخمسة: أيقونة فوق الاسم */}
+      <div className="grid grid-cols-5 gap-1 rounded-xl bg-secondary p-1" role="tablist" aria-label="أقسام اللوحة">
+        {NAV_GROUPS.map((g) => {
+          const n = groupBadge(g.key);
+          const on = g.key === view;
+          return (
+            <button
+              key={g.key}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              title={g.label}
+              onClick={() => setView(g.key)}
+              className={cn(
+                "relative flex flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-[11px] transition-colors",
+                on ? "bg-card font-semibold text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <g.icon className="h-4 w-4" />
+              <span className="max-w-full truncate">{g.short}</span>
+              {n > 0 && (
+                <span className="num absolute top-0.5 inset-e-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-[9px] font-bold text-primary-foreground">
+                  {n}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* إنشاء جديد */}
+      <div className="relative" ref={createRef}>
+        <div className="flex overflow-hidden rounded-xl bg-primary text-primary-foreground shadow-sm">
+          <Link href="/admin/compose" className="flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-semibold hover:bg-black/10">
+            <Plus className="h-4 w-4" /> إنشاء جديد
+          </Link>
+          <button type="button" aria-label="خيارات الإنشاء" aria-expanded={createOpen} onClick={() => setCreateOpen((v) => !v)} className="border-s border-white/20 px-3 hover:bg-black/10">
+            <ChevronDown className={cn("h-4 w-4 transition-transform", createOpen && "rotate-180")} />
+          </button>
+        </div>
+        {createOpen && (
+          <ul className="absolute inset-x-0 top-12 z-20 overflow-hidden rounded-xl border border-border bg-card py-1 shadow-xl">
+            {CREATE.map((c) => (
+              <li key={c.href}>
+                <Link href={c.href} className="flex items-center gap-2.5 px-3 py-2 text-sm hover:bg-secondary">
+                  <c.icon className="h-4 w-4 text-primary" /> {c.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* صفحات القسم المعروض */}
       <div>
-        <p className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">الأقسام</p>
+        <p className="mb-1.5 px-2 text-[11px] font-semibold text-muted-foreground">{viewGroup.label}</p>
         <ul className="space-y-0.5">
-          {NAV_GROUPS.map((g) => {
-            const first = groupItems(g.key)[0];
-            if (!first) return null;
-            const n = groupBadge(g.key);
-            const on = g.key === group;
+          {groupItems(view).map((i) => {
+            const n = badgeOf(i.badge);
+            const on = i === current;
             return (
-              <li key={g.key}>
+              <li key={i.href}>
                 <Link
-                  href={first.href}
-                  aria-current={on ? "true" : undefined}
+                  href={i.href}
+                  aria-current={on ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors",
-                    on ? "bg-secondary font-semibold text-foreground" : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
+                    on ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
                   )}
                 >
-                  <g.icon className={cn("h-4 w-4", on && "text-primary")} />
-                  {g.label}
-                  {n > 0 && <span className="num ms-auto rounded-full bg-primary/20 px-1.5 text-[10px] font-bold text-primary">{n}</span>}
+                  <i.icon className="h-[18px] w-[18px]" />
+                  {i.label}
+                  {n > 0 && (
+                    <span className={cn("num ms-auto rounded-full px-1.5 text-[10px] font-bold", i.badge === "failed" ? "bg-destructive/20 text-destructive" : "bg-primary/20 text-primary")}>{n}</span>
+                  )}
                 </Link>
-                {on && (
-                  <ul className="my-1 ms-4 space-y-0.5 border-s border-border ps-2">
-                    {groupItems(g.key).map((i) => (
-                      <li key={i.href}>
-                        <Link
-                          href={i.href}
-                          aria-current={i === current ? "page" : undefined}
-                          className={cn("flex items-center gap-2 rounded px-2 py-1.5 text-[13px]", i === current ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground")}
-                        >
-                          {i.label}
-                          {badgeOf(i.badge) > 0 && <span className="num ms-auto text-[10px] font-bold">{badgeOf(i.badge)}</span>}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </li>
             );
           })}
         </ul>
       </div>
-      <div>
-        <p className="mb-1 px-2 text-[11px] font-semibold text-muted-foreground">اختصارات</p>
-        <ul className="space-y-0.5">
-          {QUICK_ACTIONS.map((q) => (
-            <li key={q.href}>
-              <Link href={q.href} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground">
-                <q.icon className="h-3.5 w-3.5" /> {q.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="mt-auto space-y-2 border-t border-border pt-3 text-xs">
-        <Link href="/" className="flex items-center gap-2 px-2 text-muted-foreground hover:text-foreground">
-          <ExternalLink className="h-3.5 w-3.5" /> عرض الموقع
+
+      <div className="mt-auto space-y-1 border-t border-border pt-3 text-sm">
+        <div className="flex items-center gap-2 px-3 py-2">
+          <span className="min-w-0 flex-1 truncate font-semibold">{user}</span>
+          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold">{roleLabel}</span>
+        </div>
+        <button
+          type="button"
+          onClick={toggleSimple}
+          aria-pressed={simpleMode}
+          title="يخفي الصفحات التقنية (القواعد، السيناريوهات، MT5، السجلات...) من القائمة"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+        >
+          <span className={cn("relative h-4 w-7 shrink-0 rounded-full transition-colors", simpleMode ? "bg-primary" : "bg-zinc-300 dark:bg-zinc-600")}>
+            <span className={cn("absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all", simpleMode ? "inset-s-3.5" : "inset-s-0.5")} />
+          </span>
+          الوضع البسيط
+        </button>
+        <Link
+          href="/admin/settings"
+          className={cn("flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-secondary/70", isActive("/admin/settings") ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+        >
+          <Settings className="h-[18px] w-[18px]" /> الإعدادات
         </Link>
-        <p className="px-2 text-muted-foreground">
-          {user} • <span className="text-foreground">{roleLabel}</span>
-        </p>
+        <Link href="/" className="flex items-center gap-3 rounded-xl px-3 py-2 text-muted-foreground hover:bg-secondary/70 hover:text-foreground">
+          <ExternalLink className="h-[18px] w-[18px]" /> عرض الموقع
+        </Link>
+        {!demo && (
+          <form action={signOut}>
+            <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-muted-foreground hover:bg-secondary/70 hover:text-foreground">
+              <LogOut className="h-[18px] w-[18px]" /> خروج
+            </button>
+          </form>
+        )}
       </div>
     </nav>
   );
 
+  const quick = [
+    { href: "/admin", label: "الرئيسية", icon: Home, n: 0, main: false },
+    { href: "/admin/review", label: "المراجعة", icon: Inbox, n: counts.pending, main: false },
+    { href: "/admin/compose", label: "منشور", icon: Plus, n: 0, main: true },
+    { href: "/admin/flow", label: "السجل", icon: Workflow, n: counts.failed, main: false },
+  ];
+
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[280px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-screen border-e border-border bg-card lg:block">{sidebar}</aside>
 
       {navOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal>
           <div className="absolute inset-0 bg-black/60" onClick={() => setNavOpen(false)} />
-          <aside className="absolute inset-y-0 inset-s-0 w-72 border-e border-border bg-card">{sidebar}</aside>
+          <aside className="absolute inset-y-0 inset-s-0 w-80 max-w-[88vw] border-e border-border bg-card">{sidebar}</aside>
         </div>
       )}
 
       <div className="min-w-0">
-        <header className="glass sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border px-4">
+        <header className="glass sticky top-0 z-40 flex min-h-16 items-center gap-3 border-b border-border px-4 py-2 lg:px-8">
           <button className="lg:hidden" aria-label="القائمة" onClick={() => setNavOpen(true)}>
             <Menu className="h-5 w-5" />
           </button>
+          {/* عنوان الصفحة ووصفها (PageHeader يضعها هنا على الشاشات الكبيرة) */}
+          <div className="hidden min-w-0 flex-1 lg:block">
+            <div id="admin-page-head" className="peer" />
+            <h1 className="hidden truncate text-lg font-bold peer-empty:block">{current?.label ?? "لوحة الإدارة"}</h1>
+          </div>
+          <p className="min-w-0 flex-1 truncate font-bold lg:hidden">{current?.label ?? "لوحة الإدارة"}</p>
           {paused && (
-            <Link href="/admin/settings#general" className="rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-gold">
-              ⏸ النشر التلقائي متوقف
+            <Link href="/admin/settings#general" className="shrink-0 rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-gold">
+              ⏸ <span className="hidden sm:inline">النشر التلقائي متوقف</span>
             </Link>
           )}
-          <div className="ms-auto flex items-center gap-2">
-            <ThemeToggle />
-            <button onClick={() => setPaletteOpen(true)} className="rounded-md p-2 text-muted-foreground hover:bg-secondary lg:hidden" aria-label="بحث">
+          <div id="admin-page-actions" className="hidden shrink-0 flex-wrap items-center justify-end gap-2 lg:flex" />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              onClick={() => setPaletteOpen(true)}
+              className="hidden w-48 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm text-muted-foreground hover:text-foreground xl:flex"
+            >
+              <Search className="h-4 w-4" />
+              بحث سريع
+              <kbd className="num ms-auto rounded border border-border px-1.5 text-[10px]">Ctrl K</kbd>
+            </button>
+            <button onClick={() => setPaletteOpen(true)} className="rounded-md p-2 text-muted-foreground hover:bg-secondary xl:hidden" aria-label="بحث">
               <Search className="h-5 w-5" />
             </button>
             <div className="relative">
@@ -220,7 +318,7 @@ export function AdminShell({
                 <Bell className="h-5 w-5" />
                 {notifications.length > 0 && (
                   <span className="num absolute -top-0.5 inset-e-0 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-on-destructive">
-                    {notifications.length}
+                    {notifications.length > 9 ? "+9" : notifications.length}
                   </span>
                 )}
               </button>
@@ -247,6 +345,7 @@ export function AdminShell({
                 </div>
               )}
             </div>
+            <ThemeToggle />
           </div>
         </header>
         {demo && (
@@ -254,58 +353,28 @@ export function AdminShell({
             وضع المعاينة: بيانات توضيحية والتعديلات لا تُحفظ دائماً — اربط قاعدة البيانات (DATABASE_URL) وخدمة البوت لتفعيل اللوحة الحقيقية.
           </div>
         )}
-        <main className="p-4 md:p-6 lg:p-8">
-          <div className="mb-6 space-y-3">
-            <nav aria-label="أقسام اللوحة" className="flex max-w-full gap-1.5 overflow-x-auto rounded-xl bg-secondary p-1 [scrollbar-width:none] sm:w-max">
-              {NAV_GROUPS.map((g) => {
-                const first = groupItems(g.key)[0];
-                if (!first) return null;
-                const n = groupBadge(g.key);
-                return (
-                  <Link
-                    key={g.key}
-                    href={first.href}
-                    data-tab-on={g.key === group ? "" : undefined}
-                    className={cn(
-                      "flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-semibold whitespace-nowrap transition-colors",
-                      g.key === group ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <g.icon className="h-4 w-4" />
-                    {g.label}
-                    {n > 0 && <span className="num rounded-full bg-primary/15 px-1.5 text-[10px] font-bold text-primary">{n}</span>}
-                  </Link>
-                );
-              })}
-            </nav>
-            <nav aria-label="صفحات القسم" className="flex gap-0.5 overflow-x-auto border-b border-border [scrollbar-width:none]">
-              {groupItems(group).map((i) => {
-                const n = badgeOf(i.badge);
-                const on = i === current;
-                return (
-                  <Link
-                    key={i.href}
-                    href={i.href}
-                    aria-current={on ? "page" : undefined}
-                    data-tab-on={on ? "" : undefined}
-                    className={cn(
-                      "-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-sm whitespace-nowrap transition-colors",
-                      on ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <i.icon className="h-4 w-4" />
-                    {i.label}
-                    {n > 0 && (
-                      <span className={cn("num rounded-full px-1.5 text-[10px] font-bold", i.badge === "failed" ? "bg-destructive/20 text-destructive" : "bg-primary/20 text-primary")}>{n}</span>
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-          {children}
-        </main>
+        <main className="mx-auto max-w-[1400px] p-4 pb-24 md:p-6 md:pb-24 lg:p-8">{children}</main>
       </div>
+
+      {/* شريط سريع على الجوال */}
+      <nav aria-label="شريط سريع" className="glass fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {quick.map((q) => (
+          <Link key={q.href} href={q.href} className={cn("relative flex flex-col items-center gap-0.5 py-2 text-[10.5px]", isActive(q.href) ? "text-primary" : "text-muted-foreground")}>
+            {q.main ? (
+              <span className="-mt-5 grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg">
+                <q.icon className="h-5 w-5" />
+              </span>
+            ) : (
+              <q.icon className="h-5 w-5" />
+            )}
+            {q.label}
+            {q.n > 0 && <span className="num absolute top-1 left-1/2 ms-2 rounded-full bg-destructive px-1 text-[9px] font-bold text-on-destructive">{q.n}</span>}
+          </Link>
+        ))}
+        <button type="button" onClick={() => setNavOpen(true)} className="flex flex-col items-center gap-0.5 py-2 text-[10.5px] text-muted-foreground">
+          <Menu className="h-5 w-5" /> القائمة
+        </button>
+      </nav>
 
       <Toaster />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} isAdmin={isAdmin} />

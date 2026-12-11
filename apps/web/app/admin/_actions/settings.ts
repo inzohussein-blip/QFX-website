@@ -1,5 +1,6 @@
 "use server";
 
+import { writeSetting } from "@/lib/admin/settings-history";
 import { SETTINGS_KEYS, type BotSettings, type SettingsKey } from "@qfx/shared";
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/components/admin/ui";
@@ -17,11 +18,11 @@ export async function saveSettingsAction<K extends SettingsKey>(key: K, value: B
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "قيمة غير صالحة" };
   }
-  const { data: existing } = await ctx.db.from("settings").select("key").eq("key", key).maybeSingle();
-  const { error } = existing
-    ? await ctx.db.from("settings").update({ value: clean, updated_by: ctx.demo ? null : ctx.user.id }).eq("key", key)
-    : await ctx.db.from("settings").insert({ key, value: clean, updated_by: ctx.demo ? null : ctx.user.id });
-  if (error) return { ok: false, message: error.message };
+  try {
+    await writeSetting(ctx, key, clean);
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "تعذّر الحفظ" };
+  }
   await audit(ctx, "settings.save", key);
   if (!ctx.demo) await callBot("/settings/invalidate", "POST", {}, 8000);
   revalidatePath("/admin", "layout");

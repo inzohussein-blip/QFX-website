@@ -1,7 +1,8 @@
 "use client";
 
 import { POST_KIND_LABEL, POST_STATUS_LABEL, type PostKind, type PostStatus } from "@qfx/shared";
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { emitToast } from "./toaster";
 
@@ -95,21 +96,41 @@ export function Switch({
   );
 }
 
+/**
+ * عنوان الصفحة: على الشاشات الكبيرة ينتقل للشريط العلوي (العنوان والوصف يميناً، والأزرار يساراً)،
+ * وعلى الجوال يبقى أعلى المحتوى.
+ */
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const head = mounted ? document.getElementById("admin-page-head") : null;
+  const slot = mounted ? document.getElementById("admin-page-actions") : null;
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>}
+    <>
+      <div className={cn("mb-6 flex flex-wrap items-end justify-between gap-3", head && "lg:hidden")}>
+        <div>
+          <h1 className="text-2xl font-bold">{title}</h1>
+          {description && <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>}
+        </div>
+        {actions && <div className={cn("flex flex-wrap gap-2", slot && "lg:hidden")}>{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
+      {head &&
+        createPortal(
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold leading-6">{title}</p>
+            {description && <p className="truncate text-xs text-muted-foreground" title={description}>{description}</p>}
+          </div>,
+          head,
+        )}
+      {slot && actions && createPortal(<div className="flex flex-wrap items-center gap-2">{actions}</div>, slot)}
+    </>
   );
 }
 
+const noopSubscribe = () => () => {};
+
 export function Section({ id, title, description, children, actions }: { id?: string; title: string; description?: string; children: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-20 rounded-lg border border-border bg-card">
+    <section id={id} className="scroll-mt-32 rounded-2xl border border-border bg-card shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div>
           <h2 className="font-bold">{title}</h2>

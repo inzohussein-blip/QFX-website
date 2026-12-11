@@ -155,3 +155,12 @@ export async function createPostAction(input: ComposeInput): Promise<ActionResul
   refresh();
   return { ok: true, message: input.when === "draft" ? "حُفظت المسودة" : "تمت الجدولة ✅" };
 }
+
+/** يضيف المنشور للمفضلة أو يشيله */
+export async function toggleStarAction(id: string, starred: boolean): Promise<ActionResult> {
+  const ctx = await requireRole("editor");
+  const { error } = await ctx.db.from("posts").update({ starred }).eq("id", id);
+  if (error) return { ok: false, message: error.message };
+  revalidatePath("/admin/favorites");
+  return { ok: true, message: starred ? "أُضيف للمفضلة ⭐" : "شِيل من المفضلة" };
+}

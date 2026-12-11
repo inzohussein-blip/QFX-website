@@ -45,3 +45,4 @@ export function normalizeLayout(raw: unknown): LayoutItem[] {
 }
 
 export const layoutKey = (userId: string) => `state.layout_${userId.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40)}`;
+export const prefsKey = (userId: string) => `state.prefs_${userId.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40)}`;
