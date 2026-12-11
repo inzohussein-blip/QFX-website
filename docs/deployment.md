@@ -10,10 +10,8 @@
 
 ## 2. تيليجرام (بوت واحد وقناة واحدة)
 أنشئ بوتاً عبر @BotFather، أنشئ قناة وأضف البوت **مشرفاً** فيها. أرسل `/id` للبوت لمعرفة معرّفك ووضعه في `TELEGRAM_ADMIN_IDS`،
-وضع معرّف القناة في `TELEGRAM_CHANNEL_ID`. ثم سجّل الـ Webhook مرة واحدة (مع ضبط نفس المتغيرات في `apps/bot/.env`):
-```bash
-npm run set-webhook -w @qfx/bot
-```
+وضع معرّف القناة في `TELEGRAM_CHANNEL_ID`. البوت يسجّل الـ Webhook وأوامره بنفسه عند كل إقلاع (من `PUBLIC_URL` و`TELEGRAM_WEBHOOK_SECRET`) — ابحث في سجله عن `webhook registered`.
+للتسجيل يدوياً عند الحاجة: `npm run set-webhook -w @qfx/bot` (مع نفس المتغيرات في `apps/bot/.env`).
 افتح `https://<bot>/health` — يجب أن يرد `{"ok":true}`.
 
 ## 3. ربط الموقع بالبوت
@@ -52,7 +50,7 @@ npm run set-webhook -w @qfx/bot
 |---|---|
 | `BOT_API_KEY` | خدمة الموقع |
 | `AUTH_SECRET` | خدمة الموقع فقط — تغييره يُخرج كل الفريق من اللوحة |
-| `TELEGRAM_WEBHOOK_SECRET` | أعد تشغيل `npm run set-webhook -w @qfx/bot` |
+| `TELEGRAM_WEBHOOK_SECRET` | لا شيء — البوت يعيد تسجيل الـ Webhook عند إعادة النشر |
 | `TRADINGVIEW_WEBHOOK_SECRET` | رسائل تنبيهات TradingView |
 | `MT5_SECRET` | خدمة الموقع + خانة PanelSecret في MT5 |
 

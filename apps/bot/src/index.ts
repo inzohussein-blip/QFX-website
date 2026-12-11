@@ -3,6 +3,7 @@ import { getEnv } from "./env";
 import { runTick } from "./engine/tick";
 import { createApp } from "./server";
 import { migrateOnBoot } from "./db";
+import { registerWebhook } from "./webhook-setup";
 
 const env = getEnv();
 await migrateOnBoot().catch((e) => {
@@ -15,6 +16,15 @@ const server = serve({ fetch: app.fetch, port: env.port }, (info) => {
   console.log(`[qfx-bot] listening on :${info.port}`);
   if (!env.adminIds.size) console.warn("[qfx-bot] TELEGRAM_ADMIN_IDS is empty — admin commands are disabled");
 });
+
+// تسجيل الـ Webhook تلقائياً عند الإقلاع (يكفي ضبط PUBLIC_URL) — فشلُه لا يوقف الخادم
+if (env.publicUrl) {
+  registerWebhook({ token: env.telegramToken, publicUrl: env.publicUrl, secret: env.webhookSecret })
+    .then((url) => console.log(`[qfx-bot] webhook registered: ${url}`))
+    .catch((e) => console.error("[qfx-bot] webhook registration failed", e instanceof Error ? e.message : e));
+} else {
+  console.warn("[qfx-bot] PUBLIC_URL is empty — webhook not registered");
+}
 
 /**
  * جدولة داخلية (Railway أو أي خادم دائم التشغيل): تغني عن cron خارجي/GitHub Actions.

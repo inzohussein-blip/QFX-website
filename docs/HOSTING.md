@@ -36,8 +36,8 @@
    - `TELEGRAM_BOT_TOKEN`، `TELEGRAM_CHANNEL_ID` (قناة واحدة)، `TELEGRAM_ADMIN_IDS`.
    - `BOT_INTERNAL_TICK_MIN=5`: البوت يجدول مهامه بنفسه، فلا حاجة إلى cron خارجي.
    - `SITE_URL`، `REVALIDATE_SECRET` (نفس الموقع)، `BOT_API_KEY` (نفس الموقع)، مفاتيح VAPID نفسها.
-6. اربط الدومين بخدمة الموقع (Settings ← Domains)، ثم سجّل Webhook تيليجرام مرة واحدة:
-   `npm run set-webhook -w @qfx/bot`.
+6. اربط الدومين بخدمة الموقع (Settings ← Domains). Webhook تيليجرام يُسجَّل تلقائياً عند إقلاع البوت
+   (من `PUBLIC_URL`)، فلا خطوة يدوية.
 7. اختياري ومستحسن: Cloudflare المجاني أمام الدومين يخزّن الملفات الثابتة والصور مؤقتاً.
 
 ## العملاء — رقم ثابت بدون كلمة مرور
