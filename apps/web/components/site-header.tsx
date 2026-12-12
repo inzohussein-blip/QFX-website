@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronLeft, Menu, Search, UserRound, X } from "lucide-react";
+import { BookOpen, ChevronLeft, CircleHelp, Copy, LineChart, Menu, Newspaper, Search, Send, Signal, Star, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { InstallMenuButton } from "@/components/pwa/install";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,9 +35,13 @@ const NAV = [
 ];
 
 export function SiteHeader() {
-  const links = useSiteLinks();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [prevPath, setPrevPath] = useState(pathname);
+  if (prevPath !== pathname) {
+    setPrevPath(pathname);
+    setOpen(false);
+  }
   const user = useUser();
   const account = user ? { href: "/account", label: user.id } : { href: "/account", label: "احصل على رقمك" };
 
@@ -82,41 +86,98 @@ export function SiteHeader() {
             <Link href="/#join" className={cn(buttonVariants({ size: "pill" }), "hidden h-10 sm:inline-flex")}>
               ابدأ الآن
             </Link>
-            <button className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary lg:hidden" aria-label="القائمة" onClick={() => setOpen((v) => !v)}>
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <button className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary lg:hidden" aria-label="القائمة" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              <Menu className="h-5 w-5" />
             </button>
           </div>
         </div>
-        {open && (
-          <nav className="container border-t border-border py-3 lg:hidden">
-            <a
-              href={links.joinHref}
-              target="_blank"
-              rel="noopener sponsored"
-              onClick={() => setOpen(false)}
-              className="mb-2 flex min-h-12 items-center justify-between rounded-xl bg-primary px-4 py-3 text-[16px] font-bold text-primary-foreground"
-            >
-              افتح حسابك عبر الوكالة
-              <ChevronLeft className="h-5 w-5" />
-            </a>
-            {[...NAV, account].map((n) => (
-              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-[17px] font-semibold hover:bg-secondary">
-                {n.label}
-              </Link>
-            ))}
-            <InstallMenuButton className="mt-2" onDone={() => setOpen(false)} />
-            <div className="mt-2 flex items-center justify-between px-3">
-              {links.telegramUrl ? (
-                <a href={links.telegramUrl} target="_blank" rel="noopener" className="text-sm font-semibold text-primary">قناة تيليجرام</a>
-              ) : (
-                <span />
-              )}
-              <ThemeToggle />
-            </div>
-          </nav>
-        )}
       </header>
+      {open && <MobileDrawer onClose={() => setOpen(false)} account={account} />}
       <SymbolSearch />
     </>
+  );
+}
+
+const DRAWER: [string, string, LucideIcon][] = [
+  ["/markets", "الأسواق", Star],
+  ["/signals", "التوصيات", Signal],
+  ["/performance", "سجل الأداء", LineChart],
+  ["/performance/copy", "أداء خدمة النسخ", Copy],
+  ["/feed", "الأفكار والأخبار", Newspaper],
+  ["/blog", "المقالات", BookOpen],
+  ["/tools", "الأدوات", Wrench],
+  ["/how-it-works", "كيف نعمل", CircleHelp],
+];
+
+/** القائمة الجانبية (الجوال والتابلت): تنزلق من جهة البداية وتغلق بالخلفية أو Esc */
+function MobileDrawer({ onClose, account }: { onClose: () => void; account: { href: string; label: string } }) {
+  const links = useSiteLinks();
+  const pathname = usePathname();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+  const items: [string, string, LucideIcon][] = [...DRAWER, [account.href, account.label, UserRound]];
+  return (
+    <div className="fixed inset-0 z-70 lg:hidden" role="dialog" aria-modal aria-label="القائمة">
+      <div className="drawer-backdrop absolute inset-0 bg-black/45" onClick={onClose} />
+      <aside className="pt-safe pb-safe absolute inset-y-0 start-0 flex w-[84%] max-w-[340px] flex-col overflow-y-auto bg-background shadow-2xl drawer-panel">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
+          <Logo />
+          <button onClick={onClose} aria-label="إغلاق" className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="space-y-2 p-4">
+          <a
+            href={links.joinHref}
+            target="_blank"
+            rel="noopener sponsored"
+            onClick={onClose}
+            className="flex min-h-12 items-center justify-between rounded-xl bg-primary px-4 py-3 text-[16px] font-bold text-primary-foreground"
+          >
+            افتح حسابك عبر الوكالة
+            <ChevronLeft className="h-5 w-5" />
+          </a>
+          <InstallMenuButton onDone={onClose} />
+        </div>
+        <nav className="flex-1 px-2">
+          {items.map(([href, label, Icon]) => {
+            const on = href === "/" ? pathname === "/" : pathname === href || (pathname.startsWith(`${href}/`) && href !== "/performance");
+            return (
+              <Link
+                key={href}
+                href={href}
+                onClick={onClose}
+                className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-[16px] font-semibold hover:bg-secondary", on && "bg-secondary text-primary")}
+              >
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-secondary text-primary">
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="mt-2 space-y-1 border-t border-border p-4">
+          {links.telegramUrl && (
+            <a href={links.telegramUrl} target="_blank" rel="noopener" className="flex min-h-11 items-center gap-3 text-[15px] font-semibold text-primary">
+              <Send className="h-[18px] w-[18px]" />
+              قناة تيليجرام
+            </a>
+          )}
+          <div className="theme-toggle flex min-h-11 items-center justify-between text-[15px]">
+            الوضع الداكن
+            <ThemeToggle />
+          </div>
+        </div>
+      </aside>
+    </div>
   );
 }

@@ -2,8 +2,9 @@
 
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { CATEGORY_LABEL, type MarketCategory } from "@/config/markets";
+import { CATEGORY_LABEL, marketHref, type MarketCategory } from "@/config/markets";
 import { cn } from "@/lib/utils";
 import { AdvancedChart, type ChartCandle } from "./advanced-chart";
 import { Sparkline } from "./sparkline";
@@ -29,10 +30,11 @@ export function MarketSummary({ items, title }: { items: SummaryItem[]; title?: 
   const list = useMemo(() => items.filter((i) => i.category === cat), [items, cat]);
   const [sel, setSel] = useState<string | undefined>(list[0]?.symbol);
   const current = list.find((i) => i.symbol === sel) ?? list[0];
+  const router = useRouter();
 
   return (
     <section>
-      <h2 className="mb-5 text-[28px] font-bold leading-tight md:text-[34px]">
+      <h2 className="mb-4 text-[22px] font-bold leading-tight md:mb-5 md:text-[34px]">
         <Link href="/markets" className="group inline-flex items-center gap-1">
           {title ?? "ملخص السوق"}
           <ChevronLeft className="h-7 w-7 transition-transform group-hover:-translate-x-1" />
@@ -58,9 +60,9 @@ export function MarketSummary({ items, title }: { items: SummaryItem[]; title?: 
         {list.slice(0, 4).map((i) => (
           <button
             key={i.symbol}
-            onClick={() => setSel(i.symbol)}
+            onClick={() => (window.matchMedia("(max-width: 767px)").matches ? router.push(marketHref(i.symbol)) : setSel(i.symbol))}
             className={cn(
-              "min-w-[220px] rounded-xl border p-4 text-start transition-colors",
+              "min-w-[170px] rounded-xl border p-3 text-start transition-colors md:min-w-[220px] md:p-4",
               i.symbol === current?.symbol ? "border-foreground" : "border-border hover:bg-secondary/60",
             )}
           >
@@ -79,7 +81,7 @@ export function MarketSummary({ items, title }: { items: SummaryItem[]; title?: 
         ))}
       </div>
 
-      <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-border lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="hidden grid-cols-1 overflow-hidden rounded-xl border border-border md:grid lg:grid-cols-[minmax(0,1fr)_340px]">
         {current && (
           <div className="min-w-0 border-border lg:border-e">
             <div className="flex flex-wrap items-center gap-3 px-5 pt-5">

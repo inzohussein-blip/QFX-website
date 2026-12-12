@@ -34,6 +34,12 @@ const KINDS: { k: Kind; icon: typeof CandlestickChart; label: string }[] = [
   { k: "area", icon: Spline, label: "منطقة" },
 ];
 
+/** يعرض آخر الشموع بعرض مقروء (نحو 9px للشمعة) بدل ضغط كل البيانات في الشاشة */
+function showRecent(chart: IChartApi, count: number, width: number) {
+  const bars = Math.max(30, Math.min(count, Math.round(width / 9)));
+  chart.timeScale().setVisibleLogicalRange({ from: count - bars, to: count + 4 });
+}
+
 function aggregate(candles: ChartCandle[], hours: number): ChartCandle[] {
   if (hours === 1) return candles;
   const size = hours * 3600;
@@ -94,6 +100,9 @@ export function AdvancedChart({
         horzLine: { color: "#9598A1", style: LineStyle.Dashed, labelBackgroundColor: dark ? "#2A2E39" : "#131722" },
       },
       localization: { locale: "en-US", priceFormatter: (p: number) => fmtPrice(p, digits) },
+      // السحب العمودي يمرّر الصفحة (لا يعلق الإصبع داخل الشارت)، والأفقي يحرّك الشموع
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: { time: true, price: false }, axisDoubleClickReset: true },
     });
     chartRef.current = chart;
     const onMove = (p: MouseEventParams<Time>) => {
@@ -147,8 +156,7 @@ export function AdvancedChart({
       });
     }
     seriesRef.current = series;
-    chart.timeScale().fitContent();
-    chart.timeScale().scrollToPosition(6, false);
+    showRecent(chart, data.length, box.current?.clientWidth ?? 800);
   }, [data, kind, levels, digits, dark]);
 
   // تحديث آخر شمعة بالسعر الحي دون إعادة رسم الشارت
@@ -165,38 +173,55 @@ export function AdvancedChart({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // تدوير الهاتف أفقياً يفتح الشارت بملء الشاشة، والعودة عمودياً تغلقه
+    const land = window.matchMedia("(orientation: landscape) and (max-height: 520px) and (pointer: coarse)");
+    const onRotate = () => setFull(land.matches);
+    land.addEventListener("change", onRotate);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      land.removeEventListener("change", onRotate);
+    };
   }, []);
+
+  // ملء الشاشة: منع تمرير الصفحة خلف الشارت
+  useEffect(() => {
+    if (!full) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [full]);
 
   const up = shown && prev ? shown.close >= prev.close : true;
   return (
-    <div ref={wrap} className={cn("flex flex-col bg-background", full ? "fixed inset-0 z-80" : "", className)}>
+    <div ref={wrap} className={cn("flex flex-col bg-background", full ? "pt-safe pb-safe fixed inset-0 z-80" : className)}>
       {/* شريط الأدوات العلوي */}
-      <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2" dir="ltr">
-        <span className="px-2 text-sm font-bold">{symbol}</span>
-        <span className="mx-1 h-5 w-px bg-border" />
+      <div className="scrollbar-none flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-2 pointer-coarse:h-12" dir="ltr">
+        <span className={cn("px-2 text-sm font-bold", !full && "max-sm:hidden")}>{symbol}</span>
+        <span className={cn("mx-1 h-5 w-px shrink-0 bg-border", !full && "max-sm:hidden")} />
         {(Object.keys(TF_HOURS) as Tf[]).map((x) => (
-          <button key={x} onClick={() => setTf(x)} className={cn("h-8 rounded-md px-2.5 text-[13px] font-semibold transition-colors hover:bg-secondary pointer-coarse:h-11", tf === x ? "text-primary" : "text-foreground")}>
+          <button key={x} onClick={() => setTf(x)} className={cn("h-8 shrink-0 rounded-md px-2.5 text-[13px] font-semibold transition-colors hover:bg-secondary pointer-coarse:h-10 pointer-coarse:px-3.5", tf === x ? "bg-secondary text-primary" : "text-foreground")}>
             {x}
           </button>
         ))}
-        <span className="mx-1 h-5 w-px bg-border" />
+        <span className="mx-1 h-5 w-px shrink-0 bg-border" />
         {KINDS.filter((k) => !compactToolbar || k.k === "candles" || k.k === "area").map(({ k, icon: Icon, label }) => (
-          <button key={k} onClick={() => setKind(k)} title={label} aria-label={label} className={cn("grid h-8 w-8 place-items-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-secondary", kind === k ? "text-primary" : "text-foreground")}>
+          <button key={k} onClick={() => setKind(k)} title={label} aria-label={label} className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-md pointer-coarse:h-10 pointer-coarse:w-10 hover:bg-secondary", kind === k ? "bg-secondary text-primary" : "text-foreground")}>
             <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} />
           </button>
         ))}
-        <button onClick={() => setFull((v) => !v)} className="ml-auto grid h-8 w-8 place-items-center rounded-md hover:bg-secondary pointer-coarse:h-11 pointer-coarse:w-11" aria-label="ملء الشاشة" title="ملء الشاشة">
+        <button onClick={() => setFull((v) => !v)} className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-md hover:bg-secondary pointer-coarse:h-10 pointer-coarse:w-10" aria-label={full ? "خروج من ملء الشاشة" : "ملء الشاشة"} title="ملء الشاشة">
           {full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </button>
       </div>
       <div className="relative min-h-0 flex-1">
         {/* الأسطورة: الرمز والإطار و OHLC (تتبع مؤشر الفأرة) */}
         {shown && (
-          <div className="pointer-events-none absolute left-3 right-20 top-2 z-10 flex flex-wrap items-center gap-x-3 text-[12px]" dir="ltr">
+          <div className="pointer-events-none absolute left-3 right-20 top-2 z-10 flex flex-wrap items-center gap-x-3 rounded bg-background/70 text-[12px]" dir="ltr">
             <span className="font-semibold text-foreground">{symbol} · {tf}</span>
             {(["open", "high", "low", "close"] as const).map((k) => (
-              <span key={k} className="num text-muted-foreground">
+              <span key={k} className={cn("num text-muted-foreground", !hover && "max-sm:hidden")}>
                 {k[0].toUpperCase()}
                 <span className={cn("ml-0.5", up ? "text-up" : "text-down")}>{fmtPrice(shown[k], digits)}</span>
               </span>

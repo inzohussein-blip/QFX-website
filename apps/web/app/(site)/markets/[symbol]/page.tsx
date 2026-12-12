@@ -1,5 +1,5 @@
 import { CLOSED_STATUSES, DIRECTION_LABEL, STATUS_LABEL, type Signal } from "@qfx/shared";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import { KEYWORDS, ogImageUrl, pageMeta } from "@/lib/seo";
 import Link from "next/link";
@@ -119,16 +119,8 @@ export default async function SymbolPage({ params }: Props) {
     </div>
   );
 
-  const techBlock = (withIds = true) => (
-    <section id={withIds ? "technicals" : undefined} className="scroll-mt-28">
-      <h2 className="mb-2 text-2xl font-bold">التحليل الفني لـ {symbol}</h2>
-      <p className="mb-6 text-sm text-muted-foreground">ملخص لمؤشرات إطار الساعة — تعليمي وليس توصية.</p>
-      <div className="grid grid-cols-1 items-end gap-8 md:grid-cols-3">
-        <Gauge title="المذبذبات" value={tech.osc.value} rating={tech.osc.rating} counts={tech.osc} size={200} />
-        <Gauge title="الملخص" value={tech.summary.value} rating={tech.summary.rating} size={260} />
-        <Gauge title="المتوسطات المتحركة" value={tech.ma.value} rating={tech.ma.rating} counts={tech.ma} size={200} />
-      </div>
-      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+  const techTables = (
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {[
           ["المذبذبات", tech.osc.rows],
           ["المتوسطات المتحركة", tech.ma.rows],
@@ -155,12 +147,44 @@ export default async function SymbolPage({ params }: Props) {
           </table>
         ))}
       </div>
+  );
+
+  const techBlock = (withIds = true) => (
+    <section id={withIds ? "technicals" : undefined} className="scroll-mt-28">
+      <h2 className="mb-2 text-xl font-bold md:text-2xl">التحليل الفني لـ {symbol}</h2>
+      <p className="mb-4 text-sm text-muted-foreground md:mb-6">ملخص لمؤشرات إطار الساعة — تعليمي وليس توصية.</p>
+      {/* الجوال: سطر واحد ملوّن بدل العدّادات الكبيرة */}
+      <div className="grid grid-cols-3 gap-2 md:hidden">
+        {([
+          ["المذبذبات", tech.osc.rating],
+          ["الملخص", tech.summary.rating],
+          ["المتوسطات", tech.ma.rating],
+        ] as const).map(([t, r], i) => (
+          <div key={t} className={cn("rounded-xl border p-3 text-center", i === 1 ? "border-foreground" : "border-border")}>
+            <p className="text-xs text-muted-foreground">{t}</p>
+            <p className={cn("mt-1 text-[15px] font-bold", ratingTone(r))}>{RATING_LABEL[r]}</p>
+          </div>
+        ))}
+      </div>
+      <details className="group mt-3 md:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-lg bg-secondary text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <span className="group-open:hidden">تفاصيل المؤشرات</span>
+          <span className="hidden group-open:inline">إخفاء التفاصيل</span>
+        </summary>
+        <div className="mt-4">{techTables}</div>
+      </details>
+      <div className="hidden grid-cols-1 items-end gap-8 md:grid md:grid-cols-3">
+        <Gauge title="المذبذبات" value={tech.osc.value} rating={tech.osc.rating} counts={tech.osc} size={200} />
+        <Gauge title="الملخص" value={tech.summary.value} rating={tech.summary.rating} size={260} />
+        <Gauge title="المتوسطات المتحركة" value={tech.ma.value} rating={tech.ma.rating} counts={tech.ma} size={200} />
+      </div>
+      <div className="mt-8 hidden md:block">{techTables}</div>
     </section>
   );
 
   const statsBlock = (withIds = true) => (
     <section id={withIds ? "overview" : undefined} className="scroll-mt-28">
-      <h2 className="mb-2 text-2xl font-bold">إحصائيات رئيسية</h2>
+      <h2 className="mb-2 text-xl font-bold md:text-2xl">إحصائيات رئيسية</h2>
       <div className="grid grid-cols-2 gap-x-8 md:grid-cols-4">
         <Stat label="الافتتاح (24س)" value={fmtPrice(cur.open24, meta.digits)} />
         <Stat label="أعلى سعر (24س)" value={fmtPrice(cur.high24, meta.digits)} />
@@ -176,7 +200,7 @@ export default async function SymbolPage({ params }: Props) {
 
   const ideasBlock = (withIds = true) => (
     <section id={withIds ? "ideas" : undefined} className="scroll-mt-28">
-      <h2 className="mb-4 text-2xl font-bold">التوصيات على {symbol}</h2>
+      <h2 className="mb-4 text-xl font-bold md:text-2xl">التوصيات على {symbol}</h2>
       {related.length ? (
         <ul className="divide-y divide-border border-y border-border">
           {related.map((x) => (
@@ -197,7 +221,7 @@ export default async function SymbolPage({ params }: Props) {
 
   const newsBlock = (withIds = true) => (
     <section id={withIds ? "news" : undefined} className="scroll-mt-28">
-      <h2 className="mb-4 text-2xl font-bold">الأخبار</h2>
+      <h2 className="mb-4 text-xl font-bold md:text-2xl">الأخبار</h2>
       <ul className="divide-y divide-border border-y border-border">
         {symNews.map((n) => (
           <li key={n.id} className="py-3">
@@ -213,7 +237,7 @@ export default async function SymbolPage({ params }: Props) {
 
   const guideBlock = (withIds = true) => guide ? (
     <section id={withIds ? "guide" : undefined} className="scroll-mt-28">
-      <h2 className="mb-4 text-2xl font-bold">دليل {found.name}</h2>
+      <h2 className="mb-4 text-xl font-bold md:text-2xl">دليل {found.name}</h2>
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <p className="text-[16px] leading-8">{guide.about}</p>
@@ -333,8 +357,11 @@ export default async function SymbolPage({ params }: Props) {
       <div className="md:hidden">
         <MobileViewSwitch
           chart={
-          <div className="flex h-[calc(100dvh-64px-56px-env(safe-area-inset-bottom))] flex-col">
-            <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+          <div className="pt-safe pb-safe fixed inset-0 z-60 flex flex-col bg-background">
+            <div className="flex items-center gap-2 border-b border-border px-2 py-1.5">
+              <Link href={marketHref(symbol)} aria-label="رجوع" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-secondary">
+                <ChevronRight className="h-5 w-5" />
+              </Link>
               <SymbolLogo symbol={symbol} size={24} />
               <Link href={marketHref(symbol)} className="num font-bold">{symbol}</Link>
               <LivePrice symbol={meta.symbol} value={cur.last} digits={meta.digits} className="num text-[15px] font-semibold" />
@@ -352,9 +379,6 @@ export default async function SymbolPage({ params }: Props) {
             </div>
             <div>
               <AdvancedChart symbol={symbol} candles={candles} digits={meta.digits} levels={levels} className="h-[60dvh] min-h-[380px] border-y border-border" compactToolbar />
-              <Link href={marketHref(symbol, "chart")} className="mx-4 mt-3 flex h-11 items-center justify-center rounded-lg bg-secondary text-[15px] font-semibold">
-                فتح الشارت بملء الشاشة
-              </Link>
             </div>
             <div className="space-y-10 px-4">
               {statsBlock(false)}

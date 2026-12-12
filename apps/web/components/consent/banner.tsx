@@ -85,21 +85,29 @@ export function ConsentBanner() {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-90 border-t border-border bg-card px-4 py-3 text-card-foreground shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:inset-x-3 md:bottom-4 md:mx-auto md:max-w-3xl md:rounded-2xl md:border md:p-4 md:shadow-2xl"
+      className="fixed inset-x-2 bottom-[calc(60px+env(safe-area-inset-bottom))] z-90 rounded-xl border border-border bg-card px-3 py-2 text-card-foreground shadow-xl md:inset-x-3 md:bottom-4 md:mx-auto md:max-w-3xl md:rounded-2xl md:p-4 md:shadow-2xl"
       role="region"
       aria-label="موافقة الكوكيز"
       data-consent-banner=""
     >
-      <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-3">
-        <Cookie className="hidden h-8 w-8 shrink-0 text-primary md:block" />
-        {/* نص مختصر على الجوال حتى لا يغطي الشريط محتوى الصفحة */}
-        <p className="text-[13px] leading-5 md:hidden">
-          نستخدم كوكيز ضرورية، وبموافقتك كوكي الإحالة.{" "}
-          <Link href="/cookies" className="font-semibold text-primary underline">
-            التفاصيل
-          </Link>
+      {/* الجوال: سطر واحد صغير — الرفض بنفس سهولة القبول */}
+      <div className="flex items-center gap-2 md:hidden">
+        <p className="min-w-0 flex-1 text-[12px] leading-4">
+          كوكيز ضرورية، وكوكي الإحالة بموافقتك.{" "}
+          <button type="button" onClick={() => setCustom(true)} className="font-semibold text-primary underline">
+            تخصيص
+          </button>
         </p>
-        <p className="hidden text-sm leading-6 md:block">
+        <Button size="sm" variant="outline" className="h-9 shrink-0 px-3 text-[13px] pointer-coarse:h-9" onClick={() => save(DENY_ALL)}>
+          رفض
+        </Button>
+        <Button size="sm" className="h-9 shrink-0 px-3 text-[13px] pointer-coarse:h-9" onClick={() => save(ALLOW_ALL)}>
+          موافق
+        </Button>
+      </div>
+      <div className="hidden md:flex md:items-center md:gap-3">
+        <Cookie className="h-8 w-8 shrink-0 text-primary" />
+        <p className="text-sm leading-6">
           نستخدم كوكيز ضرورية لتشغيل الموقع، وبموافقتك كوكي لنسب الإحالة وأدوات خارجية. يمكنك تغيير اختيارك في أي وقت من{" "}
           <Link href="/cookies" className="font-semibold text-primary underline">
             سياسة الكوكيز
@@ -107,13 +115,13 @@ export function ConsentBanner() {
           .
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <Button size="sm" className="flex-1 md:flex-none" onClick={() => save(ALLOW_ALL)}>
+          <Button size="sm" onClick={() => save(ALLOW_ALL)}>
             قبول الكل
           </Button>
-          <Button size="sm" variant="outline" className="flex-1 md:flex-none" onClick={() => save(DENY_ALL)}>
+          <Button size="sm" variant="outline" onClick={() => save(DENY_ALL)}>
             الضرورية فقط
           </Button>
-          <Button size="sm" variant="ghost" className="px-2 md:px-3" onClick={() => setCustom(true)}>
+          <Button size="sm" variant="ghost" className="px-3" onClick={() => setCustom(true)}>
             تخصيص
           </Button>
         </div>

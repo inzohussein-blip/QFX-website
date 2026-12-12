@@ -534,3 +534,23 @@ html[data-consent-answered] [data-consent-banner] {
 .ticker-tape .text-down {
   color: hsl(var(--panel-down));
 }
+
+/* القائمة الجانبية (الجوال) */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility drawer-backdrop {
+  animation: drawer-fade 160ms ease-out;
+}
+@utility drawer-panel {
+  animation: drawer-slide 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes drawer-fade {
+  from { opacity: 0; }
+}
+@keyframes drawer-slide {
+  from { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-backdrop, .drawer-panel { animation: none; }
+}
