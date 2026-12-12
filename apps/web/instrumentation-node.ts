@@ -2,6 +2,7 @@
 import { createSql } from "@qfx/shared/pg-db";
 import { findMigrationsDir, migrate } from "@qfx/shared/pg-migrate";
 import { startBotWatch } from "./lib/uptime-watch";
+import { startMediaMigration } from "./lib/media-migrate";
 
 export async function onNodeStart() {
   const url = process.env.DATABASE_URL;
@@ -28,4 +29,5 @@ export async function onNodeStart() {
   }
 
   startBotWatch();
+  startMediaMigration();
 }

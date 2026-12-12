@@ -8,7 +8,7 @@
  * يحتاج DATABASE_URL (و S3_* للنسخ المخزنة في الـBucket). الأفضل الاسترجاع في قاعدة جديدة أولاً للتأكد.
  */
 import { readFileSync } from "node:fs";
-import { bucket } from "@qfx/shared/storage";
+import { privateBucket as bucket } from "@qfx/shared/storage";
 import { BACKUP_PREFIX, decodeDump } from "../src/engine/db-backup";
 import { createSql } from "@qfx/shared/pg-db";
 import { findMigrationsDir, migrate } from "@qfx/shared/pg-migrate";

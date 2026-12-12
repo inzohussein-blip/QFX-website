@@ -12,3 +12,11 @@ test("small variant only for responsive uploads", () => {
   assert.equal(mediaSrcSet("/media/old.png"), undefined);
   assert.equal(mediaSrcSet("/media/a.r.webp"), "/media/a.r.sm.webp 640w, /media/a.r.webp 1600w");
 });
+
+test("backups are never public", async () => {
+  const { isPrivateKey } = await import("@qfx/shared/storage");
+  assert.ok(isPrivateKey("backups/db/2026-01-01.json.gz"));
+  assert.ok(isPrivateKey(".hidden"));
+  assert.ok(!isPrivateKey("abc.r.webp"));
+  assert.ok(!isPrivateKey("charts/x.png"));
+});
