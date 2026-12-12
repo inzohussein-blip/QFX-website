@@ -20,3 +20,39 @@ export function sameText(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+
+/**
+ * بوابة مستقلة: إن ضُبط ADMIN_HOST (مثل panel.qfx-group.com) تعيش اللوحة على ذلك النطاق فقط،
+ * وتعطي مساراتها 404 على الموقع العام، وتحوَّل الصفحات العامة من نطاق اللوحة إلى الموقع.
+ */
+const normHost = (h: string | null | undefined) => (h ?? "").split(":")[0].trim().toLowerCase();
+
+export const adminHost = () => normHost(process.env.ADMIN_HOST) || null;
+
+/** مسارات مشتركة تعمل على النطاقين (واجهات برمجية وملفات) */
+export const isSharedPath = (path: string) =>
+  path.startsWith("/api/") || path === "/api" || path.startsWith("/_next/") || path.startsWith("/media/") || /\.[a-z0-9]+$/i.test(path);
+
+export type HostRoute = "pass" | "not-found" | "to-admin" | "to-site";
+
+export function routeForHost(host: string | null, path: string, panel: string | null): HostRoute {
+  if (!panel) return "pass";
+  const onPanel = normHost(host) === panel;
+  if (!onPanel) return isGatedPath(path) ? "not-found" : "pass";
+  if (path === "/") return "to-admin";
+  if (isGatedPath(path) || isSharedPath(path)) return "pass";
+  return "to-site";
+}
+
+/** نطاق كوكي الفريق: النطاق الأب للوحة ليعمل التعديل المباشر على الموقع (panel.x.com → x.com) */
+export function staffCookieDomain(panel: string | null): string | undefined {
+  if (!panel) return undefined;
+  const parts = panel.split(".");
+  return parts.length >= 3 ? parts.slice(1).join(".") : undefined;
+}
+
+/** رابط مطلق لصفحة في اللوحة */
+export function adminUrl(path: string, siteUrl: string): string {
+  const panel = adminHost();
+  return panel ? `https://${panel}${path}` : `${siteUrl}${path}`;
+}

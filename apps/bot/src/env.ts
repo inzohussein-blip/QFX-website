@@ -18,6 +18,8 @@ export interface Env {
   tradingViewSecret: string;
   publicUrl: string;
   siteUrl: string;
+  /** رابط لوحة التحكم (البوابة المستقلة)، وإلا رابط الموقع */
+  adminUrl: string;
   port: number;
   twelveDataKey: string;
   revalidateSecret: string;
@@ -49,6 +51,7 @@ export function getEnv(): Env {
     tradingViewSecret: optional("TRADINGVIEW_WEBHOOK_SECRET"),
     publicUrl: optional("PUBLIC_URL").replace(/\/$/, ""),
     siteUrl: optional("SITE_URL").replace(/\/$/, ""),
+    adminUrl: (optional("ADMIN_URL") || optional("SITE_URL")).replace(/\/$/, ""),
     port: Number(optional("PORT", "8080")),
     twelveDataKey: optional("TWELVEDATA_API_KEY"),
     revalidateSecret: optional("REVALIDATE_SECRET"),

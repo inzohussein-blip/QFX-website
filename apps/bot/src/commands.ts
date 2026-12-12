@@ -261,7 +261,7 @@ export function registerCommands(bot: Bot) {
     if (error || !data) return ctx.reply(`❌ ${error?.message ?? "تعذّر الحفظ"}`);
     if (parsed.at) {
       const when = new Intl.DateTimeFormat("ar", { timeZone: s.general.timezone, weekday: "long", hour: "2-digit", minute: "2-digit" }).format(parsed.at);
-      return ctx.reply(`🗓 تمت الجدولة: ${when}\nللإلغاء: «المنشورات» في اللوحة${siteUrl ? `\n${siteUrl}/admin/flow` : ""}`);
+      return ctx.reply(`🗓 تمت الجدولة: ${when}\nللإلغاء: «المنشورات» في اللوحة${getEnv().adminUrl ? `\n${getEnv().adminUrl}/admin/flow` : ""}`);
     }
     try {
       const post = await publishPost(data.id, { force: true });

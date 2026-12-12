@@ -1,5 +1,6 @@
 "use server";
 
+import { adminUrl } from "@/lib/admin-gate";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -91,7 +92,7 @@ async function doRegister(form: FormData): Promise<ProfileState> {
       email ? `البريد: ${esc(email)}` : "",
       form.get("telegram") ? `تيليجرام: @${esc(clean(form.get("telegram"), 64).replace(/^@/, ""))}` : "",
       `المصدر: ${esc(String(source))}`,
-      `${siteConfig.url}/admin/crm`,
+      adminUrl("/admin/crm", siteConfig.url),
     ];
     await callBot("/notify/admins", "POST", { html: lines.filter(Boolean).join("\n") }, 10_000).catch(() => undefined);
     await sendEmail(email, `رقمك في QFX: ${data.public_id}`, welcomeEmail(full_name, data.public_id));
