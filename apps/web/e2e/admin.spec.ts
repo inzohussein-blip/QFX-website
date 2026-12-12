@@ -22,7 +22,8 @@ for (const [path, title] of ADMIN_PAGES) {
 
 test("command palette opens with Ctrl+K and navigates", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page.locator("h1").first()).toBeVisible();
+  await expect(page.locator("h1").first()).toHaveText(/نظرة عامة/);
+  await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "بحث سريع" });
   await expect(dialog).toBeVisible();

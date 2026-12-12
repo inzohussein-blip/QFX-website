@@ -19,7 +19,7 @@ export interface SourceReport {
 /** يفحص كل المصادر ويرجع الحالة (مثل /sources في Spir) */
 export async function checkSources(s: BotSettings): Promise<SourceReport[]> {
   return Promise.all(
-    allSources(s.news.custom_feeds).map(async (src) => {
+    allSources().map(async (src) => {
       const t = Date.now();
       try {
         const items = await fetchSource(src);
@@ -57,7 +57,7 @@ function buildBody(item: NewsItem, title: string, summary: string, src: NewsSour
  * أول تشغيل لكل مصدر يسجّل الأخبار الموجودة بدون نشر حتى لا تنغرق القناة.
  */
 export async function runNews(s: BotSettings, now = new Date()) {
-  const sources = allSources(s.news.custom_feeds).filter((src) => sourceOn(src, s.news.sources));
+  const sources = allSources().filter((src) => sourceOn(src, s.news.sources));
   const seeded = await getState<Record<string, boolean>>("news_seeded", {});
   const report: Record<string, { ok: boolean; count: number; error?: string }> = {};
   const fresh: { item: NewsItem; src: NewsSource }[] = [];

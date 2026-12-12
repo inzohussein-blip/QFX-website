@@ -29,19 +29,19 @@ test("mobile bottom navigation reaches the signals page", async ({ page }) => {
   await dismissConsent(page);
   const tabbar = page.getByRole("navigation", { name: "التنقل السفلي" });
   await expect(tabbar).toBeVisible();
-  for (const label of ["استكشف", "الأسواق", "الشارت", "التوصيات", "القائمة"]) await expect(tabbar.getByText(label)).toBeVisible();
+  for (const label of ["الرئيسية", "الأسواق", "التوصيات", "الأداء", "حسابي"]) await expect(tabbar.getByText(label, { exact: true })).toBeVisible();
   await tabbar.getByRole("link", { name: "التوصيات" }).click();
   await expect(page).toHaveURL(/\/signals/);
   await expect(page.locator("h1").first()).toBeVisible();
 });
 
-test("mobile menu lists news and markets with a join button", async ({ page }) => {
+test("mobile header menu lists the site sections", async ({ page }) => {
   await page.goto("/");
   await dismissConsent(page);
-  await page.getByRole("navigation", { name: "التنقل السفلي" }).getByRole("button", { name: "القائمة" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "القائمة" }).click();
   const menu = page.getByRole("dialog", { name: "القائمة" });
-  await expect(menu.getByRole("link", { name: "افتح حسابك عبر الوكالة" })).toBeVisible();
-  await menu.getByRole("link", { name: "الأخبار والتحليلات" }).click();
+  for (const label of ["الأسواق", "التوصيات", "سجل الأداء", "الأفكار والأخبار", "المقالات"]) await expect(menu.getByRole("link", { name: label })).toBeVisible();
+  await menu.getByRole("link", { name: "الأفكار والأخبار" }).click();
   await expect(page).toHaveURL(/\/feed/);
 });
 
