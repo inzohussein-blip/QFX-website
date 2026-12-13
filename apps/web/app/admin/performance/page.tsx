@@ -34,7 +34,6 @@ interface Row {
   status: PostStatus;
   title: string | null;
   body: string;
-  views: number | null;
   created_at: string;
   published_at: string | null;
 }
@@ -51,13 +50,12 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   const range: Range = q.range && q.range in RANGES ? (q.range as Range) : "7d";
   const days = RANGES[range].days;
   const since = new Date(Date.now() - days * 86400_000).toISOString();
-  const { data } = await ctx.db.from("posts").select("kind, status, title, body, views, created_at, published_at").gte("created_at", since).limit(8000);
+  const { data } = await ctx.db.from("posts").select("kind, status, title, body, created_at, published_at").gte("created_at", since).limit(8000);
   const rows = (data ?? []) as Row[];
 
   const stats = SECTIONS.map((sec) => {
     const list = rows.filter((r) => sec.kinds.includes(r.kind));
     const pub = list.filter(isPub);
-    const viewed = pub.filter((r) => r.views);
     return {
       sec,
       list,
@@ -66,7 +64,6 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
       pending: list.filter((r) => r.status === "pending").length,
       stopped: list.filter((r) => ["filtered", "duplicate", "rejected"].includes(r.status)).length,
       failed: list.filter((r) => r.status === "failed").length,
-      avgViews: viewed.length ? Math.round(viewed.reduce((a, r) => a + Number(r.views), 0) / viewed.length) : null,
     };
   });
   const cur = stats.find((x) => x.sec.key === q.s) ?? stats[0];
@@ -76,8 +73,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   // تفاصيل القسم المختار
   const pubRows = cur.list.filter(isPub);
   const byHour = Array.from({ length: 24 }, (_, h) => pubRows.filter((r) => hourOf(r.published_at ?? r.created_at) === h));
-  const hourViews = byHour.map((l) => (l.filter((r) => r.views).length ? Math.round(l.reduce((a, r) => a + Number(r.views ?? 0), 0) / l.filter((r) => r.views).length) : 0));
-  const bestHour = hourViews.some(Boolean) ? hourViews.indexOf(Math.max(...hourViews)) : byHour.map((l) => l.length).indexOf(Math.max(...byHour.map((l) => l.length)));
+  const bestHour = byHour.map((l) => l.length).indexOf(Math.max(...byHour.map((l) => l.length)));
   const maxHour = Math.max(1, ...byHour.map((l) => l.length));
   const daily = Array.from({ length: days }, (_, i) => {
     const d = new Date(Date.now() - (days - 1 - i) * 86400_000);
@@ -86,7 +82,6 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
     return { k, pub: l.filter(isPub).length, other: l.filter((r) => !isPub(r)).length };
   });
   const maxDay = Math.max(1, ...daily.map((d) => d.pub + d.other));
-  const top = pubRows.filter((r) => r.views).sort((a, b) => Number(b.views) - Number(a.views)).slice(0, 5);
   const byKind = cur.sec.kinds.map((k) => ({ k, n: cur.list.filter((r) => r.kind === k).length, pub: cur.list.filter((r) => r.kind === k && isPub(r)).length })).filter((x) => x.n);
   const policy = cur.sec.policy ? st.policy[cur.sec.policy] : null;
   const link = (patch: Record<string, string>) => `/admin/performance?${new URLSearchParams({ s: cur.sec.key, range, ...patch })}`;
@@ -120,12 +115,11 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
         ))}
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon={BarChart3} label="دخل" value={cur.total} />
         <Kpi icon={CheckCircle2} label="نُشر" value={cur.pub} tone="text-success" />
         <Kpi icon={Inbox} label="ينتظر موافقتك" value={cur.pending} tone="text-primary" />
         <Kpi icon={XCircle} label="توقف / فشل" value={`${cur.stopped} / ${cur.failed}`} tone={cur.failed ? "text-destructive" : undefined} />
-        <Kpi icon={Eye} label="متوسط المشاهدات" value={cur.avgViews ?? "—"} />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -187,22 +181,11 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
           </div>
           {pubRows.length > 0 && (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5 text-gold" /> أفضل ساعة{hourViews.some(Boolean) ? " بالمشاهدات" : " بعدد المنشورات"}: <b className="num text-foreground">{String(bestHour).padStart(2, "0")}:00</b> ({tz})
+              <Clock className="h-3.5 w-3.5 text-gold" /> أفضل ساعة بعدد المنشورات: <b className="num text-foreground">{String(bestHour).padStart(2, "0")}:00</b> ({tz})
             </p>
           )}
         </Box>
 
-        <Box title="الأكثر مشاهدة">
-          <ul className="space-y-2">
-            {top.map((r, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm">
-                <span className="num w-12 shrink-0 font-bold text-primary">{r.views}</span>
-                <span className="min-w-0 flex-1 truncate">{r.title || r.body.replace(/[*_`<>]/g, "").slice(0, 80)}</span>
-              </li>
-            ))}
-            {!top.length && <li className="text-sm text-muted-foreground">لا مشاهدات مسجلة في هذه المدة</li>}
-          </ul>
-        </Box>
       </div>
     </>
   );

@@ -43,13 +43,11 @@ export default async function FlowMapPage({ searchParams }: { searchParams: Prom
   const maxSrc = Math.max(1, ...sources.map(([, c]) => c.n));
 
   const count = (f: (r: Row) => boolean) => rows.filter(f).length;
-  const scenarioStop = (r: Row) => r.status === "filtered" && Boolean(r.reason?.startsWith("⚡"));
   const pairsStop = (r: Row) => r.status === "filtered" && r.reason === "لا يؤثر على أزواجك";
   const stages: { label: string; n: number; hint: string; tone: string; href?: string }[] = [
-    { label: "انفلتر بالقواعد أو النوع", n: count((r) => r.status === "filtered" && !scenarioStop(r) && !pairsStop(r)), hint: "الكلمات الممنوعة، الأنواع المطفأة، الحد الأدنى للتقييم", tone: "bg-zinc-400", href: "/admin/flow?status=filtered" },
+    { label: "انفلتر بالقواعد أو النوع", n: count((r) => r.status === "filtered" && !pairsStop(r)), hint: "الكلمات الممنوعة، الأنواع المطفأة، الحد الأدنى للتقييم", tone: "bg-zinc-400", href: "/admin/flow?status=filtered" },
     { label: "لا يؤثر على أزواجك", n: count(pairsStop), hint: "خيار «أزواجي فقط» في شكل الخبر", tone: "bg-zinc-400", href: "/admin/settings#news_style" },
     { label: "مكرر", n: count((r) => r.status === "duplicate"), hint: "نفس الخبر من مصدر آخر خلال المدة المحددة", tone: "bg-zinc-400", href: "/admin/flow?status=duplicate" },
-    { label: "تولّاه سيناريو", n: count(scenarioStop), hint: "سيناريو فيه «أوقف المسار الطبيعي»", tone: "bg-violet-500", href: "/admin/scenarios" },
     { label: "ينتظر موافقتك", n: count((r) => r.status === "pending"), hint: "سياسة النشر، الإيقاف المؤقت، أو ساعات الهدوء", tone: "bg-primary", href: "/admin/review" },
     { label: "مرفوض", n: count((r) => r.status === "rejected"), hint: "رفضه أحد الفريق", tone: "bg-zinc-400", href: "/admin/flow?status=rejected" },
     { label: "مجدول", n: count((r) => r.status === "scheduled"), hint: "سيُنشر في وقته", tone: "bg-sky-500", href: "/admin/calendar" },
@@ -68,12 +66,10 @@ export default async function FlowMapPage({ searchParams }: { searchParams: Prom
     }
     return { ...d, ok, fail };
   });
-  const activeScenarios = s.scenarios.filter((x) => x.enabled).length;
 
   const checks = [
     { label: "النشر التلقائي", on: !s.general.paused, off: "متوقف — كل شيء ينتظر موافقتك", href: "/admin/settings#general" },
     { label: "الأخبار", on: s.news.enabled, off: "مطفأة", href: "/admin/settings#news" },
-    { label: `السيناريوهات (${activeScenarios})`, on: activeScenarios > 0, off: "لا يوجد سيناريو مفعّل", href: "/admin/scenarios" },
     { label: "TradingView", on: s.tradingview.enabled, off: "مطفأ", href: "/admin/settings#tradingview" },
   ];
 
@@ -148,7 +144,6 @@ export default async function FlowMapPage({ searchParams }: { searchParams: Prom
               </div>
               <p className="mt-0.5 truncate text-[11px] text-muted-foreground" dir="auto">
                 {d.chat_id} · {d.kinds === "all" ? "كل الأنواع" : d.kinds.map((k) => POST_KIND_LABEL[k]).join("، ")}
-                {d.lang ? ` · ${d.lang}` : ""}
                 {!d.enabled && " · متوقفة"}
               </p>
             </li>
@@ -161,18 +156,6 @@ export default async function FlowMapPage({ searchParams }: { searchParams: Prom
         </Column>
       </div>
 
-      {s.scenarios.length > 0 && (
-        <div className="mt-6 rounded-lg border border-border bg-card p-4">
-          <p className="mb-2 font-semibold">⚡ السيناريوهات على المسار</p>
-          <div className="flex flex-wrap gap-2">
-            {s.scenarios.map((sc) => (
-              <Link key={sc.id} href="/admin/scenarios" className={cn("rounded-full border px-3 py-1 text-xs", sc.enabled ? "border-violet-500/40 bg-violet-500/10" : "border-border text-muted-foreground line-through")}>
-                {sc.name}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
     </>
   );
 }

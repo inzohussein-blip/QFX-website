@@ -13,8 +13,8 @@ test("indicators: EMA20 seed equals SMA20, RSI within 0..100, ATR positive", () 
   assert.ok((rows[40].ATR as number) > 0);
 });
 
-test("all 9 strategies are defined and return null on flat data", () => {
-  assert.equal(STRATEGY_IDS.length, 9);
+test("the 3 kept strategies are defined and return null on flat data", () => {
+  assert.deepEqual([...STRATEGY_IDS].sort(), ["bollinger", "macd", "pullback"]);
   const flat: Bar[] = Array.from({ length: 260 }, (_, i) => [i * 3600, 1, 1, 1, 1]);
   const rows = computeRows(flat);
   for (const id of STRATEGY_IDS) assert.equal(STRATEGIES[id].rule(rows[259], rows[258]), null, id);
@@ -31,7 +31,7 @@ test("buildLevels: buy below/above entry with R multiples", () => {
 
 test("simulate produces consistent stats on demo data", () => {
   const bars = demoBars("XAUUSD", 1500, 3600_000);
-  const r = simulate("trend", bars, { stop: "atr", atr_mult: 1.5, fixed_pips: 30, tp1_r: 1, tp2_r: 2, session: "all", tf: "1h" }, "XAUUSD");
+  const r = simulate("pullback", bars, { stop: "atr", atr_mult: 1.5, fixed_pips: 30, tp1_r: 1, tp2_r: 2, session: "all", tf: "1h" }, "XAUUSD");
   assert.equal(r.bars, 1500);
   assert.equal(r.trades, r.curve.length);
   assert.ok(r.wins + r.losses <= r.trades);

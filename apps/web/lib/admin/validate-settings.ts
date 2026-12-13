@@ -1,5 +1,5 @@
 import "server-only";
-import { DEFAULT_SETTINGS, deepMerge, DESTINATION_LANGS, EMOJI_THEMES, NEWS_STYLES, PAIRS, isValidTime, POLICY_KINDS, POST_KIND_LABEL, type BotSettings, type SettingsKey } from "@qfx/shared";
+import { DEFAULT_SETTINGS, deepMerge, EMOJI_THEMES, NEWS_STYLES, PAIRS, isValidTime, POLICY_KINDS, POST_KIND_LABEL, type BotSettings, type SettingsKey } from "@qfx/shared";
 
 const clampInt = (v: unknown, min: number, max: number, d: number) => {
   const n = Math.round(Number(v));
@@ -42,7 +42,6 @@ export function cleanSection<K extends SettingsKey>(key: K, raw: unknown): BotSe
           label: str(d.label, 60).trim() || chat,
           kinds: d.kinds === "all" ? "all" : (Array.isArray(d.kinds) ? d.kinds.filter((k) => kinds.includes(k)) : []),
           enabled: d.enabled !== false,
-          lang: d.lang && d.lang in DESTINATION_LANGS ? d.lang : null,
         };
       }) as BotSettings[K];
     }
@@ -148,7 +147,6 @@ export function cleanSection<K extends SettingsKey>(key: K, raw: unknown): BotSe
       return { enabled: Boolean(o.enabled), day: day(o.day, 0), time: time(o.time, "10:00") } as BotSettings[K];
     }
     case "event_results":
-    case "views":
       return { enabled: Boolean((v as { enabled: boolean }).enabled) } as BotSettings[K];
     case "mt5": {
       const m = v as BotSettings["mt5"];
@@ -174,8 +172,6 @@ export function cleanSection<K extends SettingsKey>(key: K, raw: unknown): BotSe
         pairs_only: Boolean(n.pairs_only) && pairs.length > 0,
       } as BotSettings[K];
     }
-    case "scenarios":
-      throw new Error("السيناريوهات تُحفظ من صفحتها");
     case "strategies": {
       const st = v as BotSettings["strategies"];
       const defaults = DEFAULT_SETTINGS.strategies.list;

@@ -15,7 +15,6 @@ import { publishDue, runTick } from "./engine/tick";
 import { postWeekly } from "./engine/weekly";
 import { postOutlook } from "./engine/outlook";
 import { handleMt5Event, type Mt5Event } from "./engine/mt5";
-import { runViews } from "./engine/views";
 import { runStrategies } from "./engine/strategies";
 import { runAgenda, runEventAlerts, syncCalendar } from "./services/calendar";
 import { db } from "./db";
@@ -123,7 +122,6 @@ export function createApp() {
         score: 70,
         policy: "tradingview",
         disclaimer: true,
-        scenario: { trigger: "tradingview", fields: { title: `${title} ${text}`.slice(0, 500) } },
       },
       settings,
     );
@@ -212,7 +210,6 @@ export function createApp() {
       },
       weekly: () => postWeekly(s, now, true),
       outlook: () => postOutlook(s, now, true),
-      views: () => runViews(s),
       strategies: () => runStrategies(s, now, { force: true }),
       news: () => runNews(s, now),
       calendar: () => syncCalendar(s),

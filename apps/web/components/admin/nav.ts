@@ -1,5 +1,5 @@
 import {
-  Link2, Contact, Filter, Zap, Network, Star, Gauge,
+  Link2, Contact, Filter, Network, Star, Gauge,
   Activity, BarChart3, BookOpen, Bell, Bot, CandlestickChart, MessagesSquare, CalendarDays, DatabaseBackup, FileClock, GitBranch, Home, Image, Inbox, LineChart,
   Newspaper, PanelsTopLeft, PenSquare, Send, Settings, ShieldCheck, Users, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
@@ -44,7 +44,6 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/strategies", label: "بوتات التحليل", icon: Bot, group: "markets", tech: true, keywords: "strategies backtest استراتيجيات اختبار" },
   { href: "/admin/mt5", label: "ربط MT5", icon: CandlestickChart, group: "markets", tech: true, keywords: "mt5 metatrader منصة صفقات" },
   { href: "/admin/alerts", label: "تنبيهات الأسعار", icon: Bell, group: "markets", keywords: "price alerts سعر" },
-  { href: "/admin/scenarios", label: "السيناريوهات", icon: Zap, group: "markets", tech: true, keywords: "scenarios automation n8n webhook أتمتة سيناريو شروط" },
   { href: "/admin/crm", label: "العملاء والأعضاء", icon: UsersRound, group: "clients", badge: "leads", keywords: "crm leads members إحالة" },
   { href: "/admin/funnel", label: "مسار التحويل", icon: Filter, group: "clients", tech: true, keywords: "funnel conversion تحويل مسار إيداع مصادر" },
   { href: "/admin/links", label: "الروابط والنقرات", icon: Link2, group: "clients", tech: true, keywords: "links clicks go ref روابط نقرات تتبع إحالة" },

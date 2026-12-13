@@ -34,7 +34,6 @@ function seed(db: FakeDb) {
       posts.push({ kind: i % 3 ? "news" : "greeting", status: "published", title: `منشور سابق ${d}-${i}`, body: "…", results: res(true), created_at: ago(d * 1440 + i * 30), published_at: ago(d * 1440 + i * 30) } as never);
     }
   }
-  posts.forEach((p, i) => ((p as { views?: number }).views = p.status === "published" ? 300 + ((i * 137) % 1900) : undefined));
   for (const p of posts) db.t("posts").push({ id: crypto.randomUUID(), format: "markup", results: [], categories: [], disclaimer: false, reply_to: null, photo_url: null, source: null, source_url: null, external_id: null, score: null, reason: null, scheduled_at: null, published_at: null, updated_at: p.created_at, fingerprint: p.title ? fingerprint(p.title) : null, ...p });
 
   db.t("settings").push(

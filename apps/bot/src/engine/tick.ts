@@ -9,7 +9,6 @@ import { getState, loadSettings, setState } from "./config";
 import { holidayOf, runGreetings } from "./greetings";
 import { runNews } from "./news";
 import { runOutlook } from "./outlook";
-import { runViews } from "./views";
 import { runStrategies, trackStrategySignals } from "./strategies";
 import { publishPost } from "./publish";
 import { runRetention } from "./retention";
@@ -109,14 +108,14 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "event_results", everyMin: 0, enabled: s.event_results.enabled, run: runEventResults },
     { id: "strategies", everyMin: 0, enabled: s.strategies.enabled, run: (s, now) => runStrategies(s, now) },
     { id: "strategy_tracking", everyMin: 4, enabled: s.strategies.enabled, run: (s, now) => trackStrategySignals(s, now) },
-    { id: "views", everyMin: 60, enabled: s.views.enabled, run: (s) => runViews(s) },
     { id: "article_notify", everyMin: 0, enabled: true, run: (_s, now) => runArticleNotify(now) },
     { id: "subscriptions", everyMin: 60, enabled: true, run: (s, now) => runSubscriptions(s, now) },
     { id: "retention", everyMin: 24 * 60, enabled: true, run: (_s, now) => runRetention(now) },
     { id: "news_digest", everyMin: 0, enabled: s.news.push_mode === "digest", run: runNewsDigestIfDue },
     { id: "db_backup", everyMin: 24 * 60, enabled: true, run: (_s, now) => runDbBackup(now) },
     { id: "sysmon", everyMin: 0, enabled: true, run: (_s, now) => checkMemory(now) },
-    { id: "uptime_web", everyMin: 5, enabled: Boolean(getEnv().siteUrl), run: () => checkWebUp() },
+    // كل 30 دقيقة (فشلان متتاليان = تنبيه خلال ساعة على الأكثر) — Railway يعيد تشغيل الخدمة المتوقفة بنفسه
+    { id: "uptime_web", everyMin: 30, enabled: Boolean(getEnv().siteUrl), run: () => checkWebUp() },
   ];
 }
 

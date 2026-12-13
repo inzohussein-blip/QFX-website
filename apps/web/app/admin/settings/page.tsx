@@ -26,7 +26,7 @@ const NAV = [
   ["calendar", "الأجندة"],
   ["greetings", "التحيات"],
   ["weekly", "ملخص الأسبوع"],
-  ["extras", "النظرة والنتائج والمشاهدات"],
+  ["extras", "النظرة ونتائج الأخبار"],
   ["holidays", "العطل"],
   ["tradingview", "TradingView"],
 ] as const;
@@ -60,7 +60,7 @@ export default async function SettingsPage() {
       <CalendarSection initial={s.calendar} canEdit={edit} />
       <GreetingsSection initial={s.greetings} media={media} canEdit={edit} timezone={s.general.timezone} />
       <WeeklySection initial={s.weekly} canEdit={edit} />
-      <ExtrasSection outlook={s.outlook} results={s.event_results} views={s.views} canEdit={edit} />
+      <ExtrasSection outlook={s.outlook} results={s.event_results} canEdit={edit} />
       <HolidaysSection initial={s.holidays} canEdit={edit} />
       <TradingViewSection initial={s.tradingview} webhookUrl={webhookUrl} canEdit={edit} />
     </>
