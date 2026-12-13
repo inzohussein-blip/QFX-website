@@ -17,7 +17,7 @@ const config = [
     // صفحات وتخطيطات app/ مكونات خادم (Server Components) تُرسم مرة لكل طلب على الخادم،
     // فاستدعاء Date.now() فيها آمن؛ قاعدة النقاء تخص المكونات التي تُعاد رسمها في المتصفح.
     // أي ملف هنا يحتوي "use client" يجب أن يُستثنى من هذا (لا يوجد حالياً).
-    files: ["app/**/page.tsx", "app/**/layout.tsx"],
+    files: ["app/**/page.tsx", "app/**/layout.tsx", "app/**/_tabs/*.tsx"],
     rules: { "react-hooks/purity": "off" },
   },
 ];

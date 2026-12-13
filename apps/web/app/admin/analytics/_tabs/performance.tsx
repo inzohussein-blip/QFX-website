@@ -6,8 +6,6 @@ import { getAdminContext } from "@/lib/admin/session";
 import { loadAdminSettings } from "@/lib/admin/settings";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "أداء الأقسام" };
-
 interface SectionDef {
   key: string;
   label: string;
@@ -42,7 +40,7 @@ const isPub = (r: Row) => r.status === "published" || r.status === "partial";
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
 /** أداء كل قسم: كم دخل، كم نُشر وكم توقف، المشاهدات، أفضل ساعة، وروابط إعداداته */
-export default async function PerformancePage({ searchParams }: { searchParams: Promise<{ s?: string; range?: string }> }) {
+export async function PerformanceTab({ searchParams }: { searchParams: Promise<{ s?: string; range?: string }> }) {
   const ctx = (await getAdminContext())!;
   const st = await loadAdminSettings(ctx);
   const tz = st.general.timezone;
@@ -84,11 +82,11 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   const maxDay = Math.max(1, ...daily.map((d) => d.pub + d.other));
   const byKind = cur.sec.kinds.map((k) => ({ k, n: cur.list.filter((r) => r.kind === k).length, pub: cur.list.filter((r) => r.kind === k && isPub(r)).length })).filter((x) => x.n);
   const policy = cur.sec.policy ? st.policy[cur.sec.policy] : null;
-  const link = (patch: Record<string, string>) => `/admin/performance?${new URLSearchParams({ s: cur.sec.key, range, ...patch })}`;
+  const link = (patch: Record<string, string>) => `/admin/analytics?${new URLSearchParams({ tab: "performance", s: cur.sec.key, range, ...patch })}`;
 
   return (
     <>
-      <PageHeader title="أداء الأقسام" description="لكل قسم: كم دخل، كم نُشر وكم توقف ولماذا، المشاهدات وأفضل ساعة، وروابط إعداداته في مكان واحد." />
+      <PageHeader title="أداء الأقسام" description="لكل قسم: كم دخل، كم نُشر وكم توقف ولماذا، وأفضل ساعة، وروابط إعداداته في مكان واحد." />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {(Object.keys(RANGES) as Range[]).map((r) => (

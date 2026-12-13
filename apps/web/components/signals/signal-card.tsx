@@ -1,7 +1,6 @@
 import { ASSET_LABEL, DIRECTION_LABEL, STATUS_LABEL, riskReward, type Signal } from "@qfx/shared";
 import { Ban, CircleCheck, CircleX, Hourglass, Lock, Radio, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { CommentThread } from "@/components/community/comment-thread";
 import { SymbolLogo } from "@/components/market/symbol-logo";
 import { CopyLevelsButton } from "./copy-levels";
 import { cn, formatPrice, timeAgo } from "@/lib/utils";
@@ -54,7 +53,7 @@ function Level({ label, value, tone }: { label: string; value: number | null; to
 }
 
 /** بطاقة توصية بأسلوب "الأفكار": رأس بالشعار والرمز، ومستويات مسطّحة كإحصائيات */
-export function SignalCard({ signal, withComments = false }: { signal: Signal; withComments?: boolean }) {
+export function SignalCard({ signal }: { signal: Signal }) {
   const buy = signal.direction === "BUY";
   const rr = riskReward({
     entry_price: Number(signal.entry_price),
@@ -113,7 +112,6 @@ export function SignalCard({ signal, withComments = false }: { signal: Signal; w
         )}
       </div>
       {signal.notes && <p className="mt-3 text-sm leading-7 text-muted-foreground">{signal.notes}</p>}
-      {withComments && <CommentThread target="signal" targetId={signal.id} />}
     </article>
   );
 }

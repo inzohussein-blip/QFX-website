@@ -10,7 +10,7 @@ export const STAFF_COOKIE = "qfx_staff";
 const DAY = 86_400;
 const SESSION_DAYS = 14;
 
-export type StaffRole = "admin" | "editor" | "viewer";
+export type StaffRole = "admin" | "editor";
 export interface StaffUser {
   id: string;
   email: string;
@@ -60,7 +60,8 @@ export const getStaffSession = cache(async (): Promise<{ user: StaffUser; pendin
     .select("id, email, full_name, role, totp_enabled, session_version, disabled")
     .eq("id", p.uid)
     .maybeSingle();
-  if (!data || data.disabled || data.session_version !== p.v) return null;
+  // دوران فقط (مدير ومحرر): أي دور قديم آخر لا يدخل اللوحة
+  if (!data || data.disabled || data.session_version !== p.v || (data.role !== "admin" && data.role !== "editor")) return null;
   const { session_version: _v, disabled: _d, ...user } = data;
   return { user: user as StaffUser, pendingMfa: Boolean(data.totp_enabled) && !p.mfa };
 });

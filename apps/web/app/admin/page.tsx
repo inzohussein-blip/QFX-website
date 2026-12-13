@@ -208,7 +208,7 @@ export default async function OverviewPage() {
             </Card>
           ),
           sources: (
-            <Card icon={Newspaper} title="المصادر اليوم" href="/admin/flow-map" link="خريطة المسار">
+            <Card icon={Newspaper} title="المصادر اليوم" href="/admin/flow" link="التدفق والسجل">
               <ul>
                 {bySource.slice(0, 8).map(([src, c]) => (
                   <li key={src} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">

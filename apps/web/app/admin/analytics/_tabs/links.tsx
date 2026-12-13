@@ -4,8 +4,6 @@ import { siteConfig } from "@/config/site";
 import { canEdit, getAdminContext } from "@/lib/admin/session";
 import { LINK_CHANNELS, type TrackedLink } from "@/lib/links";
 
-export const metadata = { title: "الروابط والنقرات" };
-
 const DAY = 86_400_000;
 
 interface Click {
@@ -16,7 +14,7 @@ interface Click {
   created_at: string;
 }
 
-export default async function LinksPage() {
+export async function LinksTab() {
   const ctx = (await getAdminContext())!;
   const now = Date.now();
   const since = new Date(now - 60 * DAY).toISOString();

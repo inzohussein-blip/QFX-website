@@ -46,9 +46,9 @@ export const prefsKey = (userId: string) => `state.prefs_${userId.toLowerCase().
 
 /**
  * الوضع البسيط: ما اختاره العضو إن وُجد، وإلا يكون مفعّلاً تلقائياً لغير المدير
- * (المحرر والمشاهد يرون الصفحات الأساسية والقوالب الجاهزة فقط، ويمكنهم إطفاؤه).
+ * (المحرر يرى الصفحات الأساسية والقوالب الجاهزة فقط، ويمكنهم إطفاؤه).
  */
-export function isSimpleMode(prefs: unknown, role: "admin" | "editor" | "viewer"): boolean {
+export function isSimpleMode(prefs: unknown, role: "admin" | "editor"): boolean {
   const v = (prefs as { simple?: unknown } | null | undefined)?.simple;
   return typeof v === "boolean" ? v : role !== "admin";
 }

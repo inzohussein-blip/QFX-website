@@ -1,6 +1,6 @@
 import {
-  Link2, Contact, Filter, Network, Star, Gauge,
-  Activity, BarChart3, BookOpen, Bell, Bot, CandlestickChart, MessagesSquare, CalendarDays, DatabaseBackup, FileClock, GitBranch, Home, Image, Inbox, LineChart,
+  Contact, Star, Gauge,
+  Activity, BarChart3, BookOpen, Bell, Bot, CandlestickChart, CalendarDays, DatabaseBackup, FileClock, GitBranch, Home, Image, Inbox, LineChart,
   Newspaper, PanelsTopLeft, PenSquare, Send, Settings, ShieldCheck, Users, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
 
@@ -29,7 +29,6 @@ export interface NavItem {
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "نظرة عامة", icon: Home, group: "publish", keywords: "overview dashboard" },
   { href: "/admin/flow", label: "التدفق والسجل", icon: Workflow, group: "publish", badge: "failed", keywords: "flow log سجل" },
-  { href: "/admin/flow-map", label: "خريطة المسار", icon: Network, group: "publish", tech: true, keywords: "map flow pipeline خريطة مسار مصادر قنوات" },
   { href: "/admin/review", label: "المراجعة والموافقة", icon: Inbox, group: "publish", badge: "pending", keywords: "review approval موافقة" },
   { href: "/admin/compose", label: "منشور جديد", icon: PenSquare, group: "publish", keywords: "post new compose كتابة" },
   { href: "/admin/calendar", label: "تقويم المحتوى", icon: CalendarDays, group: "publish", keywords: "calendar schedule جدولة" },
@@ -45,10 +44,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/mt5", label: "ربط MT5", icon: CandlestickChart, group: "markets", tech: true, keywords: "mt5 metatrader منصة صفقات" },
   { href: "/admin/alerts", label: "تنبيهات الأسعار", icon: Bell, group: "markets", keywords: "price alerts سعر" },
   { href: "/admin/crm", label: "العملاء والأعضاء", icon: UsersRound, group: "clients", badge: "leads", keywords: "crm leads members إحالة" },
-  { href: "/admin/funnel", label: "مسار التحويل", icon: Filter, group: "clients", tech: true, keywords: "funnel conversion تحويل مسار إيداع مصادر" },
-  { href: "/admin/links", label: "الروابط والنقرات", icon: Link2, group: "clients", tech: true, keywords: "links clicks go ref روابط نقرات تتبع إحالة" },
-  { href: "/admin/comments", label: "تعليقات المجتمع", icon: MessagesSquare, group: "clients", keywords: "comments moderation تعليقات إشراف" },
-  { href: "/admin/performance", label: "أداء الأقسام", icon: Gauge, group: "manage", keywords: "performance stats أداء إحصائيات أقسام" },
+  { href: "/admin/analytics", label: "التحليلات", icon: Gauge, group: "manage", keywords: "performance stats funnel conversion links clicks أداء إحصائيات أقسام تحويل روابط نقرات" },
   { href: "/admin/system", label: "صحة النظام", icon: Activity, group: "manage", keywords: "system health status حالة" },
   { href: "/admin/activity", label: "سجل النشاط", icon: FileClock, group: "manage", tech: true, keywords: "activity audit نشاط" },
   { href: "/admin/settings", label: "الإعدادات", icon: Settings, group: "manage", keywords: "settings destinations sources مصادر أماكن" },
@@ -59,7 +55,6 @@ export const ADMIN_NAV: NavItem[] = [
 export const QUICK_ACTIONS = [
   { href: "/admin/compose", label: "اكتب منشوراً جديداً", icon: PenSquare },
   { href: "/admin/signals#new", label: "أرسل توصية", icon: BarChart3 },
-  { href: "/admin/flow-map", label: "افتح خريطة المسار", icon: Network },
   { href: "/admin/review", label: "راجع المنشورات المعلّقة", icon: Inbox },
   { href: "/admin/system", label: "شغّل المهام الآن", icon: ShieldCheck },
 ];

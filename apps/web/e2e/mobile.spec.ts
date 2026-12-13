@@ -60,6 +60,7 @@ test("mobile footer sections are collapsed and open on tap", async ({ page }) =>
 test("mobile hero shows the stats on the first screen", async ({ page }) => {
   await page.goto("/");
   const stats = page.locator("dl").first();
+  await expect(stats).toBeVisible(); // ننتظر ظهوره قبل القياس
   const box = await stats.boundingBox();
   expect(box!.y + box!.height, "stats below the fold").toBeLessThanOrEqual(page.viewportSize()!.height);
 });

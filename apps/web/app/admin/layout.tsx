@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
         <h1 className="text-2xl font-bold">لا تملك صلاحية الدخول للوحة</h1>
         <p className="max-w-md text-sm leading-7 text-muted-foreground">
-          حسابك عضو عادي. اطلب من مدير اللوحة إضافتك للفريق (محرر أو مشاهد) من صفحة «الفريق».
+          حسابك عضو عادي. اطلب من مدير اللوحة إضافتك للفريق (محرر أو مدير) من صفحة «الفريق».
         </p>
         <Link href="/" className={buttonVariants()}>
           العودة للموقع
