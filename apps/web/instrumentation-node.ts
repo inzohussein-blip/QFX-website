@@ -28,6 +28,17 @@ export async function onNodeStart() {
     }, 3000).unref?.();
   }
 
+  // فحص متغيرات دخول المدير (بدون طباعة القيم)
+  {
+    const strip = (v?: string) => (v ?? "").trim().replace(/^(["'])(.*)\1$/s, "$2").trim();
+    const email = strip(process.env.ADMIN_EMAIL);
+    const pass = strip(process.env.ADMIN_PASSWORD);
+    if (email || pass) {
+      const issues = [!email.includes("@") && "ADMIN_EMAIL is not an email", pass.length < 10 && `ADMIN_PASSWORD has ${pass.length} characters (needs 10+)`].filter(Boolean);
+      console.log(`[auth] env admin login ${issues.length ? `DISABLED: ${issues.join("; ")}` : "ready"}`);
+    }
+  }
+
   startBotWatch();
   startMediaMigration();
 }

@@ -70,11 +70,28 @@ export const getStaffSession = cache(async (): Promise<{ user: StaffUser; pendin
  * ينشئ حساب المدير إن لم يوجد، أو يعيد ضبط كلمة مروره ويفعّله إن وُجد — فتغيير المتغيرين
  * في Railway يكفي دائماً لاستعادة الدخول. من يملك متغيرات الخادم يملك اللوحة أصلاً.
  */
+/** قيم المتغيرات بعد إزالة المسافات وعلامات الاقتباس المحيطة (تُلصق أحياناً مع القيمة في Railway) */
+const unquote = (v: string | undefined) => (v ?? "").trim().replace(/^(["'])(.*)\1$/s, "$2").trim();
+const envAdminEmail = () => unquote(process.env.ADMIN_EMAIL).toLowerCase();
+const envAdminPassword = () => unquote(process.env.ADMIN_PASSWORD);
+
 async function bootstrapAdmin(email: string, password: string): Promise<boolean> {
   const db = getDb();
-  const envEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const envPass = process.env.ADMIN_PASSWORD?.trim() ?? "";
-  if (!db || !envEmail || envPass.length < 10 || email !== envEmail || password.trim() !== envPass) return false;
+  const envEmail = envAdminEmail();
+  const envPass = envAdminPassword();
+  if (!db || !envEmail) return false;
+  if (email !== envEmail) {
+    if (password.trim() === envPass) console.warn("[auth] env admin: entered email differs from ADMIN_EMAIL");
+    return false;
+  }
+  if (envPass.length < 10) {
+    console.warn(`[auth] env admin: ADMIN_PASSWORD must be at least 10 characters (it has ${envPass.length})`);
+    return false;
+  }
+  if (password.trim() !== envPass) {
+    console.warn("[auth] env admin: password differs from ADMIN_PASSWORD");
+    return false;
+  }
   const { data: existing } = await db.from("profiles").select("id, password_hash, role, disabled").eq("email", envEmail).maybeSingle();
   if (existing) {
     if (!existing.disabled && existing.role === "admin" && (await verifyPassword(envPass, existing.password_hash))) return true;
@@ -97,7 +114,7 @@ export async function loginStaff(emailRaw: string, password: string): Promise<Lo
   if (!db) return { ok: false, message: "قاعدة البيانات غير مهيأة" };
   const email = emailRaw.trim().toLowerCase();
   const envAdmin = await bootstrapAdmin(email, password);
-  if (envAdmin) password = process.env.ADMIN_PASSWORD?.trim() ?? password;
+  if (envAdmin) password = envAdminPassword();
   const { data } = await db.from("profiles").select("id, password_hash, session_version, totp_enabled, disabled").eq("email", email).maybeSingle();
   // نفس الرسالة دائماً — لا نكشف هل البريد مسجّل
   const fail = { ok: false as const, message: "البريد أو كلمة المرور غير صحيحة" };
