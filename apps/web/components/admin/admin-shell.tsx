@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpen, ChevronDown, ExternalLink, Home, Inbox, LineChart, LogOut, Menu, PenSquare, Plus, Search, Settings, BellRing, Workflow, X, Zap } from "lucide-react";
+import { Bell, BookOpen, ChevronDown, ExternalLink, Home, Inbox, LineChart, LogOut, Menu, PenSquare, Plus, Search, Settings, BellRing, Workflow, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -31,7 +31,6 @@ const CREATE = [
   { href: "/admin/compose", label: "منشور جديد", icon: PenSquare },
   { href: "/admin/signals#new", label: "توصية", icon: LineChart },
   { href: "/admin/articles/new", label: "مقال", icon: BookOpen },
-  { href: "/admin/scenarios", label: "سيناريو", icon: Zap },
   { href: "/admin/alerts", label: "تنبيه سعر", icon: BellRing },
 ];
 

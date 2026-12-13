@@ -11,7 +11,7 @@ export function ProfileForm({ fullName, telegram }: { fullName: string; telegram
   return (
     <form action={action} className="space-y-4">
       <div>
-        <Label htmlFor="full_name">الاسم (يظهر في التعليقات)</Label>
+        <Label htmlFor="full_name">الاسم</Label>
         <Input id="full_name" name="full_name" defaultValue={fullName} maxLength={120} />
       </div>
       <div>

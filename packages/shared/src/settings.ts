@@ -1,4 +1,3 @@
-import type { Scenario } from "./scenarios";
 import { DEFAULT_NEWS_STYLE, type NewsStyleSettings } from "./news-style";
 // إعدادات البوت المحفوظة في جدول settings (مفتاح لكل قسم). اللوحة تعدّلها والبوت يقرأها كل دورة.
 import { DEFAULT_POST_TEMPLATES, type PostTemplate } from "./markup";
@@ -46,18 +45,7 @@ export interface Destination {
   label: string;
   kinds: PostKind[] | "all";
   enabled: boolean;
-  /** لغة هذا المكان (فارغ = العربية الأصلية). المنشورات تُترجم تلقائياً مع الحفاظ على التنسيق */
-  lang?: string | null;
 }
-
-export const DESTINATION_LANGS: Record<string, string> = {
-  en: "English",
-  ku: "Kurdî",
-  tr: "Türkçe",
-  fa: "فارسی",
-  fr: "Français",
-  ur: "اردو",
-};
 
 export type PolicyMode = "auto" | "approval" | "score";
 export interface PolicyRule {
@@ -140,7 +128,6 @@ export interface BotSettings {
   tradingview: { enabled: boolean };
   outlook: { enabled: boolean; day: number; time: string };
   event_results: { enabled: boolean };
-  views: { enabled: boolean };
   mt5: {
     enabled: boolean;
     publish_open: boolean;
@@ -155,8 +142,6 @@ export interface BotSettings {
   };
   templates: PostTemplate[];
   holidays: { date: string; name: string }[]; // MM-DD
-  /** أتمتة: حدث ← شروط ← أفعال (صفحة «السيناريوهات») */
-  scenarios: Scenario[];
   /** شكل الخبر في القناة وهويتها و«يؤثر على» */
   news_style: NewsStyleSettings;
 }
@@ -257,17 +242,15 @@ export const DEFAULT_SETTINGS: BotSettings = {
   tradingview: { enabled: true },
   outlook: { enabled: true, day: 0, time: "10:00" },
   event_results: { enabled: true },
-  views: { enabled: true },
   mt5: { enabled: false, publish_open: true, publish_modify: true, publish_close: true, symbols: [] },
   strategies: {
     enabled: false,
     symbols: ["XAUUSD", "EURUSD"],
     list: ([
-      ["trend", "1h"], ["rsi", "15min"], ["macd", "4h"], ["breakout", "1h"], ["bollinger", "1h"],
-      ["ichimoku", "4h"], ["candles", "1h"], ["fibpivot", "1h"], ["pullback", "1h"],
+      ["macd", "4h"], ["bollinger", "1h"], ["pullback", "1h"],
     ] as const).map(([id, tf]) => ({
       id,
-      enabled: id === "trend" || id === "pullback",
+      enabled: true,
       publish: true,
       tf,
       stop: "atr" as const,
@@ -284,7 +267,6 @@ export const DEFAULT_SETTINGS: BotSettings = {
     })),
   },
   templates: DEFAULT_POST_TEMPLATES,
-  scenarios: [],
   news_style: DEFAULT_NEWS_STYLE,
   holidays: [
     { date: "12-25", name: "عيد الميلاد" },

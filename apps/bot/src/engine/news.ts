@@ -19,7 +19,7 @@ export interface SourceReport {
 /** يفحص كل المصادر ويرجع الحالة (مثل /sources في Spir) */
 export async function checkSources(s: BotSettings): Promise<SourceReport[]> {
   return Promise.all(
-    allSources(s.news.custom_feeds).map(async (src) => {
+    allSources().map(async (src) => {
       const t = Date.now();
       try {
         const items = await fetchSource(src);
@@ -57,7 +57,7 @@ function buildBody(item: NewsItem, title: string, summary: string, src: NewsSour
  * أول تشغيل لكل مصدر يسجّل الأخبار الموجودة بدون نشر حتى لا تنغرق القناة.
  */
 export async function runNews(s: BotSettings, now = new Date()) {
-  const sources = allSources(s.news.custom_feeds).filter((src) => sourceOn(src, s.news.sources));
+  const sources = allSources().filter((src) => sourceOn(src, s.news.sources));
   const seeded = await getState<Record<string, boolean>>("news_seeded", {});
   const report: Record<string, { ok: boolean; count: number; error?: string }> = {};
   const fresh: { item: NewsItem; src: NewsSource }[] = [];
@@ -135,23 +135,12 @@ export async function runNews(s: BotSettings, now = new Date()) {
       policy: "news" as const,
       dedupe: true,
       breaking: sc.drivers.includes("breaking"),
-      scenario: {
-        trigger: "news" as const,
-        fields: {
-          score: sc.score,
-          category: cats,
-          pairs: impactFor({ raw, title }, Object.keys(PAIRS)).map((x) => x.pair),
-          source: c.src.label,
-          title: `${title} ${c.item.title}`,
-          breaking: sc.drivers.includes("breaking") ? "yes" : "no",
-        },
-      },
     };
     // «أزواجك فقط»: الخبر الذي لا يؤثر على أي زوج من أزواجك يبقى مفلتراً (يمكن نشره يدوياً)
     const offPairs = s.news_style.pairs_only && s.news_style.pairs.length > 0 && !impactFor({ raw, title }, s.news_style.pairs).length;
     if (!enabled.length || offPairs) {
       // خارج الأنواع المختارة: يُحفظ كمفلتر (يظهر بسجل التدفق ويمكن نشره يدوياً)
-      const { policy: _p, dedupe: _d, breaking: _b, scenario: _s, ...row } = base;
+      const { policy: _p, dedupe: _d, breaking: _b, ...row } = base;
       await db().from("posts").insert({ ...row, status: "filtered", reason: offPairs && enabled.length ? "لا يؤثر على أزواجك" : cats.length ? "النوع مطفي" : "خارج الأنواع المختارة" });
       outcomes.filtered = (outcomes.filtered ?? 0) + 1;
       continue;

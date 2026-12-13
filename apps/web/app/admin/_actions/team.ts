@@ -5,7 +5,7 @@ import type { ActionResult } from "@/components/admin/ui";
 import { hashPassword, randomToken } from "@/lib/auth/crypto";
 import { audit, requireRole } from "@/lib/admin/session";
 
-const ROLES = ["admin", "editor", "viewer"];
+const ROLES = ["admin", "editor"];
 /** كلمة مرور مؤقتة سهلة النسخ (تُعرض مرة واحدة ويغيّرها العضو من «أمان الحساب») */
 const tempPassword = () => randomToken(12).replace(/[-_]/g, "x");
 

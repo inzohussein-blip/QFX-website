@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  SESSIONS, STOP_MODES, STRATEGIES, TF_LABEL, type BacktestResult, type BotSettings, type StrategyConfig, type StrategyId,
+  SESSIONS, STOP_MODES, isStrategyId, STRATEGIES, TF_LABEL, type BacktestResult, type BotSettings, type StrategyConfig, type StrategyId,
 } from "@qfx/shared";
 import { ChevronDown, FlaskConical } from "lucide-react";
 import { useState } from "react";
@@ -183,7 +183,7 @@ export function StrategiesPanel({ initial, live, canEdit }: { initial: BotSettin
         </Field>
         {canEdit && <div className="self-end"><TestButton what="strategies" label="افحص الآن" /></div>}
       </div>
-      {v.list.map((cfg, i) => (
+      {v.list.map((cfg, i) => isStrategyId(cfg.id) && (
         <StrategyCard
           key={cfg.id}
           cfg={cfg}

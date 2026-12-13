@@ -1,7 +1,7 @@
 "use client";
 
 import { MARKETS, NEWS_CATEGORIES, NEWS_PUSH_MODE_LABEL, NEWS_SOURCE_META, type BotSettings, type NewsPushMode } from "@qfx/shared";
-import { CheckCircle2, Plus, RefreshCw, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { useState } from "react";
 import { checkSourcesAction, type SourceCheck } from "@/app/admin/_actions/settings";
 import { Button } from "@/components/ui/button";
@@ -105,26 +105,7 @@ export function NewsSection({ initial, canEdit }: { initial: BotSettings["news"]
             );
           })}
         </div>
-        <p className="mb-2 mt-4 text-sm font-semibold">مصادر RSS إضافية</p>
-        <div className="space-y-2">
-          {v.custom_feeds.map((f, i) => (
-            <div key={f.id} className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_2fr_auto_auto]">
-              <input className={inputCls} placeholder="الاسم" value={f.label} disabled={!canEdit} onChange={(e) => set({ ...v, custom_feeds: v.custom_feeds.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} />
-              <input className={inputCls} placeholder="https://.../rss" value={f.url} disabled={!canEdit} dir="ltr" onChange={(e) => set({ ...v, custom_feeds: v.custom_feeds.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })} />
-              <Switch checked={f.on} disabled={!canEdit} onChange={(on) => set({ ...v, custom_feeds: v.custom_feeds.map((x, j) => (j === i ? { ...x, on } : x)) })} />
-              {canEdit && (
-                <Button size="sm" variant="ghost" onClick={() => set({ ...v, custom_feeds: v.custom_feeds.filter((_, j) => j !== i) })} aria-label="حذف">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
-          ))}
-          {canEdit && (
-            <Button size="sm" variant="outline" onClick={() => set({ ...v, custom_feeds: [...v.custom_feeds, { id: Date.now().toString(36), label: "", url: "", on: true }] })}>
-              <Plus className="h-4 w-4" /> إضافة مصدر RSS
-            </Button>
-          )}
-        </div>
+        <p className="mt-3 text-xs text-muted-foreground">المصادر المعتمدة: Investing عربي و TradingView فقط.</p>
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">

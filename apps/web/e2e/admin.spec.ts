@@ -10,6 +10,7 @@ const ADMIN_PAGES: [string, RegExp][] = [
   ["/admin/calendar", /تقويم/],
   ["/admin/mt5", /MT5/],
   ["/admin/system", /صحة النظام/],
+  ["/admin/analytics", /التحليلات/],
 ];
 
 for (const [path, title] of ADMIN_PAGES) {
@@ -22,7 +23,8 @@ for (const [path, title] of ADMIN_PAGES) {
 
 test("command palette opens with Ctrl+K and navigates", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page.locator("h1").first()).toBeVisible();
+  await expect(page.locator("h1").first()).toHaveText(/نظرة عامة/);
+  await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "بحث سريع" });
   await expect(dialog).toBeVisible();
@@ -46,4 +48,20 @@ test("system page shows site settings and price sources", async ({ page }) => {
 test("overview warns about missing launch settings", async ({ page }) => {
   await page.goto("/admin");
   await expect(page.getByText(/إعدادات ناقصة قبل الإطلاق/)).toBeVisible();
+});
+
+test("analytics page merges performance, funnel and links as tabs", async ({ page }) => {
+  await page.goto("/admin/analytics");
+  const tabs = page.getByRole("navigation", { name: "أقسام التحليلات" });
+  for (const t of ["أداء الأقسام", "مسار التحويل", "الروابط والنقرات"]) await expect(tabs.getByRole("link", { name: t })).toBeVisible();
+  await tabs.getByRole("link", { name: "مسار التحويل" }).click();
+  await expect(page).toHaveURL(/tab=funnel/);
+  await expect(page.locator("h1", { hasText: "مسار التحويل" }).first()).toBeAttached();
+});
+
+test("old admin URLs redirect to their new place", async ({ page }) => {
+  await page.goto("/admin/links");
+  await expect(page).toHaveURL(/\/admin\/analytics\?tab=links/);
+  await page.goto("/admin/flow-map");
+  await expect(page).toHaveURL(/\/admin\/flow$/);
 });
