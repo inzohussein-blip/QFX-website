@@ -47,8 +47,8 @@
 
 1. أضف سجلات DNS كما في ورقة «Cloudflare» واترك الغيمة **رمادية** حتى يصدر Railway الشهادة
    (Settings ← Domains تظهر علامة خضراء).
-2. بعدها فعّل الغيمة **البرتقالية** لـ `qfx-group.com` و`www` فقط. اترك `bot.qfx-group.com` رمادياً:
-   تيليجرام يرسل للـ webhook مباشرة، ولا فائدة من التخزين له.
+2. بعدها فعّل الغيمة **البرتقالية** لـ `qfx-group.com` و`www`. البوت يعمل على نطاق Railway المباشر
+   (`qfxbot-production.up.railway.app`) ولا يحتاج سجلاً في كلودفلير.
 3. SSL/TLS ← Overview ← **Full** (ليس Flexible فيدخل في حلقة تحويل، وليس Full (Strict) — توصية Railway).
 4. SSL/TLS ← Edge Certificates: فعّل **Always Use HTTPS**.
 5. Caching ← Configuration: اترك **Standard**. الموقع يرسل `Cache-Control` مناسباً لكل مسار،
