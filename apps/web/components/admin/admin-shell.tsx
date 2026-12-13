@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { savePrefsAction } from "@/app/admin/_actions/layout";
-import { signOut } from "@/app/(site)/login/actions";
+import { signOut } from "@/app/(panel)/login/actions";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { THEME_KEY } from "@/lib/theme-script";
 import { cn } from "@/lib/utils";

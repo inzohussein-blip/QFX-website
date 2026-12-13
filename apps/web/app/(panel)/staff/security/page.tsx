@@ -15,7 +15,7 @@ export default async function StaffSecurityPage({ searchParams }: { searchParams
   if (s.pendingMfa) redirect("/mfa?next=/staff/security");
   const { mfa } = await searchParams;
   return (
-    <div className="container max-w-2xl space-y-6 py-10">
+    <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">أمان الحساب</h1>

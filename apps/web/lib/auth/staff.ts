@@ -65,13 +65,26 @@ export const getStaffSession = cache(async (): Promise<{ user: StaffUser; pendin
  * أول تشغيل: إن لم يوجد أي عضو فريق، يُنشأ المدير من ADMIN_EMAIL/ADMIN_PASSWORD
  * (بعدها غيّر كلمة المرور من «حسابي» ويمكن حذف المتغير).
  */
+/**
+ * دخول المدير من متغيرات Railway (ADMIN_EMAIL و ADMIN_PASSWORD، كلمة مرور 10 أحرف أو أكثر):
+ * ينشئ حساب المدير إن لم يوجد، أو يعيد ضبط كلمة مروره ويفعّله إن وُجد — فتغيير المتغيرين
+ * في Railway يكفي دائماً لاستعادة الدخول. من يملك متغيرات الخادم يملك اللوحة أصلاً.
+ */
 async function bootstrapAdmin(email: string, password: string): Promise<boolean> {
   const db = getDb();
   const envEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const envPass = process.env.ADMIN_PASSWORD ?? "";
-  if (!db || !envEmail || envPass.length < 10 || email !== envEmail || password !== envPass) return false;
-  const { count } = await db.from("profiles").select("id", { count: "exact", head: true });
-  if (count) return false;
+  const envPass = process.env.ADMIN_PASSWORD?.trim() ?? "";
+  if (!db || !envEmail || envPass.length < 10 || email !== envEmail || password.trim() !== envPass) return false;
+  const { data: existing } = await db.from("profiles").select("id, password_hash, role, disabled").eq("email", envEmail).maybeSingle();
+  if (existing) {
+    if (!existing.disabled && existing.role === "admin" && (await verifyPassword(envPass, existing.password_hash))) return true;
+    const { error } = await db
+      .from("profiles")
+      .update({ password_hash: await hashPassword(envPass), role: "admin", disabled: false })
+      .eq("id", existing.id);
+    if (error) console.error("[auth] admin reset", error.message);
+    return !error;
+  }
   const { error } = await db.from("profiles").insert({ email: envEmail, full_name: "المدير", role: "admin", password_hash: await hashPassword(envPass) });
   if (error) console.error("[auth] bootstrap", error.message);
   return !error;
@@ -83,7 +96,8 @@ export async function loginStaff(emailRaw: string, password: string): Promise<Lo
   const db = getDb();
   if (!db) return { ok: false, message: "قاعدة البيانات غير مهيأة" };
   const email = emailRaw.trim().toLowerCase();
-  await bootstrapAdmin(email, password);
+  const envAdmin = await bootstrapAdmin(email, password);
+  if (envAdmin) password = process.env.ADMIN_PASSWORD?.trim() ?? password;
   const { data } = await db.from("profiles").select("id, password_hash, session_version, totp_enabled, disabled").eq("email", email).maybeSingle();
   // نفس الرسالة دائماً — لا نكشف هل البريد مسجّل
   const fail = { ok: false as const, message: "البريد أو كلمة المرور غير صحيحة" };
