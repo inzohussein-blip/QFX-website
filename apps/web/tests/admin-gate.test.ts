@@ -16,19 +16,14 @@ test("token is stable and secret-specific", async () => {
 });
 
 test("separate admin host routing", async () => {
-  const { routeForHost, staffCookieDomain } = await import("../lib/admin-gate");
-  const P = "panel.qfx-group.com";
+  const { routeForHost } = await import("../lib/admin-gate");
+  const P = "qfxweb-production.up.railway.app";
   assert.equal(routeForHost("qfx-group.com", "/admin", null), "pass");
   assert.equal(routeForHost("qfx-group.com", "/admin/crm", P), "not-found");
-  assert.equal(routeForHost("qfx-group.com", "/login", P), "not-found");
+  assert.equal(routeForHost("www.qfx-group.com", "/login", P), "not-found");
   assert.equal(routeForHost("qfx-group.com", "/signals", P), "pass");
-  assert.equal(routeForHost("panel.qfx-group.com:443", "/", P), "to-admin");
+  assert.equal(routeForHost(`${P}:443`, "/", P), "to-admin");
   assert.equal(routeForHost(P, "/admin/crm", P), "pass");
   assert.equal(routeForHost(P, "/login", P), "pass");
-  assert.equal(routeForHost(P, "/api/health", P), "pass");
-  assert.equal(routeForHost(P, "/sw.js", P), "pass");
-  assert.equal(routeForHost(P, "/media/x", P), "pass");
-  assert.equal(routeForHost(P, "/signals", P), "to-site");
-  assert.equal(staffCookieDomain(P), "qfx-group.com");
-  assert.equal(staffCookieDomain(null), undefined);
+  assert.equal(routeForHost(P, "/signals", P), "pass");
 });

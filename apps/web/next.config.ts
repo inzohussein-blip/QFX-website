@@ -24,10 +24,10 @@ const nextConfig: NextConfig = {
     return [{ source: "/favicon.ico", destination: "/icon-192.png" }];
   },
   async redirects() {
-    // عنوان واحد للموقع (أفضل للسيو): www ونطاق Railway → qfx-group.com — مسارات /api مستثناة (Webhooks و MT5)
+    // عنوان واحد للموقع (أفضل للسيو): www → qfx-group.com — مسارات /api مستثناة (Webhooks و MT5).
+    // نطاق Railway الأصلي صار بوابة لوحة التحكم (ADMIN_HOST) ويُستبعد من الفهرسة في proxy.ts
     const canonical = [
       { type: "host" as const, value: "www.qfx-group.com" },
-      { type: "host" as const, value: "qfxweb-production.up.railway.app" },
     ].map((has) => ({ source: "/:path((?!api/).*)", has: [has], destination: "https://qfx-group.com/:path", permanent: true }));
     return [
       ...canonical,

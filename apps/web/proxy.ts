@@ -5,25 +5,23 @@ const NOINDEX = "noindex, nofollow, noarchive";
 const notFound = (req: NextRequest) => NextResponse.rewrite(new URL("/_gate-not-found", req.url), { status: 404 });
 
 export async function proxy(req: NextRequest) {
-  const { pathname, searchParams, search } = req.nextUrl;
+  const { pathname, searchParams } = req.nextUrl;
   const panel = adminHost();
-  const route = routeForHost(req.headers.get("host"), pathname, panel);
+  const host = req.headers.get("host");
+  const route = routeForHost(host, pathname, panel);
+  const onPanel = Boolean(panel) && host?.split(":")[0].toLowerCase() === panel;
 
   if (route === "not-found") return notFound(req);
-  if (route === "to-admin") return NextResponse.redirect(new URL("/admin", `https://${panel}`));
-  if (route === "to-site") {
-    const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://qfx-group.com").replace(/\/$/, "");
-    return NextResponse.redirect(`${site}${pathname}${search}`);
-  }
+  if (route === "to-admin") return NextResponse.redirect(`https://${panel}/admin`);
 
   const pass = () => {
     const res = NextResponse.next();
-    if (panel) res.headers.set("X-Robots-Tag", NOINDEX);
+    if (onPanel) res.headers.set("X-Robots-Tag", NOINDEX);
     return res;
   };
 
   const secret = process.env.ADMIN_GATE;
-  if (!secret || !isGatedPath(pathname)) return panel ? pass() : NextResponse.next();
+  if (!secret || !isGatedPath(pathname)) return pass();
   const token = await gateToken(secret);
   const key = searchParams.get("k");
   if (pathname === "/login" && key !== null && sameText(await gateToken(key), token)) {

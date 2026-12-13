@@ -1,5 +1,5 @@
 import { gunzipSync, gzipSync } from "node:zlib";
-import { bucket } from "@qfx/shared/storage";
+import { privateBucket as bucket } from "@qfx/shared/storage";
 import type { Sql } from "@qfx/shared/pg-db";
 import { rawSql } from "../db";
 

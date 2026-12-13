@@ -2,7 +2,6 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { getDb } from "@/lib/db";
-import { adminHost, staffCookieDomain } from "@/lib/admin-gate";
 import { hashPassword, sign, unsign, verifyPassword, verifyTotp } from "./crypto";
 
 /** جلسة فريق اللوحة: كوكي موقّع httpOnly — لا يحتاج جدول جلسات */
@@ -32,8 +31,6 @@ const cookieOpts = (maxAge: number) => ({
   sameSite: "lax" as const,
   path: "/",
   maxAge,
-  // مع البوابة المستقلة: الكوكي على النطاق الأب ليعمل التعديل المباشر على الموقع العام
-  ...(staffCookieDomain(adminHost()) && process.env.NODE_ENV === "production" ? { domain: staffCookieDomain(adminHost()) } : {}),
 });
 
 async function setSession(p: Omit<SessionPayload, "exp">, days = SESSION_DAYS) {
@@ -42,9 +39,7 @@ async function setSession(p: Omit<SessionPayload, "exp">, days = SESSION_DAYS) {
 }
 
 export async function clearStaffSession() {
-  const jar = await cookies();
-  jar.set(STAFF_COOKIE, "", cookieOpts(0));
-  jar.delete(STAFF_COOKIE);
+  (await cookies()).delete(STAFF_COOKIE);
 }
 
 /** الجلسة الحالية: { user, pendingMfa } أو null */
