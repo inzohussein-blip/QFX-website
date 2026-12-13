@@ -16,7 +16,7 @@ export const test = base.extend<{ pageErrors: Error[] }>({
 /** يغلق شريط موافقة الكوكيز (يظهر لكل زائر جديد) */
 export async function dismissConsent(page: Page) {
   // الشريط يظهر بعد تحميل الصفحة على المتصفح، فننتظره قليلاً بدل فحص لحظي
-  const btn = page.getByRole("region", { name: "موافقة الكوكيز" }).getByRole("button", { name: "الضرورية فقط" });
+  const btn = page.getByRole("region", { name: "موافقة الكوكيز" }).getByRole("button", { name: /^(رفض|الضرورية فقط)$/ }).locator("visible=true");
   await btn.click({ timeout: 10_000 });
   await expect(btn).toBeHidden();
 }

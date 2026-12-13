@@ -1,12 +1,12 @@
-import { POST_KIND_LABEL, type PostKind, type PostStatus, type ScenarioLogEntry } from "@qfx/shared";
-import { AlertTriangle, BarChart3, CheckCircle2, Clock, Eye, Filter, Inbox, Newspaper, Send, UserPlus, Users, Workflow, XCircle, Zap, type LucideIcon } from "lucide-react";
+import { POST_KIND_LABEL, type PostKind, type PostStatus } from "@qfx/shared";
+import { AlertTriangle, CheckCircle2, Clock, Filter, Inbox, Newspaper, Send, UserPlus, Users, Workflow, XCircle, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { DashboardGrid } from "@/components/admin/dashboard-grid";
 import { PageHeader, StatusBadge } from "@/components/admin/ui";
 import { layoutKey, normalizeLayout } from "@/lib/admin/dashboard-layout";
 import { fmtDateTime } from "@/lib/admin/format";
 import { getAdminContext } from "@/lib/admin/session";
-import { loadAdminSettings, loadState } from "@/lib/admin/settings";
+import { loadAdminSettings } from "@/lib/admin/settings";
 import { configChecks, priceHealth } from "@/lib/site-health";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,6 @@ interface Row {
   created_at: string;
   published_at: string | null;
   scheduled_at: string | null;
-  views?: number | null;
   source?: string | null;
 }
 
@@ -32,13 +31,12 @@ export default async function OverviewPage() {
   const s = await loadAdminSettings(ctx);
   const tz = s.general.timezone;
   const since7 = new Date(Date.now() - 7 * 86400_000).toISOString();
-  const [{ data: posts }, { data: audit }, { data: tasks }, leadsRes, savedLayout, scenarioLog] = await Promise.all([
-    ctx.db.from("posts").select("id, kind, status, title, body, created_at, published_at, scheduled_at, views, source").gte("created_at", since7).order("created_at", { ascending: false }).limit(2000),
+  const [{ data: posts }, { data: audit }, { data: tasks }, leadsRes, savedLayout] = await Promise.all([
+    ctx.db.from("posts").select("id, kind, status, title, body, created_at, published_at, scheduled_at, source").gte("created_at", since7).order("created_at", { ascending: false }).limit(2000),
     ctx.db.from("audit_log").select("action, target, actor_email, created_at").order("created_at", { ascending: false }).limit(8),
     ctx.db.from("task_runs").select("task, ok, error, last_run_at").neq("task", "_tick_lock"),
     ctx.db.from("leads").select("id", { count: "exact", head: true }).gte("created_at", since7),
     ctx.db.from("settings").select("value").eq("key", layoutKey(ctx.user.id)).maybeSingle(),
-    loadState<ScenarioLogEntry[]>(ctx, "scenario_log", []),
   ]);
   const layout = normalizeLayout(savedLayout.data?.value);
   const rows = (posts ?? []) as Row[];
@@ -89,13 +87,6 @@ export default async function OverviewPage() {
   const failing = (tasks ?? []).filter((t) => t.ok === false);
   const missingConfig = (await configChecks()).filter((c) => c.required && c.ok === false);
   const prices = await priceHealth();
-  const viewed = rows.filter((r) => r.views).sort((a, b) => Number(b.views) - Number(a.views));
-  const avgByKind = [...new Set(viewed.map((r) => r.kind))]
-    .map((k) => {
-      const list = viewed.filter((r) => r.kind === k);
-      return { k, avg: Math.round(list.reduce((a, r) => a + Number(r.views), 0) / list.length) };
-    })
-    .sort((a, b) => b.avg - a.avg);
 
   return (
     <>
@@ -187,36 +178,6 @@ export default async function OverviewPage() {
               </ul>
             </Card>
           ),
-          top_views: (
-            <Card icon={Eye} title="الأكثر مشاهدة (7 أيام)">
-              <ul>
-                {viewed.slice(0, 6).map((p) => (
-                  <li key={p.id} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
-                    <span className="num w-14 shrink-0 font-bold text-primary">{p.views}</span>
-                    <span className="min-w-0 flex-1 truncate">{p.title || p.body.replace(/[*_`<>]/g, "").slice(0, 80)}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{POST_KIND_LABEL[p.kind]}</span>
-                  </li>
-                ))}
-                {!viewed.length && <Empty>لا مشاهدات مسجلة بعد</Empty>}
-              </ul>
-            </Card>
-          ),
-          avg_views: (
-            <Card icon={BarChart3} title="متوسط المشاهدات لكل نوع">
-              <ul className="space-y-2 p-5">
-                {avgByKind.map(({ k, avg: n }) => (
-                  <li key={k} className="flex items-center gap-3 text-sm">
-                    <span className="w-32 shrink-0">{POST_KIND_LABEL[k]}</span>
-                    <span className="h-2 flex-1 overflow-hidden rounded bg-secondary">
-                      <span className="block h-full bg-primary" style={{ width: `${(n / Math.max(...avgByKind.map((x) => x.avg))) * 100}%` }} />
-                    </span>
-                    <span className="num w-12 text-end">{n}</span>
-                  </li>
-                ))}
-                {!avgByKind.length && <li className="py-1 text-center text-sm text-muted-foreground">لا مشاهدات مسجلة بعد</li>}
-              </ul>
-            </Card>
-          ),
           recent: (
             <Card icon={Workflow} title="آخر ما حدث بالبوت" href="/admin/flow" link="السجل الكامل">
               <ul>
@@ -247,7 +208,7 @@ export default async function OverviewPage() {
             </Card>
           ),
           sources: (
-            <Card icon={Newspaper} title="المصادر اليوم" href="/admin/flow-map" link="خريطة المسار">
+            <Card icon={Newspaper} title="المصادر اليوم" href="/admin/flow" link="التدفق والسجل">
               <ul>
                 {bySource.slice(0, 8).map(([src, c]) => (
                   <li key={src} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
@@ -257,21 +218,6 @@ export default async function OverviewPage() {
                   </li>
                 ))}
                 {!bySource.length && <Empty>لا محتوى اليوم بعد</Empty>}
-              </ul>
-            </Card>
-          ),
-          scenarios: (
-            <Card icon={Zap} title="آخر تشغيلات السيناريوهات" href="/admin/scenarios" link="السيناريوهات">
-              <ul>
-                {scenarioLog.slice(0, 8).map((e, i) => (
-                  <li key={i} className="flex items-center gap-3 border-b border-border/60 px-5 py-2.5 text-sm last:border-0">
-                    <span className={cn("h-2 w-2 shrink-0 rounded-full", e.error ? "bg-destructive" : "bg-success")} />
-                    <span className="shrink-0 font-semibold">{e.name}</span>
-                    <span className="min-w-0 flex-1 truncate text-muted-foreground">{e.error || e.title}</span>
-                    <span className="num shrink-0 text-xs text-muted-foreground">{fmtDateTime(e.at, tz)}</span>
-                  </li>
-                ))}
-                {!scenarioLog.length && <Empty>لم يعمل أي سيناريو بعد</Empty>}
               </ul>
             </Card>
           ),

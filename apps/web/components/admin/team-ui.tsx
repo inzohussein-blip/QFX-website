@@ -9,7 +9,6 @@ import { ActionMessage, useAction } from "./ui";
 const ROLE_OPTIONS = [
   ["admin", "مدير — كل شيء"],
   ["editor", "محرر — ينشر ويوافق ويعدّل المحتوى"],
-  ["viewer", "مشاهد — يشاهد فقط"],
   ["disabled", "موقوف (لا يستطيع الدخول)"],
 ];
 
@@ -53,7 +52,6 @@ export function AddMemberForm() {
         <Input name="email" type="email" placeholder="email@example.com" dir="ltr" className="w-64" required />
         <Select name="role" defaultValue="editor" className="w-auto">
           <option value="editor">محرر</option>
-          <option value="viewer">مشاهد</option>
           <option value="admin">مدير</option>
         </Select>
         <Button type="submit" disabled={pending}>إضافة للفريق</Button>

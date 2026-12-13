@@ -287,21 +287,21 @@ test("strategies: fires on a closed candle, then TP1 moves stop to entry and TP2
   const all = demoBars("XAUUSD", 1200, 3600_000);
   const rows = computeRows(all);
   let idx = -1;
-  for (let i = 260; i < rows.length; i++) if (STRATEGIES.trend.rule(rows[i], rows[i - 1])) { idx = i; break; }
-  assert.ok(idx > 0, "demo data should contain a trend signal");
+  for (let i = 260; i < rows.length; i++) if (STRATEGIES.pullback.rule(rows[i], rows[i - 1])) { idx = i; break; }
+  assert.ok(idx > 0, "demo data should contain a pullback signal");
   const bars = all.slice(0, idx + 1);
   const now = new Date((bars.at(-1)![0] + 3600 + 60) * 1000); // بعد إغلاق الشمعة
   setting("strategies", {
     enabled: true,
     symbols: ["XAUUSD"],
-    list: [{ id: "trend", enabled: true, publish: true, tf: "1h", stop: "atr", atr_mult: 1.5, fixed_pips: 30, tp1_r: 1, tp2_r: 2, max_per_day: 3, avoid_news_min: 0, session: "all", confirm: null }],
+    list: [{ id: "pullback", enabled: true, publish: true, tf: "1h", stop: "atr", atr_mult: 1.5, fixed_pips: 30, tp1_r: 1, tp2_r: 2, max_per_day: 3, avoid_news_min: 0, session: "all", confirm: null }],
   });
   const s = await m.loadSettings(true);
   const r = await m.runStrategies(s, now, { candles: async () => bars });
   assert.equal((r as { created: string[] }).created.length, 1, JSON.stringify(r));
   const sig = fake.t("signals")[0];
   assert.equal(sig.source, "strategy");
-  assert.match(sig.strategy, /تقاطع الاتجاه/);
+  assert.match(sig.strategy, /ارتداد مع الاتجاه/);
   assert.match(tg.sends()[0].params.text, /الاستراتيجية/);
 
   // نفس الشمعة مرة ثانية لا تكرر الإشارة
@@ -323,7 +323,7 @@ test("strategies: fires on a closed candle, then TP1 moves stop to entry and TP2
 });
 
 test("strategies: back to entry after TP1 closes at TP1 profit (not a loss)", async () => {
-  fake.t("signals").push({ id: "5e1f0000-0000-4000-8000-000000000001", symbol: "EURUSD", direction: "BUY", entry_price: 1.08, stop_loss: 1.08, take_profit_1: 1.082, take_profit_2: 1.084, status: "open", source: "strategy", meta: { strategy_id: "trend", tf: "1h", tp1_hit: true, bar_time: Math.floor(Date.now() / 1000) }, result_pips: null });
+  fake.t("signals").push({ id: "5e1f0000-0000-4000-8000-000000000001", symbol: "EURUSD", direction: "BUY", entry_price: 1.08, stop_loss: 1.08, take_profit_1: 1.082, take_profit_2: 1.084, status: "open", source: "strategy", meta: { strategy_id: "pullback", tf: "1h", tp1_hit: true, bar_time: Math.floor(Date.now() / 1000) }, result_pips: null });
   const s = await m.loadSettings(true);
   await m.trackStrategySignals(s, new Date(), new Map([["EURUSD", 1.0799]]));
   const r = fake.t("signals")[0];

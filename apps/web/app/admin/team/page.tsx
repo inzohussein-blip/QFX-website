@@ -19,7 +19,7 @@ export default async function TeamPage() {
     <>
       <PageHeader
         title="الفريق"
-        description="المدير يتحكم بكل شيء. المحرر يكتب وينشر ويوافق ويغيّر المحتوى والإعدادات، بدون إدارة الفريق والنسخ الاحتياطي. المشاهد يرى فقط. كل إجراء يُسجَّل باسم صاحبه."
+        description="المدير يتحكم بكل شيء. المحرر يكتب وينشر ويوافق ويغيّر المحتوى والإعدادات، بدون إدارة الفريق والنسخ الاحتياطي. كل إجراء يُسجَّل باسم صاحبه."
         actions={
           <Link href="/staff/security" className="rounded-md border border-border px-3 py-2 text-sm hover:bg-accent">
             أمان حسابي

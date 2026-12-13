@@ -131,31 +131,16 @@ const lt = (a: number | null | undefined, b: number | null | undefined) => gt(b,
 const le = (a: number | null | undefined, b: number | null | undefined) => a !== null && a !== undefined && b !== null && b !== undefined && a <= b;
 const ge = (a: number | null | undefined, b: number | null | undefined) => le(b, a);
 
-export type StrategyId = "trend" | "rsi" | "macd" | "breakout" | "bollinger" | "ichimoku" | "candles" | "fibpivot" | "pullback";
+// أفضل 3 استراتيجيات في اختبار التاريخ (ديسمبر 2026): الوحيدة الرابحة في كل الأسواق الستة المختبرة
+// (الذهب، EURUSD، GBPUSD، USDJPY، بيتكوين، ناسداك). حُذفت: trend، rsi، breakout، ichimoku، candles، fibpivot.
+export type StrategyId = "macd" | "bollinger" | "pullback";
+/** هل المعرّف استراتيجية موجودة؟ (الإعدادات القديمة قد تحوي معرّفات محذوفة) */
+export const isStrategyId = (id: unknown): id is StrategyId => typeof id === "string" && id in STRATEGIES;
 export type Timeframe = "15min" | "1h" | "4h";
 export const TF_MS: Record<Timeframe, number> = { "15min": 15 * 60_000, "1h": 3600_000, "4h": 4 * 3600_000 };
 export const TF_LABEL: Record<Timeframe, string> = { "15min": "15 دقيقة", "1h": "ساعة", "4h": "4 ساعات" };
 
 export const STRATEGIES: Record<StrategyId, { name: string; tf: Timeframe; desc: string; rule: (c: Row, p?: Row) => Dir | null }> = {
-  trend: {
-    name: "📈 تقاطع الاتجاه", tf: "1h", desc: "المتوسط 20 يقطع المتوسط 50 بنفس اتجاه المتوسط 200، مع قوة اتجاه (ADX فوق 18)",
-    rule: (c, p) => {
-      if (!p || !gt(c.ADX, 18)) return null;
-      if (le(p.EMA20, p.EMA50) && gt(c.EMA20, c.EMA50) && gt(c.close, c.EMA200)) return "buy";
-      if (ge(p.EMA20, p.EMA50) && lt(c.EMA20, c.EMA50) && lt(c.close, c.EMA200)) return "sell";
-      return null;
-    },
-  },
-  rsi: {
-    name: "🔄 ارتداد RSI", tf: "15min", desc: "RSI يخرج من منطقة التشبع البيعي (تحت 30) أو ينزل من التشبع الشرائي (فوق 70)",
-    rule: (c) => {
-      const prev = c["RSI[1]"];
-      if (prev === null || prev === undefined || c.RSI === null) return null;
-      if (prev < 30 && (c.RSI as number) >= 30) return "buy";
-      if (prev > 70 && (c.RSI as number) <= 70) return "sell";
-      return null;
-    },
-  },
   macd: {
     name: "⚡ زخم MACD", tf: "4h", desc: "MACD يقطع خط الإشارة بنفس اتجاه المتوسط 200، وStochastic غير متشبع",
     rule: (c, p) => {
@@ -165,52 +150,12 @@ export const STRATEGIES: Record<StrategyId, { name: string; tf: Timeframe; desc:
       return null;
     },
   },
-  breakout: {
-    name: "🚀 اختراق البيفوت", tf: "1h", desc: "الإغلاق يخترق المقاومة R1 أو الدعم S1 الشهري مع ADX فوق 20",
-    rule: (c, p) => {
-      if (!p || !gt(c.ADX, 20)) return null;
-      const r1 = c["Pivot.M.Classic.R1"], s1 = c["Pivot.M.Classic.S1"];
-      if (r1 && le(p.close, r1) && gt(c.close, r1)) return "buy";
-      if (s1 && ge(p.close, s1) && lt(c.close, s1)) return "sell";
-      return null;
-    },
-  },
   bollinger: {
     name: "🎯 ارتداد البولنجر", tf: "1h", desc: "السعر يخرج خارج حد البولنجر ثم يعود لداخله مع RSI في منطقة متطرفة",
     rule: (c, p) => {
       if (!p || !gt(c["BB.lower"], 0)) return null;
       if (lt(p.close, p["BB.lower"]) && gt(c.close, c["BB.lower"]) && lt(c.RSI, 45)) return "buy";
       if (gt(p.close, p["BB.upper"]) && lt(c.close, c["BB.upper"]) && gt(c.RSI, 55)) return "sell";
-      return null;
-    },
-  },
-  ichimoku: {
-    name: "☁️ إيشيموكو", tf: "4h", desc: "خط التحويل يقطع خط الأساس، والسعر فوق السحابة للشراء أو تحتها للبيع",
-    rule: (c, p) => {
-      const t = "Ichimoku.CLine", k = "Ichimoku.BLine";
-      if (!p || !gt(c[t], 0) || !gt(c[k], 0) || !gt(c["Ichimoku.Lead1"], 0) || !gt(c["Ichimoku.Lead2"], 0)) return null;
-      const top = Math.max(c["Ichimoku.Lead1"] as number, c["Ichimoku.Lead2"] as number);
-      const bottom = Math.min(c["Ichimoku.Lead1"] as number, c["Ichimoku.Lead2"] as number);
-      if (le(p[t], p[k]) && gt(c[t], c[k]) && c.close > top) return "buy";
-      if (ge(p[t], p[k]) && lt(c[t], c[k]) && c.close < bottom) return "sell";
-      return null;
-    },
-  },
-  candles: {
-    name: "🕯 نماذج الشموع", tf: "1h", desc: "ابتلاع أو مطرقة/شهاب عند منطقة تشبع (RSI) وتحت أو فوق المتوسط 20: انعكاس محتمل",
-    rule: (c) => {
-      if ((c["Candle.Engulfing.Bullish"] || c["Candle.Hammer"]) && lt(c.RSI, 42) && le(c.close, c.SMA20)) return "buy";
-      if ((c["Candle.Engulfing.Bearish"] || c["Candle.ShootingStar"]) && gt(c.RSI, 58) && ge(c.close, c.SMA20)) return "sell";
-      return null;
-    },
-  },
-  fibpivot: {
-    name: "🌀 بيفوت فيبوناتشي", tf: "1h", desc: "ارتداد من دعم فيبوناتشي S1 أو رفض من مقاومة R1 الشهرية بسوق عرضي (ADX تحت 25)",
-    rule: (c, p) => {
-      const r1 = c["Pivot.M.Fibonacci.R1"], s1 = c["Pivot.M.Fibonacci.S1"];
-      if (!p || !lt(c.ADX, 25) || !r1 || !s1) return null;
-      if (le(p.close, s1) && gt(c.close, s1)) return "buy";
-      if (ge(p.close, r1) && lt(c.close, r1)) return "sell";
       return null;
     },
   },
@@ -400,7 +345,7 @@ export function simulate(
     if (!inSession(cfg.session, c.time * 1000)) continue;
     const dir = strat.rule(c, rows[i - 1]);
     if (!dir) continue;
-    if (cfg.confirm && STRATEGIES[cfg.confirm as StrategyId]?.rule(c, rows[i - 1]) !== dir) continue;
+    if (cfg.confirm && isStrategyId(cfg.confirm) && STRATEGIES[cfg.confirm].rule(c, rows[i - 1]) !== dir) continue;
     if (higher && higher[i] && higher[i] !== dir) continue;
     if (cfg.strong_only && signalStrength(c, dir) !== "strong") continue;
     const lv = buildLevels(symbol, dir, c, cfg);

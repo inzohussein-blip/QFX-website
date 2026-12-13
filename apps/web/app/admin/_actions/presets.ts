@@ -26,7 +26,7 @@ async function applyValues(ctx: AdminContext, values: { [K in SettingsKey]?: unk
   // نتحقق من كل الأقسام أولاً حتى لا يُطبّق نصف القالب
   const cleaned = keys.map((k) => {
     const v = merge ? deepMerge(current[k], values[k]) : values[k];
-    return [k, k === "scenarios" ? v : cleanSection(k, v)] as const;
+    return [k, cleanSection(k, v)] as const;
   });
   for (const [k, v] of cleaned) await writeSetting(ctx, k, v, note);
   return keys.length;

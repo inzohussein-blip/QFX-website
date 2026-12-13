@@ -33,6 +33,11 @@ const nextConfig: NextConfig = {
       ...canonical,
       // الروابط القديمة /markets?s=XAUUSD → /markets/xauusd (تُعالج قبل الصفحة فتبقى /markets ثابتة)
       { source: "/markets", has: [{ type: "query", key: "s", value: "(?<sym>[A-Za-z0-9]{2,12})" }], destination: "/markets/:sym", permanent: true },
+      // صفحات اللوحة المدمجة في «التحليلات» والمحذوفة (روابط قديمة ومفضلة المتصفح)
+      { source: "/admin/performance", destination: "/admin/analytics?tab=performance", permanent: false },
+      { source: "/admin/funnel", destination: "/admin/analytics?tab=funnel", permanent: false },
+      { source: "/admin/links", destination: "/admin/analytics?tab=links", permanent: false },
+      { source: "/admin/flow-map", destination: "/admin/flow", permanent: false },
     ];
   },
 };

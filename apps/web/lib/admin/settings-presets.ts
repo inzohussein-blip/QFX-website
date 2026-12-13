@@ -64,9 +64,7 @@ export const SECTION_LABEL: Partial<Record<SettingsKey, string>> = {
   tradingview: "TradingView",
   outlook: "نظرة الأسبوع",
   event_results: "نتائج الأخبار",
-  views: "المشاهدات",
   mt5: "MT5",
-  scenarios: "السيناريوهات",
   strategies: "بوتات التحليل",
 };
 

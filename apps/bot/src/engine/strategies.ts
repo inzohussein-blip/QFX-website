@@ -1,6 +1,6 @@
 // بوتات التحليل (التشغيل الحي): بعد إغلاق كل شمعة تُفحص الاستراتيجيات المفعّلة، والإشارة تُتابع حتى الهدف أو الوقف
 import {
-  buildLevels, calcPips, computeRows, currenciesOf, escapeHtml, higherTrendSeries, inSession, isMarketOpen, signalStrength, localParts, STRATEGIES, TF_LABEL, TF_MS,
+  buildLevels, calcPips, computeRows, currenciesOf, escapeHtml, higherTrendSeries, inSession, isMarketOpen, isStrategyId, signalStrength, localParts, STRATEGIES, TF_LABEL, TF_MS,
   type Bar, type BotSettings, type Signal, type StrategyConfig, type StrategyId, type Timeframe,
 } from "@qfx/shared";
 import { createExternalSignal, postSignalNote, updateSignal } from "../services/signals";
@@ -84,7 +84,7 @@ export async function runStrategies(s: BotSettings, now = new Date(), opts: { fo
         if (!dir) continue;
         const skip = (reason: string) => skipped.push({ at: now.toISOString(), strategy: cfg.id, symbol, dir, reason });
         if (!inSession(cfg.session, c.time * 1000)) { skip("خارج الجلسة"); continue; }
-        if (cfg.confirm && STRATEGIES[cfg.confirm as StrategyId]?.rule(c, p) !== dir) { skip(`لم تؤكدها ${STRATEGIES[cfg.confirm as StrategyId]?.name ?? cfg.confirm}`); continue; }
+        if (cfg.confirm && isStrategyId(cfg.confirm) && STRATEGIES[cfg.confirm].rule(c, p) !== dir) { skip(`لم تؤكدها ${STRATEGIES[cfg.confirm].name}`); continue; }
         if (cfg.higher_tf && higher && higher !== dir) { skip("الفريم الأعلى عكس الاتجاه"); continue; }
         const strength = signalStrength(c, dir);
         if (cfg.strong_only && strength !== "strong") { skip("الإشارة ليست قوية"); continue; }

@@ -3,8 +3,6 @@ import { PageHeader, Section } from "@/components/admin/ui";
 import { getAdminContext } from "@/lib/admin/session";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "مسار التحويل" };
-
 const DAY = 86_400_000;
 const PERIODS = { "7": "7 أيام", "30": "30 يوماً", "90": "90 يوماً" } as const;
 type Period = keyof typeof PERIODS;
@@ -22,7 +20,7 @@ const OPENED = ["registered", "verified", "funded"];
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
 
 /** مسار العميل من النقرة حتى الاشتراك المميز، مع مقارنة مصادر الإحالة */
-export default async function FunnelPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
+export async function FunnelTab({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const ctx = (await getAdminContext())!;
   const { p = "30" } = await searchParams;
   const period: Period = p in PERIODS ? (p as Period) : "30";
@@ -66,7 +64,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
         actions={
           <div className="flex gap-1 rounded-lg border border-border p-1">
             {(Object.keys(PERIODS) as Period[]).map((k) => (
-              <Link key={k} href={`/admin/funnel?p=${k}`} className={cn("rounded-md px-3 py-1.5 text-sm", k === period ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary")}>
+              <Link key={k} href={`/admin/analytics?tab=funnel&p=${k}`} className={cn("rounded-md px-3 py-1.5 text-sm", k === period ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary")}>
                 {PERIODS[k]}
               </Link>
             ))}

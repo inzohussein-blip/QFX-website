@@ -19,7 +19,7 @@ export async function canEditSiteAction(): Promise<boolean> {
 export async function saveSiteContentAction(content: SiteContent): Promise<{ ok: boolean; message: string }> {
   if (!(await canEditSiteAction())) return { ok: false, message: "ليست لديك صلاحية تعديل الموقع" };
   const ctx = await getAdminContext();
-  if (!ctx || ctx.role === "viewer") return { ok: false, message: "ليست لديك صلاحية تعديل الموقع" };
+  if (!ctx) return { ok: false, message: "ليست لديك صلاحية تعديل الموقع" };
   const value = normalizeContent(content);
   const { data: existing } = await ctx.db.from("settings").select("key").eq("key", CONTENT_KEY).maybeSingle();
   const { error } = existing

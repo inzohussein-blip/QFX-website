@@ -98,8 +98,9 @@ export const BUILT_IN_SOURCES: NewsSource[] = NEWS_SOURCE_META.map((m) => ({
   fetch: m.id === "tv_news" ? tradingview : undefined,
 }));
 
-export function allSources(custom: { id: string; label: string; url: string; on: boolean }[]): NewsSource[] {
-  return [...BUILT_IN_SOURCES, ...custom.map((c) => ({ ...c, id: `custom_${c.id}` }))];
+/** المصادر المعتمدة فقط (Investing و TradingView). مصادر RSS المخصصة القديمة في الإعدادات تُتجاهل. */
+export function allSources(): NewsSource[] {
+  return BUILT_IN_SOURCES;
 }
 
 export const sourceOn = (src: NewsSource, toggles: Record<string, boolean>) => toggles[src.id] ?? src.on;

@@ -1,6 +1,6 @@
 "use client";
 
-import { DESTINATION_LANGS, POST_KIND_LABEL, type Destination, type PostKind } from "@qfx/shared";
+import { POST_KIND_LABEL, type Destination, type PostKind } from "@qfx/shared";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { checkDestinationAction, type DestinationCheck } from "@/app/admin/_actions/settings";
@@ -27,14 +27,6 @@ function DestinationRow({ d, onChange, onRemove, canEdit }: { d: Destination; on
         </Field>
         <Field label="موضوع (Topic)" hint="اختياري">
           <input className={inputCls} type="number" value={d.thread_id ?? ""} disabled={!canEdit} onChange={(e) => onChange({ ...d, thread_id: e.target.value ? Number(e.target.value) : null })} dir="ltr" />
-        </Field>
-        <Field label="اللغة" hint="ترجمة تلقائية">
-          <select className={inputCls} value={d.lang ?? ""} disabled={!canEdit} onChange={(e) => onChange({ ...d, lang: e.target.value || null })}>
-            <option value="">العربية (الأصل)</option>
-            {Object.entries(DESTINATION_LANGS).map(([k, l]) => (
-              <option key={k} value={k}>{l}</option>
-            ))}
-          </select>
         </Field>
         <div className="flex items-end gap-2 pb-0.5">
           <Switch checked={d.enabled} disabled={!canEdit} onChange={(enabled) => onChange({ ...d, enabled })} label="مفعّل" />

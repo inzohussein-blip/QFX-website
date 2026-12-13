@@ -34,7 +34,6 @@ function seed(db: FakeDb) {
       posts.push({ kind: i % 3 ? "news" : "greeting", status: "published", title: `منشور سابق ${d}-${i}`, body: "…", results: res(true), created_at: ago(d * 1440 + i * 30), published_at: ago(d * 1440 + i * 30) } as never);
     }
   }
-  posts.forEach((p, i) => ((p as { views?: number }).views = p.status === "published" ? 300 + ((i * 137) % 1900) : undefined));
   for (const p of posts) db.t("posts").push({ id: crypto.randomUUID(), format: "markup", results: [], categories: [], disclaimer: false, reply_to: null, photo_url: null, source: null, source_url: null, external_id: null, score: null, reason: null, scheduled_at: null, published_at: null, updated_at: p.created_at, fingerprint: p.title ? fingerprint(p.title) : null, ...p });
 
   db.t("settings").push(
@@ -82,7 +81,6 @@ function seed(db: FakeDb) {
   const staff = [
     { id: "demo-admin", email: "preview@qfx.local", full_name: "مدير المعاينة", role: "admin", totp_enabled: true },
     { id: crypto.randomUUID(), email: "sara@qfx.local", full_name: "سارة — محررة", role: "editor", totp_enabled: false },
-    { id: crypto.randomUUID(), email: "ali@qfx.local", full_name: "علي — مشاهد", role: "viewer", totp_enabled: false },
   ];
   for (const s of staff) db.t("profiles").push({ ...s, disabled: false, last_login_at: ago(30), created_at: ago(90000) });
 
@@ -112,14 +110,6 @@ function seed(db: FakeDb) {
     lead(10002, "حسن", { phone: "+9647700000005", email: "hassan@example.com", telegram_username: "hassan_trader", broker_account_id: "5019876", status: "funded", created_at: ago(9000) }),
   );
 
-  const newsId = db.t("news").find((n) => n.kind === "calendar")?.id;
-  const sigId = db.t("signals")[0]?.id;
-  const memberIds = db.t("leads").map((p) => p.id);
-  db.t("comments").push(
-    { id: crypto.randomUUID(), author_id: memberIds[0], author_name: "أحمد", body: "متى تتوقعون صدور قرار الفائدة؟", news_id: newsId, signal_id: null, created_at: ago(40) },
-    { id: crypto.randomUUID(), author_id: memberIds[1], author_name: "محمد", body: "دخلت معكم من 2650 🙏", news_id: null, signal_id: sigId, created_at: ago(25) },
-    { id: crypto.randomUUID(), author_id: memberIds[2], author_name: "خالد", body: "اشتركوا بقناتي للتوصيات المجانية!!! t.me/spam", news_id: null, signal_id: sigId, created_at: ago(12) },
-  );
 
   const links = [
     { code: "telegram-bio", kind: "go", target_url: "https://example-broker.com/register?ib=12345", label: "رابط البايو في القناة", channel: "telegram" },

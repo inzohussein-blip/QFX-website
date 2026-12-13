@@ -5,12 +5,9 @@ export const WIDGETS = {
   kpis: { label: "الأرقام الرئيسية", size: "f" },
   chart: { label: "آخر 7 أيام", size: "l" },
   upcoming: { label: "المواعيد القادمة", size: "s" },
-  top_views: { label: "الأكثر مشاهدة", size: "m" },
-  avg_views: { label: "متوسط المشاهدات لكل نوع", size: "m" },
   recent: { label: "آخر ما حدث بالبوت", size: "m" },
   activity: { label: "آخر نشاط الفريق", size: "m" },
   sources: { label: "المصادر اليوم", size: "m" },
-  scenarios: { label: "آخر تشغيلات السيناريوهات", size: "m" },
 } as const satisfies Record<string, { label: string; size: WidgetSize }>;
 
 export type WidgetId = keyof typeof WIDGETS;
@@ -26,7 +23,7 @@ export interface LayoutItem {
 export const DEFAULT_LAYOUT: LayoutItem[] = (Object.keys(WIDGETS) as WidgetId[]).map((id) => ({
   id,
   size: WIDGETS[id].size,
-  hidden: id === "sources" || id === "scenarios",
+  hidden: id === "sources",
 }));
 
 /** ينظّف التخطيط المحفوظ: يحذف المجهول والمكرر ويضيف البطاقات الجديدة في آخره */
@@ -49,9 +46,9 @@ export const prefsKey = (userId: string) => `state.prefs_${userId.toLowerCase().
 
 /**
  * الوضع البسيط: ما اختاره العضو إن وُجد، وإلا يكون مفعّلاً تلقائياً لغير المدير
- * (المحرر والمشاهد يرون الصفحات الأساسية والقوالب الجاهزة فقط، ويمكنهم إطفاؤه).
+ * (المحرر يرى الصفحات الأساسية والقوالب الجاهزة فقط، ويمكنهم إطفاؤه).
  */
-export function isSimpleMode(prefs: unknown, role: "admin" | "editor" | "viewer"): boolean {
+export function isSimpleMode(prefs: unknown, role: "admin" | "editor"): boolean {
   const v = (prefs as { simple?: unknown } | null | undefined)?.simple;
   return typeof v === "boolean" ? v : role !== "admin";
 }

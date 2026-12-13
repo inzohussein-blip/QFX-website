@@ -172,20 +172,17 @@ export function WeeklySection({ initial, canEdit }: { initial: BotSettings["week
 export function ExtrasSection({
   outlook,
   results,
-  views,
   canEdit,
 }: {
   outlook: BotSettings["outlook"];
   results: BotSettings["event_results"];
-  views: BotSettings["views"];
   canEdit: boolean;
 }) {
   const o = useSection("outlook", outlook);
   const r = useSection("event_results", results);
-  const v = useSection("views", views);
   return (
-    <Section id="extras" title="🔭 نظرة الأسبوع، نتائج الأخبار، والمشاهدات">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <Section id="extras" title="🔭 نظرة الأسبوع ونتائج الأخبار">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-3 rounded-lg border border-border p-4">
           <Switch checked={o.value.enabled} disabled={!canEdit} onChange={(enabled) => o.setValue({ ...o.value, enabled })} label="نظرة الأسبوع" description="أهم أحداث الأسبوع والتوصيات المفتوحة في منشور واحد" />
           <div className="grid grid-cols-2 gap-2">
@@ -200,11 +197,6 @@ export function ExtrasSection({
         <div className="space-y-3 rounded-lg border border-border p-4">
           <Switch checked={r.value.enabled} disabled={!canEdit} onChange={(enabled) => r.setValue({ enabled })} label="📢 نتيجة الخبر بعد صدوره" description="الفعلي مقابل المتوقع وحجم المفاجأة والقراءة المعتادة. يعمل فقط إذا كان مصدر المفكرة يعطي الرقم الفعلي." />
           {r.bar(canEdit)}
-        </div>
-        <div className="space-y-3 rounded-lg border border-border p-4">
-          <Switch checked={v.value.enabled} disabled={!canEdit} onChange={(enabled) => v.setValue({ enabled })} label="👁 عدّ المشاهدات" description="كل ساعة من صفحة القناة العامة (t.me/s). للقنوات العامة فقط، والأرقام تقريبية." />
-          {canEdit && <TestButton what="views" label="تحديث الآن" />}
-          {v.bar(canEdit)}
         </div>
       </div>
     </Section>

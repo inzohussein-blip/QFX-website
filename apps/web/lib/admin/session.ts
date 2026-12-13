@@ -15,8 +15,8 @@ export interface AdminContext {
   role: StaffRole;
 }
 
-export const ROLE_LABEL: Record<StaffRole, string> = { admin: "مدير", editor: "محرر", viewer: "مشاهد" };
-const RANK: Record<StaffRole, number> = { viewer: 1, editor: 2, admin: 3 };
+export const ROLE_LABEL: Record<StaffRole, string> = { admin: "مدير", editor: "محرر" };
+const RANK: Record<StaffRole, number> = { editor: 1, admin: 2 };
 export const canEdit = (r: StaffRole) => RANK[r] >= RANK.editor;
 
 /**
