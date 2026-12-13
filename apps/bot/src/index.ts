@@ -4,6 +4,7 @@ import { runTick } from "./engine/tick";
 import { createApp } from "./server";
 import { migrateOnBoot } from "./db";
 import { registerWebhook } from "./webhook-setup";
+import { retry } from "./retry";
 
 const env = getEnv();
 await migrateOnBoot().catch((e) => {
@@ -19,9 +20,14 @@ const server = serve({ fetch: app.fetch, port: env.port }, (info) => {
 
 // تسجيل الـ Webhook تلقائياً عند الإقلاع (يكفي ضبط PUBLIC_URL) — فشلُه لا يوقف الخادم
 if (env.publicUrl) {
-  registerWebhook({ token: env.telegramToken, publicUrl: env.publicUrl, secret: env.webhookSecret })
+  // خطأ شبكة عابر عند الإقلاع لا يجب أن يترك البوت بلا Webhook: 3 محاولات (فورية، بعد 5 ثوانٍ، بعد 30 ثانية)
+  retry(
+    () => registerWebhook({ token: env.telegramToken, publicUrl: env.publicUrl, secret: env.webhookSecret }),
+    [5_000, 30_000],
+    (attempt, e) => console.warn(`[qfx-bot] webhook registration attempt ${attempt} failed, retrying`, e instanceof Error ? e.message : e),
+  )
     .then((url) => console.log(`[qfx-bot] webhook registered: ${url}`))
-    .catch((e) => console.error("[qfx-bot] webhook registration failed", e instanceof Error ? e.message : e));
+    .catch((e) => console.error("[qfx-bot] webhook registration failed after 3 attempts", e instanceof Error ? e.message : e));
 } else {
   console.warn("[qfx-bot] PUBLIC_URL is empty — webhook not registered");
 }
