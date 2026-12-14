@@ -1,19 +1,21 @@
 "use server";
 
 import { adminUrl } from "@/lib/admin-gate";
+import { randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { cleanTopics, DEFAULT_TOPICS } from "@qfx/shared";
 import { attachDevice, detachDevice, getClient, normalizeEmail, normalizePhone } from "@/lib/auth/client";
-import { randomToken, sha256 } from "@/lib/auth/crypto";
+import { sha256 } from "@/lib/auth/crypto";
 import { siteConfig } from "@/config/site";
 import { pushToStaff } from "@/lib/admin/push";
 import { callBot } from "@/lib/admin/bot-api";
-import { getDb } from "@/lib/db";
+import { getDb, rawSql } from "@/lib/db";
 import { recoveryCodeEmail, sendEmail, welcomeEmail } from "@/lib/email";
-import { allow, hit } from "@/lib/rate-limit";
+import { allow, allowShared, hitShared } from "@/lib/rate-limit";
 import { REF_COOKIE, sanitizeRef } from "@/lib/referral";
+import { isPushEndpoint } from "@/lib/push-endpoint";
 
 export interface ProfileState {
   ok: boolean;
@@ -107,12 +109,13 @@ export async function requestRecovery(_: ProfileState, form: FormData): Promise<
   if (!db) return { ok: false, message: "غير متاح في وضع المعاينة" };
   const email = normalizeEmail(clean(form.get("email"), 160));
   if (!email) return { ok: false, message: "البريد غير صالح" };
-  if (!(await allow("recover", 5, 30 * 60_000)) || !hit(`recover:${email}`, 3, 60 * 60_000)) {
+  if (!(await allowShared("recover", 5, 30 * 60_000)) || !(await hitShared(`recover:${email}`, 3, 60 * 60_000))) {
     return { ok: false, message: "طلبات كثيرة — حاول بعد ساعة" };
   }
   const { data } = await db.from("leads").select("id, full_name").eq("email", email).maybeSingle();
   if (data) {
-    const code = String(100000 + (parseInt(sha256(randomToken()).slice(0, 8), 36) % 900000));
+    // رمز عشوائي آمن وموزّع بالتساوي (100000–999999)
+    const code = String(randomInt(100000, 1000000));
     await db
       .from("leads")
       .update({ recovery_hash: sha256(`code:${data.id}:${code}`), recovery_expires: new Date(Date.now() + 15 * 60_000).toISOString(), recovery_tries: 0 })
@@ -130,10 +133,18 @@ export async function verifyRecovery(_: ProfileState, form: FormData): Promise<P
   const email = normalizeEmail(clean(form.get("email"), 160));
   const code = clean(form.get("code"), 10).replace(/\D/g, "");
   if (!email || code.length !== 6) return { ok: false, step: "code", message: "اكتب الرمز المكوّن من 6 أرقام" };
-  const { data } = await db.from("leads").select("id, public_id, full_name, recovery_hash, recovery_expires, recovery_tries").eq("email", email).maybeSingle();
-  const valid = data?.recovery_hash && data.recovery_expires && new Date(data.recovery_expires).getTime() > Date.now() && data.recovery_tries < 5;
-  if (!data || !valid || data.recovery_hash !== sha256(`code:${data.id}:${code}`)) {
-    if (data) await db.from("leads").update({ recovery_tries: (data.recovery_tries ?? 0) + 1 }).eq("id", data.id);
+  // نحجز المحاولة أولاً بتحديث ذرّي (5 محاولات لكل رمز) — لا سباق بين طلبات متزامنة
+  const sql = rawSql();
+  const rows = sql
+    ? await sql.unsafe(
+        `update leads set recovery_tries = coalesce(recovery_tries, 0) + 1
+         where email = $1 and recovery_hash is not null and recovery_expires > now() and coalesce(recovery_tries, 0) < 5
+         returning id, public_id, full_name, recovery_hash`,
+        [email],
+      )
+    : [];
+  const data = rows[0] as unknown as { id: string; public_id: string; full_name: string; recovery_hash: string } | undefined;
+  if (!data || data.recovery_hash !== sha256(`code:${data.id}:${code}`)) {
     return { ok: false, step: "code", message: "الرمز غير صحيح أو انتهت صلاحيته" };
   }
   await db.from("leads").update({ recovery_hash: null, recovery_expires: null, recovery_tries: 0 }).eq("id", data.id);
@@ -202,7 +213,7 @@ export async function deleteMemberAlertAction(id: string): Promise<void> {
 export async function saveMemberPushAction(sub: { endpoint: string; keys: { p256dh: string; auth: string } }, ua: string): Promise<ProfileState> {
   const c = await getClient();
   if (!c) return { ok: false, message: "سجّل أولاً للحصول على رقمك" };
-  if (!/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) return { ok: false, message: "اشتراك غير صالح" };
+  if (!isPushEndpoint(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) return { ok: false, message: "اشتراك غير صالح" };
   const db = getDb()!;
   await db.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
   const { error } = await db.from("push_subscriptions").insert({

@@ -57,20 +57,21 @@ export function HolidaysSection({ initial, canEdit }: { initial: BotSettings["ho
   );
 }
 
-export function TradingViewSection({ initial, webhookUrl, canEdit }: { initial: BotSettings["tradingview"]; webhookUrl: string | null; canEdit: boolean }) {
+export function TradingViewSection({ initial, webhookUrl, secret, canEdit }: { initial: BotSettings["tradingview"]; webhookUrl: string | null; secret: string; canEdit: boolean }) {
   const { value: v, setValue: set, bar } = useSection("tradingview", initial);
   return (
     <Section id="tradingview" title="🔔 تنبيهات TradingView (Webhook)" description="تحتاج اشتراك TradingView مدفوع. التنبيه يصير توصية تنزل فوراً بكل الأماكن.">
       <Switch checked={v.enabled} disabled={!canEdit} onChange={(enabled) => set({ ...v, enabled })} label="استقبال التنبيهات" />
       <div className="mt-4 space-y-2 text-sm">
-        <p className="text-muted-foreground">رابط الـ Webhook (سري — ضعه في خانة Webhook URL في TradingView):</p>
+        <p className="text-muted-foreground">رابط الـ Webhook (ضعه في خانة Webhook URL في TradingView):</p>
         <code className="num block overflow-x-auto rounded-md border border-border bg-background px-3 py-2 text-xs" dir="ltr">
           {webhookUrl ?? "اضبط BOT_PUBLIC_URL في الموقع لعرض الرابط"}
         </code>
-        <p className="text-muted-foreground">خانة Message:</p>
+        <p className="text-muted-foreground">خانة Message (فيها السر — لا تشاركها):</p>
         <code className="num block overflow-x-auto whitespace-pre rounded-md border border-border bg-background px-3 py-2 text-xs" dir="ltr">
-          {'{"symbol":"{{ticker}}","direction":"BUY","entry":{{close}},"sl":2340,"tp":2360,"notes":"كسر مقاومة"}'}
+          {`{"secret":"${secret}","symbol":"{{ticker}}","direction":"BUY","entry":{{close}},"sl":2340,"tp":2360,"notes":"كسر مقاومة"}`}
         </code>
+        <p className="text-xs text-muted-foreground">الرابط القديم مع ‎?secret=‎ ما زال يعمل، لكن الأفضل نقل السر لنص الرسالة.</p>
       </div>
       {bar(canEdit)}
     </Section>

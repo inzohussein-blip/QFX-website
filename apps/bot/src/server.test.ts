@@ -60,3 +60,23 @@ test("mt5 legacy secret-in-path URL still works", async () => {
   assert.equal((await call("/mt5/mt5-secret", json({ type: "ping" }))).status, 200);
   assert.equal((await call("/mt5/mt5-secret", json({}))).status, 400);
 });
+
+test("oversized bodies are refused before the secret check", async () => {
+  const big = "x".repeat(70 * 1024);
+  const r = await call("/webhooks/tradingview?secret=tv-secret", { method: "POST", headers: { "content-type": "text/plain", "content-length": String(big.length) }, body: big });
+  assert.equal(r.status, 413);
+});
+
+test("security headers are set", async () => {
+  const r = await call("/health");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.ok(r.headers.get("x-frame-options"));
+});
+
+test("internal host detection", async () => {
+  const { isInternalHost } = await import("./server");
+  assert.equal(isInternalHost("qfxbot.railway.internal:8080"), true);
+  assert.equal(isInternalHost("localhost:3001"), true);
+  assert.equal(isInternalHost("qfxbot-production.up.railway.app"), false);
+  assert.equal(isInternalHost(undefined), false);
+});

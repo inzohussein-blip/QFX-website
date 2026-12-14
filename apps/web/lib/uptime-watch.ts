@@ -1,11 +1,11 @@
 /**
- * مراقبة البوت من الموقع: يفحص `/health` للبوت كل 5 دقائق،
+ * مراقبة البوت من الموقع: يفحص `/health` للبوت كل 10 دقائق،
  * وبعد فشلين متتاليين يرسل إشعار متصفح للفريق، ثم إشعار عودة عند التعافي.
  * (لا يستورد server-only لأنه يعمل من instrumentation)
  */
 import { createSql } from "@qfx/shared/pg-db";
 
-const EVERY_MS = 5 * 60_000;
+const EVERY_MS = 10 * 60_000;
 const FAILS_TO_ALERT = 2;
 
 export function startBotWatch() {
@@ -31,7 +31,7 @@ export function startBotWatch() {
     if (fails >= FAILS_TO_ALERT && !alerted) {
       alerted = true;
       console.error(`[qfx-web] bot health failed ${fails}x`);
-      await notifyStaff("⚠️ البوت متوقف", "خدمة البوت لا تستجيب منذ 10 دقائق تقريباً — راجع Railway.").catch(() => {});
+      await notifyStaff("⚠️ البوت متوقف", "خدمة البوت لا تستجيب منذ 20 دقيقة تقريباً — راجع Railway.").catch(() => {});
     }
   };
   setInterval(() => void check(), EVERY_MS).unref?.();

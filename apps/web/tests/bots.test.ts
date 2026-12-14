@@ -34,3 +34,16 @@ describe("isClientAbort", () => {
     assert.equal(isClientAbort("aborted"), false);
   });
 });
+
+it("push endpoints are limited to known push services", async () => {
+  const { isPushEndpoint } = await import("../lib/push-endpoint");
+  assert.equal(isPushEndpoint("https://fcm.googleapis.com/fcm/send/abc"), true);
+  assert.equal(isPushEndpoint("https://updates.push.services.mozilla.com/wpush/v2/x"), true);
+  assert.equal(isPushEndpoint("https://web.push.apple.com/QK"), true);
+  assert.equal(isPushEndpoint("https://wns2-par02p.notify.windows.com/w/?token=x"), true);
+  assert.equal(isPushEndpoint("https://169.254.169.254/latest"), false);
+  assert.equal(isPushEndpoint("https://postgres.railway.internal/"), false);
+  assert.equal(isPushEndpoint("https://fcm.googleapis.com.evil.com/x"), false);
+  assert.equal(isPushEndpoint("http://fcm.googleapis.com/x"), false);
+  assert.equal(isPushEndpoint("https://fcm.googleapis.com:8443/x"), false);
+});

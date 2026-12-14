@@ -108,7 +108,7 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "outlook", everyMin: 0, enabled: s.outlook.enabled, run: runOutlook },
     { id: "event_results", everyMin: 0, enabled: s.event_results.enabled, run: runEventResults },
     { id: "strategies", everyMin: 0, enabled: s.strategies.enabled, run: (s, now) => runStrategies(s, now) },
-    { id: "strategy_tracking", everyMin: 4, enabled: s.strategies.enabled, run: (s, now) => trackStrategySignals(s, now) },
+    { id: "strategy_tracking", everyMin: 10, enabled: s.strategies.enabled, run: (s, now) => trackStrategySignals(s, now) },
     { id: "article_notify", everyMin: 0, enabled: true, run: (_s, now) => runArticleNotify(now) },
     { id: "subscriptions", everyMin: 60, enabled: true, run: (s, now) => runSubscriptions(s, now) },
     { id: "retention", everyMin: 24 * 60, enabled: true, run: (_s, now) => runRetention(now) },

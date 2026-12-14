@@ -1,11 +1,23 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+];
+
 const nextConfig: NextConfig = {
   // الحزمة المشتركة مكتوبة بـ TypeScript
   transpilePackages: ["@qfx/shared"],
   outputFileTracingRoot: path.join(__dirname, "../../"),
   poweredByHeader: false,
+  // كاش الصفحات في الذاكرة: 20MB بدل 50MB الافتراضية (الصفحات تُعاد من القرص عند الحاجة) — رام أقل على Railway
+  cacheMaxMemorySize: 20 * 1024 * 1024,
   // مكتبة Postgres تعمل كما هي من node_modules (بدون تجميع)
   serverExternalPackages: ["postgres"],
   // رفع الصور يمر عبر إجراء الخادم إلى Railway Bucket (بعد ضغطها في المتصفح)
@@ -17,7 +29,12 @@ const nextConfig: NextConfig = {
   // صفحات الفريق: لا فهرسة ولا أرشفة (بدل ذكرها في robots.txt العام)
   async headers() {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
-    return ["/admin/:path*", "/admin", "/login", "/mfa", "/staff/:path*"].map((source) => ({ source, headers: noindex }));
+    return [
+      // رؤوس أمان لكل الصفحات: منع التضمين في إطار (clickjacking) وإجبار HTTPS ومنع تخمين النوع.
+      // CSP هنا لا تقيّد السكربتات (ودجات TradingView والتحليلات) بل تمنع التضمين والقواعد الخطرة فقط.
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      ...["/admin/:path*", "/admin", "/login", "/mfa", "/staff/:path*"].map((source) => ({ source, headers: noindex })),
+    ];
   },
   // المتصفحات تطلب /favicon.ico تلقائياً
   async rewrites() {
