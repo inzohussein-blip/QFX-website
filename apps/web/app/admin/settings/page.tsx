@@ -56,7 +56,9 @@ export default async function SettingsPage() {
   const theme = isThemeId(lookTheme) ? lookTheme : DEFAULT_THEME;
   const pub = process.env.BOT_PUBLIC_URL?.replace(/\/$/, "");
   const tvSecret = process.env.TRADINGVIEW_WEBHOOK_SECRET;
-  const webhookUrl = pub ? `${pub}/webhooks/tradingview?secret=${tvSecret && ctx.role === "admin" ? tvSecret : "•••"}` : null;
+  // السر يوضع داخل نص الرسالة (JSON) لا في الرابط — الروابط تُحفظ في سجلات الطلبات
+  const webhookUrl = pub ? `${pub}/webhooks/tradingview` : null;
+  const tvSecretShown = tvSecret && ctx.role === "admin" ? tvSecret : "•••";
   const presets = <PresetsSection saved={saved} history={history} timezone={s.general.timezone} canEdit={edit} />;
   const appearance = <AppearanceSection current={theme} canEdit={ctx.role === "admin"} />;
   const publish = (
@@ -78,7 +80,7 @@ export default async function SettingsPage() {
   );
   const links = (
     <Group id="g-links">
-      <TradingViewSection initial={s.tradingview} webhookUrl={webhookUrl} canEdit={edit} />
+      <TradingViewSection initial={s.tradingview} webhookUrl={webhookUrl} secret={tvSecretShown} canEdit={edit} />
     </Group>
   );
   return (

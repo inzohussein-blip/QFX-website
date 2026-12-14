@@ -55,9 +55,11 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
         title="العملاء"
         description="كل عميل يسجّل برقم هاتفه وبريده ويحصل على رقم ثابت QFX-xxxxx. فعّل الخطة المميزة يدوياً بعد الدفع، وأرسل رابط دخول لمن فقد جهازه."
         actions={
-          <Link href="/admin/crm/export" className={buttonVariants({ variant: "outline" })}>
-            <Download className="h-4 w-4" /> تصدير CSV
-          </Link>
+          ctx.role === "admin" ? (
+            <Link href="/admin/crm/export" className={buttonVariants({ variant: "outline" })}>
+              <Download className="h-4 w-4" /> تصدير CSV
+            </Link>
+          ) : undefined
         }
       />
       <form className="mb-4 flex max-w-xl items-center gap-2" action="/admin/crm">

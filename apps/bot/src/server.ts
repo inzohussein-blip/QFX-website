@@ -4,6 +4,8 @@ import { parseSignalCommand } from "@qfx/shared";
 import { webhookCallback } from "grammy";
 import { Hono, type Context } from "hono";
 import { bearerAuth } from "hono/bearer-auth";
+import { bodyLimit } from "hono/body-limit";
+import { secureHeaders } from "hono/secure-headers";
 import { timingSafeEqual } from "node:crypto";
 import { registerCommands } from "./commands";
 import { getEnv } from "./env";
@@ -37,6 +39,12 @@ function safeEqual(a: string, b: string): boolean {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
+/** طلب وصل عبر الشبكة الداخلية (Railway private networking) أو من نفس الجهاز */
+export function isInternalHost(host: string | undefined): boolean {
+  const h = (host ?? "").toLowerCase().replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+  return h.endsWith(".railway.internal") || h === "localhost" || h === "127.0.0.1" || h === "::1";
+}
+
 /** يحوّل جسم JSON (من لوحة التحكم أو TradingView) إلى SignalInput */
 function signalFromBody(body: Record<string, unknown>, source: SignalInput["source"]): SignalInput {
   const direction = String(body.direction ?? body.side ?? "").toUpperCase() as Direction;
@@ -67,6 +75,16 @@ export function createApp() {
     console.error("[http] error", err);
     return c.json({ ok: false, error: "internal_error" }, 500);
   });
+
+  // رؤوس أمان + حد لحجم الطلب قبل قراءة أي جسم (تيليجرام وTradingView وMT5 أصغر بكثير)
+  app.use("*", secureHeaders());
+  const limit = (maxSize: number) =>
+    bodyLimit({ maxSize, onError: (c) => c.json({ ok: false, error: "payload_too_large" }, 413) });
+  app.use("/telegram/*", limit(1024 * 1024));
+  app.use("/webhooks/*", limit(64 * 1024));
+  app.use("/mt5", limit(64 * 1024));
+  app.use("/mt5/*", limit(64 * 1024));
+  app.use("/api/*", limit(2 * 1024 * 1024));
 
   // فحص الصحة — يستخدمه Railway وسير عمل site-health
   app.get("/", (c) => c.json({ ok: true, service: "qfx-bot" }));
@@ -145,6 +163,11 @@ export function createApp() {
 
   // ===== واجهة API الخاصة (لوحة التحكم + المهام الدورية) =====
   const api = new Hono();
+  // BOT_API_INTERNAL_ONLY=1: الواجهة الخاصة تُقبل فقط عبر شبكة Railway الداخلية (*.railway.internal)،
+  // والدومين العام يرجع 404 — بشرط أن يكون BOT_API_URL في الموقع عنواناً داخلياً.
+  if (process.env.BOT_API_INTERNAL_ONLY === "1") {
+    api.use("*", async (c, next) => (isInternalHost(c.req.header("host")) ? next() : c.json({ ok: false, error: "not_found" }, 404)));
+  }
   api.use("*", bearerAuth({ token: env.botApiKey }));
 
   api.post("/signals", async (c) => {

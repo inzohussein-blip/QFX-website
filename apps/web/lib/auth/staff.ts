@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { getDb } from "@/lib/db";
@@ -75,20 +76,24 @@ const unquote = (v: string | undefined) => (v ?? "").trim().replace(/^(["'])(.*)
 const envAdminEmail = () => unquote(process.env.ADMIN_EMAIL).toLowerCase();
 const envAdminPassword = () => unquote(process.env.ADMIN_PASSWORD);
 
+/** مقارنة بزمن ثابت (لا تكشف طول التطابق) */
+function sameSecret(a: string, b: string): boolean {
+  const ha = createHash("sha256").update(a).digest();
+  const hb = createHash("sha256").update(b).digest();
+  return timingSafeEqual(ha, hb);
+}
+
 async function bootstrapAdmin(email: string, password: string): Promise<boolean> {
   const db = getDb();
   const envEmail = envAdminEmail();
   const envPass = envAdminPassword();
   if (!db || !envEmail) return false;
-  if (email !== envEmail) {
-    if (password.trim() === envPass) console.warn("[auth] env admin: entered email differs from ADMIN_EMAIL");
-    return false;
-  }
+  if (email !== envEmail) return false;
   if (envPass.length < 10) {
     console.warn(`[auth] env admin: ADMIN_PASSWORD must be at least 10 characters (it has ${envPass.length})`);
     return false;
   }
-  if (password.trim() !== envPass) {
+  if (!sameSecret(password.trim(), envPass)) {
     console.warn("[auth] env admin: password differs from ADMIN_PASSWORD");
     return false;
   }

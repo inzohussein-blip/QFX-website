@@ -9,6 +9,7 @@ export const metadata = { title: "سجل النشاط" };
 
 const ACTION_LABEL: Record<string, string> = {
   "post.publish": "نشر منشوراً",
+  "crm.export": "صدّر بيانات العملاء (CSV)",
   "post.force_publish": "نشر عنصراً مفلتراً",
   "post.resend": "أعاد الإرسال",
   "post.reject": "رفض منشوراً",

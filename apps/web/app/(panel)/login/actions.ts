@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { clearStaffSession, completeMfa, loginStaff } from "@/lib/auth/staff";
-import { allow, hit } from "@/lib/rate-limit";
+import { allowShared, hitShared } from "@/lib/rate-limit";
 
 export interface LoginState {
   ok: boolean;
@@ -23,7 +23,7 @@ export async function staffLogin(_: LoginState, form: FormData): Promise<LoginSt
   const next = safeNext(form.get("next"));
   if (!email || !password) return { ok: false, message: "اكتب البريد وكلمة المرور", email };
   // حماية من التخمين: 8 محاولات لكل جهاز و10 لكل بريد كل 15 دقيقة
-  if (!(await allow("staff-login", 8, 15 * 60_000)) || !hit(`staff-login:${email}`, 10, 15 * 60_000)) {
+  if (!(await allowShared("staff-login", 8, 15 * 60_000)) || !(await hitShared(`staff-login:${email}`, 10, 15 * 60_000))) {
     return { ok: false, message: "محاولات كثيرة — انتظر 15 دقيقة", email };
   }
   const r = await loginStaff(email, password);
@@ -32,7 +32,7 @@ export async function staffLogin(_: LoginState, form: FormData): Promise<LoginSt
 }
 
 export async function mfaVerify(_: LoginState, form: FormData): Promise<LoginState> {
-  if (!(await allow("staff-mfa", 6, 10 * 60_000))) return { ok: false, message: "محاولات كثيرة — انتظر قليلاً" };
+  if (!(await allowShared("staff-mfa", 6, 10 * 60_000))) return { ok: false, message: "محاولات كثيرة — انتظر قليلاً" };
   const ok = await completeMfa(String(form.get("code") ?? ""));
   if (!ok) return { ok: false, message: "الرمز غير صحيح أو انتهت الجلسة — أعد الدخول إن تكرر" };
   redirect(safeNext(form.get("next")));
