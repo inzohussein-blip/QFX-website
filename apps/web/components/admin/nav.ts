@@ -1,24 +1,31 @@
 import {
-  Contact, Star, Gauge,
-  Activity, BarChart3, BookOpen, Bell, Bot, CandlestickChart, CalendarDays, DatabaseBackup, FileClock, GitBranch, Home, Image, Inbox, LineChart,
-  Newspaper, PanelsTopLeft, PenSquare, Send, Settings, ShieldCheck, Users, UsersRound, Workflow, type LucideIcon,
+  Activity, BarChart3, Bell, BookOpen, Bot, CalendarDays, CandlestickChart, Contact, DatabaseBackup, FileClock, Gauge, GitBranch, Home, Hourglass, Image,
+  Inbox, LayoutGrid, LineChart, Newspaper, PanelsTopLeft, PenSquare, Settings, Shield, ShieldCheck, Star, Users, UsersRound, Workflow, type LucideIcon,
 } from "lucide-react";
 
-// خمس مجموعات بالأعلى (مثل لوحة Spir) وتحت كل مجموعة تبويبات صفحاتها
+// ترتيب اللوحة (مثل لوحة fx-partners): أقسام بالقائمة الجانبية تحت بعض، وكل صفحة إلها مكان واحد.
+// الصفحات المتقاربة صارت رابطاً واحداً (HUBS) وفوق صفحاتها شريط تبويبات يتنقل بينها.
 export const NAV_GROUPS = [
-  { key: "publish", label: "النشر", short: "النشر", icon: Send },
-  { key: "content", label: "المحتوى والمصادر", short: "المحتوى", icon: Newspaper },
-  { key: "markets", label: "الأسواق والتداول", short: "الأسواق", icon: CandlestickChart },
-  { key: "clients", label: "العملاء", short: "العملاء", icon: UsersRound },
-  { key: "manage", label: "الأداء والإدارة", short: "الإدارة", icon: Settings },
+  { key: "home", label: "الرئيسية" },
+  { key: "market", label: "السوق" },
+  { key: "trading", label: "التداول" },
+  { key: "publish", label: "النشر" },
+  { key: "site", label: "الموقع والعملاء" },
+  { key: "manage", label: "الإدارة" },
 ] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number]["key"];
+
+export type HubKey = "publish-tools" | "site-content" | "admin";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
   group: NavGroup;
+  /** صفحة ضمن رابط واحد بالقائمة، تظهر كتبويب فوق الصفحة */
+  hub?: HubKey;
+  /** لا تظهر بالقائمة الجانبية (تُفتح من «إنشاء جديد» أو البحث) */
+  hidden?: boolean;
   adminOnly?: boolean;
   /** يُخفى في «الوضع البسيط» */
   tech?: boolean;
@@ -26,30 +33,44 @@ export interface NavItem {
   keywords?: string;
 }
 
+/** الروابط المجمّعة: اسمها وأيقونتها بالقائمة */
+export const HUBS: Record<HubKey, { label: string; icon: LucideIcon }> = {
+  "publish-tools": { label: "أدوات النشر", icon: LayoutGrid },
+  "site-content": { label: "محتوى الموقع", icon: PanelsTopLeft },
+  admin: { label: "الإدارة", icon: Shield },
+};
+
+/** كل صفحات اللوحة بترتيبها (القائمة، البحث السريع، وعنوان الصفحة) */
 export const ADMIN_NAV: NavItem[] = [
-  { href: "/admin", label: "نظرة عامة", icon: Home, group: "publish", keywords: "overview dashboard" },
-  { href: "/admin/flow", label: "التدفق والسجل", icon: Workflow, group: "publish", badge: "failed", keywords: "flow log سجل" },
-  { href: "/admin/review", label: "المراجعة والموافقة", icon: Inbox, group: "publish", badge: "pending", keywords: "review approval موافقة" },
-  { href: "/admin/compose", label: "منشور جديد", icon: PenSquare, group: "publish", keywords: "post new compose كتابة" },
-  { href: "/admin/calendar", label: "تقويم المحتوى", icon: CalendarDays, group: "publish", keywords: "calendar schedule جدولة" },
+  // الرئيسية
+  { href: "/admin", label: "نظرة عامة", icon: Home, group: "home", keywords: "overview dashboard" },
+  { href: "/admin/review", label: "المراجعة والموافقات", icon: Hourglass, group: "home", badge: "pending", keywords: "review approval موافقة" },
+  { href: "/admin/flow", label: "التدفق والسجل", icon: Workflow, group: "home", badge: "failed", keywords: "flow log سجل" },
+  // السوق
+  { href: "/admin/newsroom", label: "الأخبار والأجندة", icon: Newspaper, group: "market", keywords: "news agenda calendar أجندة غرفة" },
+  { href: "/admin/favorites", label: "المهم", icon: Star, group: "market", keywords: "favorites starred مفضلة مهمة نجمة" },
+  { href: "/admin/alerts", label: "تنبيهات الأسعار", icon: Bell, group: "market", keywords: "price alerts سعر" },
+  // التداول
+  { href: "/admin/strategies", label: "الاستراتيجيات", icon: Bot, group: "trading", tech: true, keywords: "strategies backtest بوتات التحليل اختبار" },
+  { href: "/admin/signals", label: "التوصيات والأداء", icon: LineChart, group: "trading", keywords: "signals performance أداء" },
+  { href: "/admin/mt5", label: "حسابات التداول (MT5)", icon: CandlestickChart, group: "trading", tech: true, keywords: "mt5 metatrader منصة صفقات ربط" },
+  // النشر
+  { href: "/admin/compose", label: "منشور جديد", icon: PenSquare, group: "publish", hidden: true, keywords: "post new compose كتابة" },
+  { href: "/admin/calendar", label: "تقويم النشر", icon: CalendarDays, group: "publish", keywords: "calendar schedule جدولة تقويم المحتوى" },
   { href: "/admin/articles", label: "المقالات", icon: BookOpen, group: "publish", keywords: "blog articles مدونة مقالات" },
-  { href: "/admin/newsroom", label: "غرفة الأخبار والأجندة", icon: Newspaper, group: "content", keywords: "news agenda calendar أجندة" },
-  { href: "/admin/favorites", label: "المفضلة", icon: Star, group: "content", keywords: "favorites starred مفضلة مهمة نجمة" },
-  { href: "/admin/rules", label: "القواعد والقوالب", icon: GitBranch, group: "content", tech: true, keywords: "rules policy templates سياسة كلمات" },
-  { href: "/admin/media", label: "مكتبة الصور", icon: Image, group: "content", tech: true, keywords: "media images صور" },
-  { href: "/admin/site", label: "محتوى الموقع", icon: PanelsTopLeft, group: "content", keywords: "content texts sections cms نصوص أقسام ترتيب" },
-  { href: "/admin/contact", label: "الروابط والتواصل", icon: Contact, group: "content", keywords: "contact whatsapp telegram email broker referral واتساب بريد وسيط إحالة تواصل قناة" },
-  { href: "/admin/signals", label: "التوصيات والأداء", icon: LineChart, group: "markets", keywords: "signals performance أداء" },
-  { href: "/admin/strategies", label: "بوتات التحليل", icon: Bot, group: "markets", tech: true, keywords: "strategies backtest استراتيجيات اختبار" },
-  { href: "/admin/mt5", label: "ربط MT5", icon: CandlestickChart, group: "markets", tech: true, keywords: "mt5 metatrader منصة صفقات" },
-  { href: "/admin/alerts", label: "تنبيهات الأسعار", icon: Bell, group: "markets", keywords: "price alerts سعر" },
-  { href: "/admin/crm", label: "العملاء والأعضاء", icon: UsersRound, group: "clients", badge: "leads", keywords: "crm leads members إحالة" },
-  { href: "/admin/analytics", label: "التحليلات", icon: Gauge, group: "manage", keywords: "performance stats funnel conversion links clicks أداء إحصائيات أقسام تحويل روابط نقرات" },
-  { href: "/admin/system", label: "صحة النظام", icon: Activity, group: "manage", keywords: "system health status حالة" },
-  { href: "/admin/activity", label: "سجل النشاط", icon: FileClock, group: "manage", tech: true, keywords: "activity audit نشاط" },
-  { href: "/admin/settings", label: "الإعدادات", icon: Settings, group: "manage", keywords: "settings destinations sources مصادر أماكن" },
-  { href: "/admin/team", label: "الفريق", icon: Users, group: "manage", adminOnly: true, keywords: "team roles أدوار" },
-  { href: "/admin/backup", label: "النسخ الاحتياطي", icon: DatabaseBackup, group: "manage", tech: true, adminOnly: true, keywords: "backup restore نسخة" },
+  { href: "/admin/rules", label: "القواعد والقوالب", icon: GitBranch, group: "publish", hub: "publish-tools", tech: true, keywords: "rules policy templates سياسة كلمات" },
+  { href: "/admin/media", label: "مكتبة الصور", icon: Image, group: "publish", hub: "publish-tools", tech: true, keywords: "media images صور" },
+  // الموقع والعملاء
+  { href: "/admin/site", label: "محتوى الموقع", icon: PanelsTopLeft, group: "site", hub: "site-content", keywords: "content texts sections cms نصوص أقسام ترتيب محتوى الموقع" },
+  { href: "/admin/contact", label: "الروابط والتواصل", icon: Contact, group: "site", hub: "site-content", keywords: "contact whatsapp telegram email broker referral واتساب بريد وسيط إحالة تواصل قناة" },
+  { href: "/admin/crm", label: "العملاء والأعضاء", icon: UsersRound, group: "site", badge: "leads", keywords: "crm leads members إحالة" },
+  { href: "/admin/analytics", label: "التحليلات", icon: Gauge, group: "site", keywords: "performance stats funnel conversion links clicks أداء إحصائيات أقسام تحويل روابط نقرات" },
+  // الإدارة
+  { href: "/admin/settings", label: "الإعدادات", icon: Settings, group: "manage", keywords: "settings destinations sources مصادر أماكن قنوات" },
+  { href: "/admin/system", label: "صحة النظام", icon: Activity, group: "manage", hub: "admin", keywords: "system health status حالة سيرفر" },
+  { href: "/admin/activity", label: "سجل النشاط", icon: FileClock, group: "manage", hub: "admin", tech: true, keywords: "activity audit نشاط" },
+  { href: "/admin/backup", label: "النسخ الاحتياطي", icon: DatabaseBackup, group: "manage", hub: "admin", tech: true, adminOnly: true, keywords: "backup restore نسخة" },
+  { href: "/admin/team", label: "الفريق", icon: Users, group: "manage", hub: "admin", adminOnly: true, keywords: "team roles أدوار" },
 ];
 
 export const QUICK_ACTIONS = [

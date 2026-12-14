@@ -22,6 +22,8 @@ const TASK_LABEL: Record<string, string> = {
   weekly: "ملخص الأسبوع",
   sysmon: "مراقبة الذاكرة",
   db_backup: "النسخ الاحتياطي اليومي",
+  uptime_web: "مراقبة الموقع",
+  webhook_guard: "فحص Webhook تيليجرام",
 };
 
 interface Status {

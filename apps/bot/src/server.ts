@@ -68,7 +68,7 @@ export function createApp() {
     return c.json({ ok: false, error: "internal_error" }, 500);
   });
 
-  // فحص الصحة — تستخدمه مهام المراقبة وسير عمل bot-tick
+  // فحص الصحة — يستخدمه Railway وسير عمل site-health
   app.get("/", (c) => c.json({ ok: true, service: "qfx-bot" }));
   app.get("/health", (c) => c.json({ ok: true, time: new Date().toISOString() }));
 

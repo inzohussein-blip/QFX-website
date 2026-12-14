@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isScanner } from "@/lib/bots";
 import { GATE_COOKIE, adminHost, gateToken, isGatedPath, routeForHost, sameText } from "@/lib/admin-gate";
 
 const NOINDEX = "noindex, nofollow, noarchive";
@@ -6,6 +7,8 @@ const notFound = (req: NextRequest) => NextResponse.rewrite(new URL("/_gate-not-
 
 export async function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
+  // ماسحات الثغرات ومساراتها (/.env و*.php...): 404 فارغة قبل أي معالجة أو رسم صفحة
+  if (isScanner(req.headers.get("user-agent"), pathname)) return new NextResponse(null, { status: 404 });
   const panel = adminHost();
   const host = req.headers.get("host");
   const route = routeForHost(host, pathname, panel);

@@ -9,7 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { privateBucket as bucket } from "@qfx/shared/storage";
-import { BACKUP_PREFIX, decodeDump } from "../src/engine/db-backup";
+import { BACKUP_PREFIX, decodeDump, restoreDump } from "../src/engine/db-backup";
 import { createSql } from "@qfx/shared/pg-db";
 import { findMigrationsDir, migrate } from "@qfx/shared/pg-migrate";
 
@@ -40,20 +40,8 @@ async function main() {
   const sql = createSql(process.env.DATABASE_URL, { max: 1 });
   const dir = findMigrationsDir();
   if (dir) await migrate(sql, dir); // نفس هيكل الجداول قبل الإدخال
-  const names = Object.keys(dump.tables);
-  const q = (n: string) => `"${n.replace(/"/g, '""')}"`;
-  await sql.begin(async (tx) => {
-    // تعطيل المفاتيح الأجنبية والمشغّلات مؤقتاً حتى لا يهم ترتيب الجداول
-    await tx.unsafe("set local session_replication_role = replica");
-    await tx.unsafe(`truncate ${names.map(q).join(", ")} cascade`);
-    for (const n of names) {
-      const rows = dump.tables[n]!;
-      for (let i = 0; i < rows.length; i += 500) {
-        await tx.unsafe(`insert into ${q(n)} select * from json_populate_recordset(null::${q(n)}, $1::text::json)`, [JSON.stringify(rows.slice(i, i + 500))]);
-      }
-    }
-  });
-  console.log("✅ تم الاسترجاع");
+  const rows = await restoreDump(sql, dump);
+  console.log(`✅ تم الاسترجاع (${rows} صف)`);
   await sql.end();
 }
 

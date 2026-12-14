@@ -17,6 +17,7 @@ import { pushNewsDigest } from "./push";
 import { runArticleNotify, runSubscriptions } from "./clients";
 import { flushRevalidate } from "../services/web-revalidate";
 import { runWeekly } from "./weekly";
+import { ensureWebhook } from "../webhook-setup";
 
 interface TaskRun {
   task: string;
@@ -116,7 +117,16 @@ function tasks(s: BotSettings): { id: string; everyMin: number; enabled: boolean
     { id: "sysmon", everyMin: 0, enabled: true, run: (_s, now) => checkMemory(now) },
     // كل 30 دقيقة (فشلان متتاليان = تنبيه خلال ساعة على الأكثر) — Railway يعيد تشغيل الخدمة المتوقفة بنفسه
     { id: "uptime_web", everyMin: 30, enabled: Boolean(getEnv().siteUrl), run: () => checkWebUp() },
+    // يعيد تسجيل Webhook تيليجرام إن ضاع — حتى لا يبقى البوت لا يستقبل الأوامر
+    { id: "webhook_guard", everyMin: 30, enabled: Boolean(getEnv().publicUrl), run: () => guardWebhook() },
   ];
+}
+
+async function guardWebhook() {
+  const env = getEnv();
+  const r = await ensureWebhook({ token: env.telegramToken, publicUrl: env.publicUrl, secret: env.webhookSecret });
+  if (r.reregistered) console.warn(`[qfx-bot] webhook was missing — re-registered ${r.url}`);
+  return r;
 }
 
 /** مراقبة الموقع: فشلان متتاليان → تنبيه تيليجرام للمشرفين، ثم رسالة عودة */

@@ -65,3 +65,8 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
         run: npm test -w packages/shared
+      - name: Backup restore drill (dump → restore into a fresh database)
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        working-directory: apps/bot
+        run: node --import tsx --test src/engine/db-backup.test.ts

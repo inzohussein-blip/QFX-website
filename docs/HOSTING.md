@@ -5,8 +5,8 @@
 
 | الخدمة | على Railway | الذاكرة المقاسة | التكلفة التقريبية |
 |---|---|---|---|
-| الموقع + لوحة التحكم (`apps/web`) | خدمة Docker (`apps/web/railway.json`) | ~200MB | ~$2–4 / شهر |
-| البوت (`apps/bot`) | خدمة Docker (`apps/bot/railway.json`) | ~80–120MB | ~$1–2 / شهر |
+| الموقع + لوحة التحكم (`apps/web`) | Railpack (`apps/web/railway.json`) | ~200MB | ~$2–4 / شهر |
+| البوت (`apps/bot`) | Railpack (`apps/bot/railway.json`) | ~80–120MB | ~$1–2 / شهر |
 | قاعدة البيانات | Postgres (قالب Railway) | ~60–100MB | ~$1–2 / شهر + ~$0.25/GB تخزين |
 | الصور | Storage Bucket (متوافق S3) | — | ~$0.015/GB شهرياً، والتحميل منه مجاني |
 
@@ -15,8 +15,10 @@
 
 ## خطوات الإعداد
 
-1. في Railway: **New Project** ← Deploy from GitHub ← هذا المستودع. أنشئ خدمتين، واضبط في كل خدمة
-   Config-as-code path:
+1. في Railway: **New Project** ← Deploy from GitHub ← هذا المستودع. أنشئ خدمتين بالمُنشئ Railpack.
+   أوامر البناء والتشغيل وفحص الصحة الفعلية مكتوبة في `apps/web/railway.json` و`apps/bot/railway.json`
+   (مطابقة لإعدادات الخدمتين الحالية). اضبط في كل خدمة Settings ← Config-as-code path على ملفها
+   ليُقرأ منه بدل إعدادات اللوحة:
    - الموقع: `apps/web/railway.json`
    - البوت: `apps/bot/railway.json`
 2. **+ New ← Database ← PostgreSQL**. لا تحتاج تنفيذ أي SQL: الموقع والبوت يطبّقان ملفات
