@@ -3,8 +3,10 @@ import { createSql } from "@qfx/shared/pg-db";
 import { findMigrationsDir, migrate } from "@qfx/shared/pg-migrate";
 import { startBotWatch } from "./lib/uptime-watch";
 import { startMediaMigration } from "./lib/media-migrate";
+import { quietClientAborts } from "./lib/quiet-aborts";
 
 export async function onNodeStart() {
+  if (process.env.NEXT_PHASE !== "phase-production-build") quietClientAborts();
   const url = process.env.DATABASE_URL;
   if (!url || process.env.NEXT_PHASE === "phase-production-build") return;
   try {

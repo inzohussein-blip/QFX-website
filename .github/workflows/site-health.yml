@@ -1,4 +1,4 @@
-# مراقبة الموقع كل 3 ساعات: مصادر الأسعار وجاهزية السيو.
+# مراقبة الموقع والبوت كل 3 ساعات: مصادر الأسعار وجاهزية السيو وفحص صحة البوت.
 # عند الفشل يرسل GitHub بريداً لصاحب المستودع تلقائياً (إعدادات Notifications ← Actions).
 # أضف في Settings → Secrets and variables → Actions → Variables:
 #   SITE_URL (رابط الموقع على Railway أو نطاقك)
@@ -33,3 +33,9 @@ jobs:
           if [ -z "$SITE_URL" ]; then exit 0; fi
           curl -fsS --max-time 60 -o /dev/null "$SITE_URL/"
           curl -fsS --max-time 60 -o /dev/null "$SITE_URL/sitemap.xml"
+      - name: Bot is up
+        env:
+          # رابط البوت العام (اختياري: متغير BOT_URL في Actions، وإلا نطاق Railway المباشر)
+          BOT_URL: ${{ vars.BOT_URL || 'https://qfxbot-production.up.railway.app' }}
+        run: |
+          curl -fsS --retry 2 --retry-delay 20 --max-time 60 "$BOT_URL/health"

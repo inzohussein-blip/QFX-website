@@ -18,6 +18,8 @@ export interface DbDump {
   version: 1;
   created_at: string;
   tables: Record<string, unknown[]>;
+  /** آخر قيمة لكل تسلسل (مثل client_no الذي يولّد أرقام العملاء QFX-…). النسخ القديمة بدونه. */
+  sequences?: Record<string, number>;
 }
 
 export async function dumpDatabase(sql: Sql | null = rawSql()): Promise<DbDump> {
@@ -31,7 +33,11 @@ export async function dumpDatabase(sql: Sql | null = rawSql()): Promise<DbDump> 
     const rows = await sql.unsafe(`select row_to_json(t)::text as j from "${name.replace(/"/g, '""')}" t`);
     tables[name] = rows.map((r) => JSON.parse(String(r.j)));
   }
-  return { app: "qfx-db", version: 1, created_at: new Date().toISOString(), tables };
+  const sequences: Record<string, number> = {};
+  for (const r of await sql`select sequencename as name, coalesce(last_value, 0)::text as v from pg_sequences where schemaname = 'public'`) {
+    sequences[String(r.name)] = Number(r.v);
+  }
+  return { app: "qfx-db", version: 1, created_at: new Date().toISOString(), tables, sequences };
 }
 
 export const encodeDump = (d: DbDump) => gzipSync(Buffer.from(JSON.stringify(d)), { level: 9 });
@@ -40,6 +46,48 @@ export const decodeDump = (buf: Uint8Array): DbDump => {
   if (d?.app !== "qfx-db" || !d.tables) throw new Error("ليس ملف نسخة QFX");
   return d;
 };
+
+/**
+ * يستبدل محتوى جداول النسخة في القاعدة المعطاة (معاملة واحدة: إما كل شيء أو لا شيء).
+ * الهيكل يجب أن يكون مطبّقاً قبلها (migrate). يُستخدم في سكربت الاسترجاع واختبار الاسترجاع.
+ */
+export async function restoreDump(sql: Sql, dump: DbDump): Promise<number> {
+  const names = Object.keys(dump.tables);
+  if (!names.length) return 0;
+  const q = (n: string) => `"${n.replace(/"/g, '""')}"`;
+  let rows = 0;
+  await sql.begin(async (tx) => {
+    // تعطيل المفاتيح الأجنبية والمشغّلات مؤقتاً حتى لا يهم ترتيب الجداول
+    await tx.unsafe("set local session_replication_role = replica");
+    await tx.unsafe(`truncate ${names.map(q).join(", ")} cascade`);
+    for (const n of names) {
+      const list = dump.tables[n]!;
+      for (let i = 0; i < list.length; i += 500) {
+        await tx.unsafe(`insert into ${q(n)} select * from json_populate_recordset(null::${q(n)}, $1::text::json)`, [JSON.stringify(list.slice(i, i + 500))]);
+      }
+      rows += list.length;
+    }
+    // تسلسلات المعرّفات تبدأ بعد أكبر قيمة مسترجعة، حتى لا يصطدم أول إدخال جديد بصف موجود
+    const seqs = await tx`
+      select c.relname as tbl, a.attname as col, pg_get_serial_sequence(quote_ident(c.relname), a.attname) as seq
+      from pg_class c join pg_attribute a on a.attrelid = c.oid join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
+        and pg_get_serial_sequence(quote_ident(c.relname), a.attname) is not null`;
+    for (const r of seqs) {
+      if (!names.includes(String(r.tbl))) continue;
+      await tx.unsafe(`select setval($1, coalesce((select max(${q(String(r.col))}) from ${q(String(r.tbl))}), 0) + 1, false)`, [String(r.seq)]);
+    }
+    // التسلسلات المستقلة كما كانت وقت النسخة (لا ننزل تحت القيمة الحالية أبداً)
+    for (const [name, value] of Object.entries(dump.sequences ?? {})) {
+      if (value > 0) await tx.unsafe(`select setval($1, greatest($2::bigint, (select last_value from ${q(name)})))`, [name, value]);
+    }
+    // نسخ قديمة بدون sequences: رقم العميل التالي بعد أكبر رقم مسترجع
+    if (!dump.sequences && names.includes("leads")) {
+      await tx.unsafe(`select setval('client_no', greatest((select last_value from client_no), coalesce((select max(substring(public_id from '^QFX-(\\d+)$')::bigint) from leads), 0)))`);
+    }
+  });
+  return rows;
+}
 
 /** يُستدعى من المجدول مرة يومياً */
 export async function runDbBackup(now = new Date()) {
