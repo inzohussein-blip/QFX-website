@@ -128,13 +128,29 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 const noopSubscribe = () => () => {};
 
+// رمز في بداية العنوان («⚙️ عام») يظهر كأيقونة بمربع على جانب العنوان، مثل بطاقات لوحة fx-partners
+const LEADING_EMOJI = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D|\p{Extended_Pictographic}|\p{Regional_Indicator})*)\s+(.+)$/u;
+
+export function splitTitleIcon(title: string): { icon: string | null; text: string } {
+  const m = LEADING_EMOJI.exec(title);
+  return m ? { icon: m[1], text: m[2] } : { icon: null, text: title };
+}
+
 export function Section({ id, title, description, children, actions }: { id?: string; title: string; description?: string; children: React.ReactNode; actions?: React.ReactNode }) {
+  const { icon, text } = splitTitleIcon(title);
   return (
-    <section id={id} className="scroll-mt-32 rounded-2xl border border-border bg-card shadow-xs">
+    <section id={id} data-section className="scroll-mt-32 rounded-2xl border border-border bg-card shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
-        <div>
-          <h2 className="font-bold">{title}</h2>
-          {description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>}
+        <div className="flex min-w-0 items-start gap-3">
+          {icon && (
+            <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-lg ring-1 ring-primary/15">
+              {icon}
+            </span>
+          )}
+          <div className="min-w-0">
+            <h2 className="font-bold">{text}</h2>
+            {description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>}
+          </div>
         </div>
         {actions}
       </div>

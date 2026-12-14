@@ -65,3 +65,27 @@ test("old admin URLs redirect to their new place", async ({ page }) => {
   await page.goto("/admin/flow-map");
   await expect(page).toHaveURL(/\/admin\/flow$/);
 });
+
+test("sidebar lists every section like the fx-partners panel, with one link per page group", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/admin");
+  const nav = page.getByRole("navigation", { name: "قائمة اللوحة" }).first();
+  for (const g of ["الرئيسية", "السوق", "التداول", "النشر", "الموقع والعملاء", "الإدارة"]) await expect(nav.getByRole("button", { name: g })).toBeVisible();
+  // صحة النظام وسجل النشاط والنسخ والفريق صارت رابطاً واحداً «الإدارة» بتبويبات فوق الصفحة
+  await nav.getByRole("link", { name: "الإدارة", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/system/);
+  const tabs = page.getByRole("navigation", { name: "أقسام الصفحة" });
+  await tabs.getByRole("link", { name: "سجل النشاط" }).click();
+  await expect(page).toHaveURL(/\/admin\/activity/);
+  await expect(tabs.getByRole("link", { name: "سجل النشاط" })).toHaveAttribute("aria-current", "page");
+});
+
+test("settings search keeps only matching sections", async ({ page }) => {
+  await page.goto("/admin/settings");
+  await page.waitForLoadState("networkidle");
+  await page.getByPlaceholder(/ابحث بالإعدادات/).fill("TradingView");
+  await expect(page.locator("#tradingview")).toBeVisible();
+  await expect(page.locator("#greetings")).toBeHidden();
+  await page.getByRole("button", { name: "مسح البحث" }).click();
+  await expect(page.locator("#greetings")).toBeVisible();
+});

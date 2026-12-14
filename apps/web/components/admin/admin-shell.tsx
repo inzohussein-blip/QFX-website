@@ -1,16 +1,16 @@
 "use client";
 
-import { Bell, BookOpen, ChevronDown, ExternalLink, Home, Inbox, LineChart, LogOut, Menu, PenSquare, Plus, Search, Settings, BellRing, Workflow, X } from "lucide-react";
+import { Bell, BookOpen, ChevronDown, ExternalLink, LineChart, LogOut, Menu, PenSquare, Plus, Search, Settings, BellRing, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { savePrefsAction } from "@/app/admin/_actions/layout";
 import { signOut } from "@/app/(panel)/login/actions";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { THEME_KEY } from "@/lib/theme-script";
 import { cn } from "@/lib/utils";
 import { CommandPalette } from "./command-palette";
-import { ADMIN_NAV, NAV_GROUPS, type NavGroup } from "./nav";
+import { ADMIN_NAV, HUBS, NAV_GROUPS, type HubKey, type NavGroup, type NavItem } from "./nav";
 import { PushToggle } from "./push-toggle";
 import { Toaster } from "./toaster";
 
@@ -33,6 +33,34 @@ const CREATE = [
   { href: "/admin/articles/new", label: "مقال", icon: BookOpen },
   { href: "/admin/alerts", label: "تنبيه سعر", icon: BellRing },
 ];
+
+const FOLD_KEY = "qfx-admin-folded";
+const FOLD_EVENT = "qfx-admin-folded";
+const readFold = () => {
+  try {
+    return localStorage.getItem(FOLD_KEY) || "[]";
+  } catch {
+    return "[]";
+  }
+};
+const subscribeFold = (cb: () => void) => {
+  window.addEventListener(FOLD_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(FOLD_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+
+interface SideLink {
+  key: string;
+  href: string;
+  label: string;
+  icon: NavItem["icon"];
+  n: number;
+  bad: boolean;
+  on: boolean;
+}
 
 export function AdminShell({
   children,
@@ -68,9 +96,28 @@ export function AdminShell({
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`));
   // الصفحة الحالية: صاحبة أطول رابط يطابق العنوان (حتى لو كانت مخفية بالوضع البسيط)
   const current = [...all].sort((x, y) => y.href.length - x.href.length).find((i) => isActive(i.href));
-  const group: NavGroup = current?.group ?? "publish";
-  // القسم المعروض بالقائمة الجانبية: يتبدل بدون انتقال، ويرجع للحالي عند فتح صفحة
-  const [view, setView] = useState<NavGroup>(group);
+  const currentGroup = NAV_GROUPS.find((g) => g.key === current?.group);
+
+  // الأقسام المطوية بالقائمة (لكل جهاز)
+  const foldedRaw = useSyncExternalStore(subscribeFold, readFold, () => "[]");
+  const folded = useMemo(() => {
+    try {
+      return new Set(JSON.parse(foldedRaw) as NavGroup[]);
+    } catch {
+      return new Set<NavGroup>();
+    }
+  }, [foldedRaw]);
+  const toggleFold = (g: NavGroup) => {
+    const next = new Set(folded);
+    if (next.has(g)) next.delete(g);
+    else next.add(g);
+    try {
+      localStorage.setItem(FOLD_KEY, JSON.stringify([...next]));
+    } catch {
+      /* التخزين غير متاح */
+    }
+    window.dispatchEvent(new Event(FOLD_EVENT));
+  };
 
   const [prevPath, setPrevPath] = useState(pathname);
   if (prevPath !== pathname) {
@@ -78,7 +125,6 @@ export function AdminShell({
     setNavOpen(false);
     setBellOpen(false);
     setCreateOpen(false);
-    setView(group);
   }
 
   // اللوحة تبقى على الثيم المؤسسي (فاتح/داكن حسب اختيار المستخدم) مهما كان ثيم الموقع
@@ -122,9 +168,24 @@ export function AdminShell({
   }, [createOpen]);
 
   const badgeOf = (b?: string) => (b === "pending" ? counts.pending : b === "failed" ? counts.failed : b === "leads" ? counts.leads : 0);
-  const groupItems = (g: NavGroup) => items.filter((i) => i.group === g);
-  const groupBadge = (g: NavGroup) => groupItems(g).reduce((n, i) => n + badgeOf(i.badge), 0);
-  const viewGroup = NAV_GROUPS.find((g) => g.key === view) ?? NAV_GROUPS[0];
+  // روابط القسم: الصفحات المنفردة + رابط واحد لكل مجموعة صفحات (HUB) يفتح أول صفحة متاحة منها
+  const groupLinks = (g: NavGroup): SideLink[] => {
+    const out: SideLink[] = [];
+    const seen = new Set<HubKey>();
+    for (const i of items) {
+      if (i.group !== g || i.hidden) continue;
+      if (!i.hub) {
+        out.push({ key: i.href, href: i.href, label: i.label, icon: i.icon, n: badgeOf(i.badge), bad: i.badge === "failed", on: i === current });
+        continue;
+      }
+      if (seen.has(i.hub)) continue;
+      seen.add(i.hub);
+      const pages = items.filter((x) => x.hub === i.hub);
+      out.push({ key: i.hub, href: pages[0].href, label: HUBS[i.hub].label, icon: HUBS[i.hub].icon, n: 0, bad: false, on: current?.hub === i.hub });
+    }
+    return out;
+  };
+  const hubPages: NavItem[] = current?.hub ? all.filter((i) => i.hub === current.hub && (!simpleMode || !i.tech || i === current)) : [];
 
   const toggleSimple = () => {
     const next = !simpleMode;
@@ -135,57 +196,31 @@ export function AdminShell({
   };
 
   const sidebar = (
-    <nav className="flex h-full flex-col gap-4 overflow-y-auto p-4" aria-label="قائمة اللوحة">
-      <Link href="/admin" className="flex items-center gap-2.5 px-1 text-lg font-black">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-xs text-primary-foreground shadow-sm">QFX</span>
-        <span className="text-primary">لوحة النشر</span>
+    <nav className="flex h-full flex-col gap-3 overflow-y-auto p-4" aria-label="قائمة اللوحة">
+      <Link href="/admin" className="mb-1 flex items-center gap-2.5 px-1 text-lg font-black">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-[11px] text-primary-foreground shadow-sm">QFX</span>
+        <span className="text-primary">لوحة الإدارة</span>
       </Link>
 
-      {/* الأقسام الخمسة: أيقونة فوق الاسم */}
-      <div className="grid grid-cols-5 gap-1 rounded-xl bg-secondary p-1" role="tablist" aria-label="أقسام اللوحة">
-        {NAV_GROUPS.map((g) => {
-          const n = groupBadge(g.key);
-          const on = g.key === view;
-          return (
-            <button
-              key={g.key}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              title={g.label}
-              onClick={() => setView(g.key)}
-              className={cn(
-                "relative flex flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-[11px] transition-colors",
-                on ? "bg-card font-semibold text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <g.icon className="h-4 w-4" />
-              <span className="max-w-full truncate">{g.short}</span>
-              {n > 0 && (
-                <span className="num absolute top-0.5 inset-e-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-[9px] font-bold text-primary-foreground">
-                  {n}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* إنشاء جديد */}
+      {/* إنشاء جديد: قائمة واحدة لكل شيء يُنشأ */}
       <div className="relative" ref={createRef}>
-        <div className="flex overflow-hidden rounded-xl bg-primary text-primary-foreground shadow-sm">
-          <Link href="/admin/compose" className="flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-semibold hover:bg-black/10">
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={createOpen}
+          onClick={() => setCreateOpen((v) => !v)}
+          className="flex w-full items-center justify-between rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
+        >
+          <span className="flex items-center gap-2">
             <Plus className="h-4 w-4" /> إنشاء جديد
-          </Link>
-          <button type="button" aria-label="خيارات الإنشاء" aria-expanded={createOpen} onClick={() => setCreateOpen((v) => !v)} className="border-s border-white/20 px-3 hover:bg-black/10">
-            <ChevronDown className={cn("h-4 w-4 transition-transform", createOpen && "rotate-180")} />
-          </button>
-        </div>
+          </span>
+          <ChevronDown className={cn("h-4 w-4 transition-transform", createOpen && "rotate-180")} />
+        </button>
         {createOpen && (
-          <ul className="absolute inset-x-0 top-12 z-20 overflow-hidden rounded-xl border border-border bg-card py-1 shadow-xl">
+          <ul role="menu" className="absolute inset-x-0 top-12 z-20 overflow-hidden rounded-xl border border-border bg-card py-1 shadow-xl">
             {CREATE.map((c) => (
-              <li key={c.href}>
-                <Link href={c.href} className="flex items-center gap-2.5 px-3 py-2 text-sm hover:bg-secondary">
+              <li key={c.href} role="none">
+                <Link role="menuitem" href={c.href} className="flex items-center gap-2.5 px-3 py-2 text-sm hover:bg-secondary">
                   <c.icon className="h-4 w-4 text-primary" /> {c.label}
                 </Link>
               </li>
@@ -194,37 +229,53 @@ export function AdminShell({
         )}
       </div>
 
-      {/* صفحات القسم المعروض */}
-      <div>
-        <p className="mb-1.5 px-2 text-[11px] font-semibold text-muted-foreground">{viewGroup.label}</p>
-        <ul className="space-y-0.5">
-          {groupItems(view).map((i) => {
-            const n = badgeOf(i.badge);
-            const on = i === current;
-            return (
-              <li key={i.href}>
-                <Link
-                  href={i.href}
-                  aria-current={on ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
-                    on ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
-                  )}
-                >
-                  <i.icon className="h-[18px] w-[18px]" />
-                  {i.label}
-                  {n > 0 && (
-                    <span className={cn("num ms-auto rounded-full px-1.5 text-[10px] font-bold", i.badge === "failed" ? "bg-destructive/20 text-destructive" : "bg-primary/20 text-primary")}>{n}</span>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+      {/* كل الأقسام تحت بعض، وكل قسم ينطوي */}
+      <div className="space-y-1">
+        {NAV_GROUPS.map((g) => {
+          const links = groupLinks(g.key);
+          if (!links.length) return null;
+          const closed = folded.has(g.key) && !links.some((l) => l.on);
+          return (
+            <div key={g.key} className="pt-1">
+              <button
+                type="button"
+                onClick={() => toggleFold(g.key)}
+                aria-expanded={!closed}
+                className="flex w-full items-center justify-between px-3 pb-1 pt-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+              >
+                {g.label}
+                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", closed && "rotate-90")} />
+              </button>
+              {!closed && (
+                <ul className="space-y-0.5">
+                  {links.map((l) => (
+                    <li key={l.key}>
+                      <Link
+                        href={l.href}
+                        aria-current={l.on ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
+                          l.on ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-card hover:text-foreground",
+                        )}
+                      >
+                        <l.icon className="h-[18px] w-[18px] shrink-0" />
+                        {l.label}
+                        {l.n > 0 && (
+                          <span className={cn("num ms-auto rounded-full px-1.5 text-[10px] font-bold", l.bad ? "bg-destructive/20 text-destructive" : "bg-primary/20 text-primary")}>{l.n}</span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="mt-auto space-y-1 border-t border-border pt-3 text-sm">
-        <div className="flex items-center gap-2 px-3 py-2">
+        <div className="flex items-center gap-2 rounded-xl bg-card px-3 py-2">
+          <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate font-semibold">{user}</span>
           <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold">{roleLabel}</span>
         </div>
@@ -232,8 +283,8 @@ export function AdminShell({
           type="button"
           onClick={toggleSimple}
           aria-pressed={simpleMode}
-          title="يخفي الصفحات التقنية (القواعد، السيناريوهات، MT5، السجلات...) من القائمة"
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+          title="يخفي الصفحات التقنية (القواعد، الصور، MT5، السجلات...) من القائمة"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-muted-foreground hover:bg-card hover:text-foreground"
         >
           <span className={cn("relative h-4 w-7 shrink-0 rounded-full transition-colors", simpleMode ? "bg-primary" : "bg-zinc-300 dark:bg-zinc-600")}>
             <span className={cn("absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all", simpleMode ? "inset-s-3.5" : "inset-s-0.5")} />
@@ -242,16 +293,16 @@ export function AdminShell({
         </button>
         <Link
           href="/admin/settings"
-          className={cn("flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-secondary/70", isActive("/admin/settings") ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+          className={cn("flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-card", isActive("/admin/settings") ? "text-primary" : "text-muted-foreground hover:text-foreground")}
         >
           <Settings className="h-[18px] w-[18px]" /> الإعدادات
         </Link>
-        <Link href="/" className="flex items-center gap-3 rounded-xl px-3 py-2 text-muted-foreground hover:bg-secondary/70 hover:text-foreground">
+        <Link href="/" className="flex items-center gap-3 rounded-xl px-3 py-2 text-muted-foreground hover:bg-card hover:text-foreground">
           <ExternalLink className="h-[18px] w-[18px]" /> عرض الموقع
         </Link>
         {!demo && (
           <form action={signOut}>
-            <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-muted-foreground hover:bg-secondary/70 hover:text-foreground">
+            <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
               <LogOut className="h-[18px] w-[18px]" /> خروج
             </button>
           </form>
@@ -260,21 +311,14 @@ export function AdminShell({
     </nav>
   );
 
-  const quick = [
-    { href: "/admin", label: "الرئيسية", icon: Home, n: 0, main: false },
-    { href: "/admin/review", label: "المراجعة", icon: Inbox, n: counts.pending, main: false },
-    { href: "/admin/compose", label: "منشور", icon: Plus, n: 0, main: true },
-    { href: "/admin/flow", label: "السجل", icon: Workflow, n: counts.failed, main: false },
-  ];
-
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[280px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen border-e border-border bg-card lg:block">{sidebar}</aside>
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-screen border-e border-border bg-secondary/40 lg:block">{sidebar}</aside>
 
       {navOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal>
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal aria-label="قائمة اللوحة">
           <div className="absolute inset-0 bg-black/60" onClick={() => setNavOpen(false)} />
-          <aside className="absolute inset-y-0 inset-s-0 w-80 max-w-[88vw] border-e border-border bg-card">{sidebar}</aside>
+          <aside className="absolute inset-y-0 inset-s-0 w-80 max-w-[88vw] border-e border-border bg-background">{sidebar}</aside>
         </div>
       )}
 
@@ -285,17 +329,25 @@ export function AdminShell({
           </button>
           {/* عنوان الصفحة ووصفها (PageHeader يضعها هنا على الشاشات الكبيرة) */}
           <div className="hidden min-w-0 flex-1 lg:block">
+            {currentGroup && <p className="text-[11px] text-muted-foreground">{currentGroup.label}</p>}
             <div id="admin-page-head" className="peer" />
             <h1 className="hidden truncate text-lg font-bold peer-empty:block">{current?.label ?? "لوحة الإدارة"}</h1>
           </div>
           <p className="min-w-0 flex-1 truncate font-bold lg:hidden">{current?.label ?? "لوحة الإدارة"}</p>
-          {paused && (
-            <Link href="/admin/settings#general" className="shrink-0 rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-gold">
-              ⏸ <span className="hidden sm:inline">النشر التلقائي متوقف</span>
-            </Link>
-          )}
           <div id="admin-page-actions" className="hidden shrink-0 flex-wrap items-center justify-end gap-2 lg:flex" />
           <div className="flex shrink-0 items-center gap-1.5">
+            {/* حالة النشر التلقائي: أخضر = شغال، أحمر = متوقف (يُغيَّر من الإعدادات ← عام) */}
+            <Link
+              href="/admin/settings#general"
+              title={paused ? "النشر التلقائي متوقف — اضغط للتشغيل من الإعدادات" : "البوت ينشر تلقائياً — يمكن إيقافه من الإعدادات"}
+              className={cn(
+                "flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold",
+                paused ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success",
+              )}
+            >
+              <span className={cn("h-2 w-2 rounded-full", paused ? "bg-destructive" : "bg-success shadow-[0_0_0_3px] shadow-success/20")} />
+              <span className="hidden sm:inline">{paused ? "النشر متوقف" : "النشر شغال"}</span>
+            </Link>
             <button
               onClick={() => setPaletteOpen(true)}
               className="hidden w-48 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm text-muted-foreground hover:text-foreground xl:flex"
@@ -352,28 +404,30 @@ export function AdminShell({
             وضع المعاينة: بيانات توضيحية والتعديلات لا تُحفظ دائماً — اربط قاعدة البيانات (DATABASE_URL) وخدمة البوت لتفعيل اللوحة الحقيقية.
           </div>
         )}
-        <main className="mx-auto max-w-[1400px] p-4 pb-24 md:p-6 md:pb-24 lg:p-8">{children}</main>
+        <main className="mx-auto max-w-[1400px] p-4 md:p-6 lg:p-8">
+          {hubPages.length > 1 && (
+            <nav aria-label="أقسام الصفحة" className="-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-border px-4 md:mx-0 md:px-0">
+              {hubPages.map((t) => {
+                const on = t === current;
+                return (
+                  <Link
+                    key={t.href}
+                    href={t.href}
+                    aria-current={on ? "page" : undefined}
+                    className={cn(
+                      "-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition-colors",
+                      on ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <t.icon className="h-4 w-4" /> {t.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
+          {children}
+        </main>
       </div>
-
-      {/* شريط سريع على الجوال */}
-      <nav aria-label="شريط سريع" className="glass fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {quick.map((q) => (
-          <Link key={q.href} href={q.href} className={cn("relative flex flex-col items-center gap-0.5 py-2 text-[10.5px]", isActive(q.href) ? "text-primary" : "text-muted-foreground")}>
-            {q.main ? (
-              <span className="-mt-5 grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg">
-                <q.icon className="h-5 w-5" />
-              </span>
-            ) : (
-              <q.icon className="h-5 w-5" />
-            )}
-            {q.label}
-            {q.n > 0 && <span className="num absolute top-1 left-1/2 ms-2 rounded-full bg-destructive px-1 text-[9px] font-bold text-on-destructive">{q.n}</span>}
-          </Link>
-        ))}
-        <button type="button" onClick={() => setNavOpen(true)} className="flex flex-col items-center gap-0.5 py-2 text-[10.5px] text-muted-foreground">
-          <Menu className="h-5 w-5" /> القائمة
-        </button>
-      </nav>
 
       <Toaster />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} isAdmin={isAdmin} />
